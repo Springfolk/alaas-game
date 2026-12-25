@@ -8,7 +8,9 @@ import {
   sin, cos, atan, sqrt, asin, hash, screenCoordinate,
 } from 'three/tsl';
 import { cloudField, cloudCover, cloudClock, CLOUD_Y, WIND_V } from './sky.js';
-import { mulberry32 } from '../util.js';
+import { work } from '../load/workers.js';
+import { billows, BILLOWS } from './billows.js';
+import { KEYART } from '../util.js';
 
 const THICK = 900;                     // tallest cumulus, m
 const MEAN = CLOUD_Y + 300;            // the height the drift is reprojected through
@@ -17,35 +19,21 @@ const SIZE = { high: [4096, 768, 84], medium: [3072, 576, 64], low: [2048, 384, 
 const STRIPS = 144;                    // frames a redraw takes
 const HOLD = 14, FADE = 5;             // s between redraws, s of the cross-fade
 
-// Tileable cellular (Worley) noise, three octaves summed: 1 at cell centres, 0 in the gaps
-function billows() {
-  const N = 48, d = new Uint8Array(N * N * N), rnd = mulberry32(4242);
-  const sum = new Float32Array(N * N * N);
-  for (const [cells, w] of [[4, 0.55], [8, 0.29], [16, 0.16]]) {
-    const pts = new Float32Array(cells ** 3 * 3).map(() => rnd()), s = N / cells;
-    for (let z = 0, i = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++, i++) {
-      const fx = (x + 0.5) / s, fy = (y + 0.5) / s, fz = (z + 0.5) / s, cx = Math.floor(fx), cy = Math.floor(fy), cz = Math.floor(fz);
-      let best = 9;
-      for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) {
-        const X = cx + a, Y = cy + b, Z = cz + c, k = ((X + cells) % cells + ((Y + cells) % cells) * cells + ((Z + cells) % cells) * cells * cells) * 3;
-        const dx = X + pts[k] - fx, dy = Y + pts[k + 1] - fy, dz = Z + pts[k + 2] - fz, q = dx * dx + dy * dy + dz * dz;
-        if (q < best) best = q;
-      }
-      sum[i] += w * Math.max(0, 1 - Math.sqrt(best));
-    }
-  }
-  for (let i = 0; i < d.length; i++) d[i] = Math.min(255, sum[i] * 290);
-  const t = new THREE.Data3DTexture(d, N, N, N);
+// The billows' volume: blank until the worker's texels are in; `then` runs once they are.
+function billowVolume(then) {
+  const N = BILLOWS, t = new THREE.Data3DTexture(new Uint8Array(N * N * N), N, N, N);
   t.format = THREE.RedFormat; t.type = THREE.UnsignedByteType;
   t.minFilter = t.magFilter = THREE.LinearFilter;
   t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping;
   t.unpackAlignment = 1; t.needsUpdate = true;
+  work('billows', {}, billows).then((d) => { t.image.data = d; t.needsUpdate = true; then(); });
   return t;
 }
 
 export function makeClouds(engine) {
   const [W, H, STEPS] = SIZE[engine.tier] || SIZE.medium;
-  const vol = billows();
+  let last = null; // the last whole draw, repeated once the noise is in
+  const vol = billowVolume(() => { if (KEYART) engine.setSun(engine.sunElev, engine.sunAz); else if (last) api.draw(...last); });
   const target = (w, h, wrapS) => {
     const rt = new THREE.RenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     rt.texture.wrapS = wrapS; rt.texture.wrapT = THREE.ClampToEdgeWrapping;
@@ -175,12 +163,13 @@ export function makeClouds(engine) {
     return vec2(atan(d.x, d.z.negate()).div(2 * Math.PI).add(0.5), sqrt(asin(d.y.clamp(0, 1)).div(Math.PI / 2)));
   };
 
-  return {
+  const api = {
     // premultiplied cloud light and cover along `dir` (sky.js)
     node: (dir) => mix(texture(pano[0].texture, toUV(dir, 0)).level(0), texture(pano[1].texture, toUV(dir, 1)).level(0), blend),
     setLight(L, light, air, ground) { U.sun.value.copy(L); U.light.value.copy(light); U.top.value.copy(air.zenith); U.low.value.copy(air.horizon); U.ground.value.copy(ground); },
     // the whole panorama at once (loading, a new sun)
     draw(r, cam) {
+      last = [r, cam];
       begin(cam); drawField(r);
       const back = 1 - shown;
       for (let i = 0; i < 24; i++) drawStrip(r, pano[back], i, 24);
@@ -200,4 +189,5 @@ export function makeClouds(engine) {
       place(cam);
     },
   };
+  return api;
 }

@@ -105,18 +105,40 @@
   #title h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(60px, 11vw, 190px); margin: 0; letter-spacing: .02em; line-height: 1.05;
     color: #fffaf0; text-shadow: 0 0 34px rgba(255,214,140,.5), 0 2px 3px rgba(50,24,4,.55), 0 4px 30px rgba(40,18,2,.6); animation: rise 1.4s var(--ease) both; }
   #title .sub { font-family: var(--serif); font-style: italic; color: var(--light); font-size: clamp(15px, 1.6vw, 30px); margin: 2px 0 26px; text-shadow: 0 1px 8px rgba(40,18,2,.9); animation: rise 1.4s .15s var(--ease) both; }
-  #title .dock { zoom: var(--ui); width: min(380px, 100%); display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 24px 28px 22px; cursor: default; animation: rise 1.2s .3s var(--ease) both; }
-  .load { display: flex; flex-direction: column; gap: 7px; }
-  #title.ready .load { display: none; }
   .bar { height: 12px; border-radius: 6px; overflow: hidden; border: 1px solid rgba(70,38,14,.75); background: rgba(84,50,22,.28); box-shadow: inset 0 1px 3px rgba(50,24,4,.5), 0 1px 0 rgba(255,250,235,.6); }
-  .bar i { display: block; height: 100%; width: calc(var(--p, 0) * 100%); transition: width .35s linear; background: linear-gradient(180deg, #b5583a, #8c2f22 55%, #7a261b); }
-  #title.error .bar i { background: #e0453a; }
-  .load .status { font-size: 13px; font-weight: 600; letter-spacing: .03em; color: var(--ink); min-height: 1.4em; text-align: center; }
-  #title.error .status { color: #8c1d12; }
-  .start { display: none; align-items: center; justify-content: center; gap: 10px; font-size: 18px; padding: 12px 24px; min-height: 56px; cursor: pointer; }
-  .btn.primary.start { font-size: 18px; }
-  #title.ready .start { display: flex; animation: pop .6s var(--ease) both; }
-  .lang-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; font-weight: 600; color: var(--ink); }
+  .bar i { display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: linear-gradient(180deg, #b5583a, #8c2f22 55%, #7a261b); }
+  /* the roll: a strip of bark (public/assets/ui/bark/strip.webp, never stretched: the window crops it) lies behind a clip that
+     slides open as the roll goes right; clip, strip and roll move by --p (0–1) with one timing, so the strip stays put */
+  #title .dock { zoom: var(--ui); width: min(620px, 100%); cursor: default; animation: rise 1.2s .3s var(--ease) both; }
+  .roll { position: relative; display: block; width: 100%; height: 70px; padding: 0; border: 0; background: none; cursor: inherit; --go: calc(var(--p, .04) * 100%); }
+  .roll > .open, .roll > .open > i, .roll > .ride { position: absolute; inset: 0; transition: transform 1.6s cubic-bezier(.25,.5,.45,1); }
+  .roll > .open { overflow: hidden; transform: translateX(calc(var(--go) - 100%)); }
+  .roll > .open > i { transform: translateX(calc(100% - var(--go))); background: url(/assets/ui/bark/strip.webp) left center / auto 100% no-repeat; overflow: hidden; }
+  .roll > .open > i::after { content: ''; position: absolute; top: 14%; bottom: 16%; left: 0; width: 150px; background: linear-gradient(100deg, transparent, rgba(255,240,196,.75) 45%, rgba(255,255,255,.35) 55%, transparent); mix-blend-mode: soft-light; animation: glint 2.6s ease-in-out infinite; }
+  .roll > .ride { transform: translateX(var(--go)); pointer-events: none; }
+  .roll > .ride > b { position: absolute; left: -22px; top: 1px; width: 32px; height: 68px; border-radius: 4px / 7px; overflow: hidden; box-shadow: 7px 5px 9px rgba(20,8,0,.55), -3px 0 6px rgba(50,24,4,.45); }
+  .roll > .ride > b > i { position: absolute; top: 0; bottom: 0; left: 0; width: 660px; background: url(/assets/ui/bark/bark.webp) left 40% / 220px 165px repeat-x; transform: translateX(calc(var(--p, .04) * -600px)); transition: transform 1.6s cubic-bezier(.25,.5,.45,1); }
+  .roll > .ride > b::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(40,20,8,.7), rgba(84,50,26,.26) 20%, rgba(255,248,232,.3) 38%, rgba(96,60,34,.16) 58%, rgba(44,22,8,.76)), linear-gradient(180deg, rgba(255,246,220,.5), transparent 4px calc(100% - 5px), rgba(40,18,4,.6)); }
+  @keyframes glint { from { transform: translateX(-160px); } to { transform: translateX(640px); } }
+  .roll .start { position: absolute; inset: 4px 14px 8px; display: flex; align-items: center; justify-content: center; gap: 11px; font: 400 25px/1 var(--serif); color: #3a1c0a; text-shadow: 0 1px 0 rgba(255,252,240,.9); opacity: 0; transition: opacity .7s .8s; }
+  .load { padding: 10px 4px 0; color: var(--light); text-shadow: 0 1px 5px rgba(24,10,0,.95); transition: opacity .5s; min-height: 92px; box-sizing: border-box; }
+  .load .now { display: flex; align-items: baseline; justify-content: space-between; font: italic 400 21px/1.2 var(--serif); }
+  .load .now b { font: 500 15px/1 var(--sans); font-variant-numeric: tabular-nums; }
+  .load .dbg { display: flex; justify-content: space-between; gap: 18px; margin-top: 7px; font: 10.5px/1.45 ui-monospace, Menlo, monospace; color: rgba(255,243,220,.82); text-align: left; }
+  #load-log { flex: 1; min-width: 0; }
+  #load-log i { display: block; font-style: normal; height: 1.45em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #load-log i:nth-child(2) { opacity: .6; } #load-log i:nth-child(3) { opacity: .32; }
+  #load-sum { flex: none; opacity: .7; text-align: right; }
+  @media (max-width: 520px) { #load-sum { max-width: 44%; } }
+  #title.ready .roll { cursor: pointer; }
+  #title.ready .roll .start { opacity: 1; }
+  #title.ready .roll:hover .open, #title.ready .roll.vh .open { filter: brightness(1.07); }
+  #title.ready .roll:active, #title.ready .roll.vdown { transform: translateY(1px); }
+  #title.ready .load { opacity: 0; }
+  #title.error .load .now { font-size: 16px; color: #ffc9b8; }
+  #title.error .roll > .open > i::after { animation: none; opacity: 0; }
+  .lang-top { position: absolute; zoom: var(--ui); right: max(18px, env(safe-area-inset-right)); top: max(18px, env(safe-area-inset-top)); cursor: default; animation: fadein 1.4s .5s both; }
+  .lang-top .sel-menu { left: auto; right: 0; }
   /* studio mark (Springfolk brand: dark-background lockup, unaltered, on a soft dark corner) and the links row */
   #title::before { content: ''; position: absolute; left: 0; top: 0; width: 360px; height: 180px; pointer-events: none;
     background: radial-gradient(ellipse at 0 0, rgba(28,14,4,.55), rgba(28,14,4,0) 70%); }
@@ -286,7 +308,6 @@
   .j-count { display: flex; gap: 9px; align-items: center; font-size: 15px; font-weight: 600; color: var(--dim); }
   .j-count b { color: var(--ink); font-size: 1.2em; }
   .j-count .bar { width: 120px; height: 9px; }
-  .j-count .bar i { transition: none; }
   .j-lang { margin-left: auto; }
   .j-tabs { position: absolute; left: 70px; right: 60px; top: -46px; display: flex; gap: 14px; z-index: -1; }
   .j-tabs button { flex: 0 1 178px; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 9px; height: 58px; padding: 0 12px 13px; cursor: pointer;
@@ -715,10 +736,16 @@
 <div id="title" class="layer show">
   <h1>Алаас</h1>
   <div class="sub" data-t="subtitle"></div>
-  <div class="dock bark">
-    <div class="load"><div class="bar"><i id="loadbar"></i></div><div class="status" id="go">· · ·</div></div>
-    <button class="btn primary start" id="startbtn"><span class="orb"></span><span id="startlbl"></span></button>
-    <div class="lang-row" onclick="event.stopPropagation()"><span class="sel-lbl"><i data-ic="globe"></i><span data-t="language"></span></span><span class="sel up" data-sel="lang"></span></div>
+  <div class="dock">
+    <button class="roll" id="startbtn" aria-live="polite">
+      <span class="open"><i></i></span>
+      <span class="start"><span class="orb"></span><span id="startlbl"></span></span>
+      <span class="ride"><b><i></i></b></span>
+    </button>
+    <div class="load">
+      <div class="now"><span id="load-word">· · ·</span><b id="load-pct"></b></div>
+      <div class="dbg"><div id="load-log"><i></i><i></i><i></i></div><div id="load-sum"></div></div>
+    </div>
   </div>
   <nav class="links" onclick="event.stopPropagation()">
     <span class="ver"></span>
@@ -726,6 +753,7 @@
     <a href="https://github.com/Springfolk/alaas-game/blob/main/docs/credits.md" target="_blank" rel="noopener" data-t="credits"></a>
     <a class="issue" href="https://github.com/Springfolk/alaas-game/issues/new" target="_blank" rel="noopener" data-t="issue"></a>
   </nav>
+  <div class="lang-top" onclick="event.stopPropagation()"><span class="sel" data-sel="lang"></span></div>
   <a class="studio" href="https://springfolk.co" target="_blank" rel="noopener" onclick="event.stopPropagation()"><img src="/assets/ui/springfolk-logo.svg" alt="Springfolk"></a>
 </div>
 <div id="fps"></div>

@@ -23,6 +23,7 @@ import { isShadowProxy } from './engine/merge.js';
 import { T, CONTROLS, LANGS, LANG_NAMES, tr, detectLang } from './ui/i18n.js';
 import { Guide } from './ui/guide.js';
 import { Stage } from './ui/stage.js';
+import { Loading, loadFailed } from './ui/loading.js';
 import { Teach } from './ui/teach.js';
 import { Hints } from './interact/hints.js';
 import { Framed } from './interact/framed.js';
@@ -95,13 +96,8 @@ class Game {
     // Loading (docs/loading.md): the world is drawn behind the title from the first frames (sky, ground,
     // homestead, then nature) while its shaders build in time slices (src/load/stream.js) and pure-CPU
     // generation runs in workers (src/load/workers.js); "click to walk" once nothing is left to build.
-    const go = document.getElementById('go');
-    let shown = 0, built = 0;
-    const status = (stage) => {
-      const f = shown = Math.max(shown, 0.4 * built + 0.6 * this.stream.progress * built); // shaders: the bigger part
-      go.textContent = f < 0.6 ? `${Math.round(f / 0.6 * 100)}%${stage ? ' · ' + stage : ''}` : `${this.tt(T.preparing)} ${Math.round((f - 0.6) / 0.4 * 100)}%`;
-    };
     this.stream = new ShaderStream(this.engine.renderer);
+    const load = this.loading = new Loading(this, this.stream);
     shareShadowShaders(this.engine.renderer);
     this.stream.urgent = (o) => o.name === 'ground' || o.name === 'forest-canopy' || o.name === 'forest-impostors';
     // collect() puts every layer in every pass: a shadow proxy (src/engine/merge.js) is drawn only with the shadow pass's material
@@ -115,7 +111,7 @@ class Game {
     // the loading view must see the world from where it will be played (again once the floors exist)
     const place = () => { if (at) this.player.place(at[0], at[1], at[2] ?? 0); else this.player.place(START.x, START.z, START.yaw); this.player.update(0); };
     this.engine.onLost = () => restoreLost(at); // lost while loading: back to this same spot (in play: where the player stands, below)
-    await this.world.build((f, stage) => { built = f; status(stage); }, () => { place(); return this.preview(status); }); // the homestead's build code starts once the sky shows
+    await this.world.build((f, stage) => load.stage(stage, f), () => { place(); return this.preview(() => load.paint()); }); // the homestead's build code starts once the sky shows
     place();
     mark('built');
     releaseGeometry(this); // vertex arrays the GPU holds leave the JS heap before the warm-up (src/load/release.js)
@@ -129,6 +125,7 @@ class Game {
     // the time of the day last rested to (for day too: a second sky builds the pipeline every later change draws with)
     if (!params.has('sun') && !KEYART) setTime(this.engine, timeOf(this.save));
     if (params.has('sun')) { const [e, a] = params.get('sun').split(',').map(Number); this.engine.setSun(e, a ?? this.engine.sunAz); }
+    load.stage('light', 1);
     await this.warmUp();
     await painted;
     mark('warm');
@@ -149,7 +146,8 @@ class Game {
     bootDone(); // the boot guard's mark (src/engine/tier.js): this load was not killed
     mark('ready');
     document.getElementById('fade').classList.add('clear');
-    this.reveal(() => { go.textContent = this.startLabel(); });
+    load.done(this.startLabel()); // the strip lies open while the key art fades
+    this.reveal(() => {});
     document.getElementById('title').addEventListener('click', () => this.start());
     document.getElementById('pause').addEventListener('click', () => this.resume());
     for (const b of document.querySelectorAll('#pause [data-page]')) b.onclick = () => this.pausePage(b.dataset.page);
@@ -300,8 +298,7 @@ class Game {
     fillSelects('lang', LANGS.map((l) => [l, LANG_NAMES[l]]), lang);
     this.fillQuality?.();
     this.teach?.show(null);
-    const go = document.getElementById('go');
-    if (this.ready && this.title) go.textContent = this.startLabel();
+    if (this.ready && this.title) this.loading.label(this.startLabel());
   }
   setLang(lang) {
     this.state.lang = lang;
@@ -685,14 +682,10 @@ const fail = (e) => {
   if (engine?.deviceBroken()) { engine.renderer.onDeviceLost({ api: 'WebGPU', message: String(e), reason: 'broken' }); return; } // restored like a loss
   console.error(e, e?.stack);
   bootFailed(); // the next load steps down (src/engine/tier.js)
-  const go = document.getElementById('go');
-  go.style.animation = 'none';
-  go.style.textTransform = 'none';
-  go.textContent = 'failed to start: ' + (e?.message || e);
+  loadFailed('failed to start: ' + (e?.message || e));
 };
 addEventListener('error', (e) => { if (!window.game?.ready) fail(e.error || e.message); });
 addEventListener('unhandledrejection', (e) => { if (!window.game?.ready) fail(e.reason); });
-document.getElementById('go').textContent = '· · ·';
 new Game().boot().catch(fail);
 
 // Frame pacing (perf): the chosen frame rate (src/engine/pacing.js) in play, on the title and in menus;

@@ -5,6 +5,7 @@ import { positionWorld, screenCoordinate, hash, float } from 'three/tsl';
 import { limbsGeometry, grow, vec } from './gen.js';
 import { barkMaterial, U } from './materials.js';
 import { mulberry32, smooth, fbm, KEYART } from '../../util.js';
+import { Instances } from '../../engine/instances.js';
 
 const NEAR = KEYART ? 2000 : 170; // ?keyart: all of it
 
@@ -79,7 +80,7 @@ export function buildDeadwood(world, trees, { keep }) {
   const meshes = [...logs, ...stumps].map((g, i) => {
     const list = lists[i];
     if (!list.length) return null;
-    const m = new THREE.InstancedMesh(g, mat, list.length);
+    const m = new Instances(g, mat, list.length);
     m.userData.all = list;
     m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
     m.name = 'deadwood';
@@ -97,7 +98,7 @@ export function buildDeadwood(world, trees, { keep }) {
         if (dx * dx + dz * dz < R) m.setMatrixAt(n++, mm);
       }
       if (!n) m.setMatrixAt(n++, zero); // keep one (invisible) instance: the mesh stays drawn, so warm-up compiles it
-      m.count = n;
+      m.n = n;
       m.instanceMatrix.needsUpdate = true;
     }
     lx = ex; lz = ez;

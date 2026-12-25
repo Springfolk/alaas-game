@@ -6,6 +6,7 @@
 import { Bucket, addLog, boxUV, logGeo, mtx } from './yardlife/kit.js';
 import { grainAlong } from './yardlife/forged.js';
 import { yardMats } from './yardlife/mats.js';
+import { Instances } from '../engine/instances.js';
 
 export const SCYTHE = { handle: 0.73, blade: 0.75 }; // the handle along +Y from the grip's end; the blade runs on from its top towards +X
 const SWATH = 360;
@@ -97,12 +98,12 @@ export default async function build(ctx, placement) {
     const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); // lit as the ground is
     return g;
   })();
-  const swath = new T.InstancedMesh(wisp, new T.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: T.DoubleSide }), SWATH);
+  const swath = new Instances(wisp, new T.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: T.DoubleSide }), SWATH);
   swath.material.name = 'cut-grass';
   swath.name = 'swath'; swath.castShadow = false; swath.frustumCulled = false;
   const zero = new T.Matrix4().makeScale(0, 0, 0);
   for (let i = 0; i < SWATH; i++) swath.setMatrixAt(i, zero);
-  swath.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  
   swath.userData.dynamic = true;
   object.add(swath);
 

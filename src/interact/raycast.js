@@ -72,7 +72,7 @@ function raycast(raycaster, hits) {
 const queue = [];
 export function quickRaycast(root) {
   root.traverse((m) => {
-    if (!m.isMesh || m.isInstancedMesh || m.isSkinnedMesh || m.isBatchedMesh || Array.isArray(m.material) || m.raycast === raycast) return;
+    if (!m.isMesh || m.isInstances || m.isSkinnedMesh || m.isBatchedMesh || Array.isArray(m.material) || m.raycast === raycast) return;
     const pos = m.geometry?.attributes.position;
     if (!pos?.array?.length || m.geometry.morphAttributes?.position || triangles(m.geometry) < MIN) return;
     m.raycast = raycast;

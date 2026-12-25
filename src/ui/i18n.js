@@ -4,8 +4,15 @@ export const LANG_NAMES = { sah: 'Сахалыы', en: 'English', ru: 'Русс�
 
 export const T = {
   subtitle: { sah: 'Киин Саха сирин алааһыгар сайылык', en: 'a summer homestead in Central Yakutia', ru: 'летняя усадьба в алаасе Центральной Якутии' },
-  loading: { sah: 'бэлэмнэнии…', en: 'loading…', ru: 'загрузка…' },
-  preparing: { sah: 'бэлэмнэнии…', en: 'preparing…', ru: 'подготовка…' },
+  // what the loading screen says is being made (src/ui/loading.js)
+  load_sky: { sah: 'Халлаан', en: 'Sky', ru: 'Небо' },
+  load_ground: { sah: 'Алаас', en: 'Alaas', ru: 'Алаас' },
+  load_homestead: { sah: 'Сайылык', en: 'Summer homestead', ru: 'Сайылык' },
+  load_forest: { sah: 'Тыа', en: 'Taiga', ru: 'Тайга' },
+  load_grass: { sah: 'От', en: 'Meadow', ru: 'Луг' },
+  load_lake: { sah: 'Күөл', en: 'Lake', ru: 'Озеро' },
+  load_life: { sah: 'Көтөрдөр', en: 'Birds', ru: 'Птицы' },
+  load_light: { sah: 'Күн сырдыга', en: 'Sunlight', ru: 'Солнечный свет' },
   clickToWalk: { sah: 'хаамарга баттаа', en: 'click to walk', ru: 'нажмите, чтобы начать' },
   tapToWalk: { sah: 'хаамарга баттаа', en: 'tap to walk', ru: 'нажмите, чтобы начать' }, // a phone
   restUntil: { sah: 'Хаһааҥҥа диэри сынньанаҕын?', en: 'Rest until…', ru: 'Отдохнуть до…' },

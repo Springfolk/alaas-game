@@ -286,8 +286,8 @@ export class Player {
       const mat = Array.isArray(m.material) ? m.material[0] : m.material;
       if (/grass|tuft|flower|leaf|leaves|lashing|rope/i.test(m.name) || mat?.alphaTest > 0 || mat?.transparent) return;
       if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
-      if (m.isInstancedMesh && !m.boundingSphere) m.computeBoundingSphere();
-      const s = (m.isInstancedMesh ? m.boundingSphere : m.geometry.boundingSphere).clone().applyMatrix4(m.matrixWorld);
+      if (m.isInstances && !m.boundingSphere) m.computeBoundingSphere();
+      const s = (m.isInstances ? m.boundingSphere : m.geometry.boundingSphere).clone().applyMatrix4(m.matrixWorld);
       list.push({ m, s });
     });
     this._solids = { n: this.world.placed.length, list };

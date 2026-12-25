@@ -16,6 +16,7 @@ import { geoBuild } from '../load/geocache.js';
 import { homesteadLights, useLights, shareGraphs, materialsOf } from '../engine/master.js';
 import { mulberry32, strHash, urlFlag } from '../util.js';
 import { event } from '../load/prof.js';
+import { note } from '../load/note.js';
 
 const modelModules = import.meta.glob('../models/*.js');
 const natureModules = import.meta.glob('../nature/*.js');
@@ -65,7 +66,9 @@ export class World {
     const sunLit = (root) => root.traverse((o) => {
       for (const m of [o.material].flat()) if (m?.isNodeMaterial && m.lights !== false && !m.lightsNode) m.lightsNode = sunOnly;
     });
+    onProgress(0, 'sky');
     await onBase(); // the sky first
+    onProgress(0, 'ground');
     // the ground (its grid in a worker) while the homestead builds here; shown once its textures are in
     // (until then the sky's own ground shows, not a black one), past the staging below
     // (nature needs only its mesh: `this.ground`)
@@ -78,10 +81,12 @@ export class World {
       .then(() => THREE.Scene.prototype.add.call(this.scene, ground)));
 
     let i = 0;
+    onProgress(0.05, 'homestead');
     const homestead = await staged(() => timed('homestead', async () => {
       for (const [k, p] of PLACEMENTS.entries()) {
         if (!models[k]) { console.warn(`model ${p.model} not built yet`); continue; }
         const mod = await models[k];
+        note('model', p.model);
         // baked geometry (src/load/geocache.js) stands in for the heavy parts when its key and inputs match
         const res = await geoBuild(`model:${p.model}`, JSON.stringify({ p, pads: this.terrain.pads }), () => mod.default(this.ctx(p.model + p.x), p));
         this.place(res, p);
@@ -91,6 +96,7 @@ export class World {
     }));
     await groundBuilt; // its node heights: what the settling reads
     if (!urlFlag('nosettle')) this.settled = await settle(this); // resting things onto the ground as this tier draws it (settle.js; ?nosettle: A/B)
+    note('merge', 'shadow casters');
     // One light set for the whole homestead: the sun and two local lights that each material takes from its
     // own model (a house its fire; src/engine/master.js), so builds don't split by light set. A model may set
     // its materials first (the urasa: no sun indoors, no fire outside).

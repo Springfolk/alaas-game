@@ -55,7 +55,7 @@ function mergePositions(parts) {
   return geo;
 }
 
-const plain = (o) => o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.isBatchedMesh && !Array.isArray(o.material)
+const plain = (o) => o.isMesh && !o.isInstances && !o.isSkinnedMesh && !o.isBatchedMesh && !Array.isArray(o.material)
   && o.geometry?.attributes.position && !o.geometry.morphAttributes.position && !o.geometry.isInstancedBufferGeometry
   && o.geometry.drawRange.start === 0 && o.geometry.drawRange.count === Infinity;
 const opaque = (m) => !m.transparent && !(m.alphaTest > 0) && !m.alphaMap && !m.positionNode && !m.castShadowNode
@@ -173,7 +173,7 @@ export function optimizePlaced(world, camera, sun) {
       if (cl < 0) cl = built.clusters.findIndex((c) => c.object === object && inside(c, _s.center));
       // a moving part outside every cluster is sized where it is now (`live`); one instance's bounds say nothing
       const live = isDynamic(o) && cl < 0;
-      if (live && o.isInstancedMesh) return;
+      if (live && o.isInstances) return;
       if (_s.radius >= 3 && cl < 0) return;
       parts.push({ o, parent: o.parent, x: _s.center.x, y: _s.center.y, z: _s.center.z, r: _s.radius, cl, live, mask: o.layers.mask, culled: false, cast: o.castShadow, shade: o.castShadow });
     });
