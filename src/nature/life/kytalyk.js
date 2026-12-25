@@ -72,7 +72,7 @@ export async function buildKytalyk(ctx, world, { W, call }) {
   world.scene.add(proxy);
   world.interactables.push({ entry: 'kytalyk', target: proxy });
 
-  let spot = 0, mode = 'graze', t = 0, wait = 6, callT = rand(12, 25), seen = 0, told = false, called = 0, path = null;
+  let spot = 0, mode = 'graze', t = 0, wait = 6, callT = rand(12, 25), seen = 0, told = false, called = 0, path = null, culled = false;
   const settle = (i) => {
     spot = i;
     const [x, z] = SPOTS[i];
@@ -159,7 +159,8 @@ export async function buildKytalyk(ctx, world, { W, call }) {
   world.updaters.push((dt) => {
     if (dt <= 0) return;
     dt = Math.min(dt, 0.1); t += dt;
-    const g = window.game, st = g?.stage, shown = st?.on && st.s?.id === 'kytalyk', me = !st?.on;
+    const g = window.game; if (g?.complete && !culled) { culled = true; for (const b of birds) b.mesh.frustumCulled = true; } // (drawn wherever they are until every shader is built)
+    const st = g?.stage, shown = st?.on && st.s?.id === 'kytalyk', me = !st?.on;
     if (W.player.value.y > -900) eye.copy(W.player.value);
     const d = Math.hypot(eye.x - birds[0].x, eye.z - birds[0].z), ran = me && (g?.player?.speed || 0) > 3;
     if (shown && mode === 'fly') settle(path.next); // the book opens on them where they were going

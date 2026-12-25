@@ -5,7 +5,7 @@ Code: input flow in `src/main.js` (`act`, `put`, `run`, `inspect`, `read`, `actO
 ## Inputs
 | | Keyboard and mouse | Touch |
 |---|---|---|
-| **Do**: a tap; the act of the thing in view; with nothing for the hands there, what the carried thing does or the work place the player stands at. A tap while an act runs goes to it (`act.tap`) | left button, F | the hand button (a drag starting on it looks); also the prompt's green plate. A touch on the view only looks |
+| **Do**: a tap; the act of the thing in view; with nothing for the hands there, what the carried thing does or the work place the player stands at. A tap while an act runs goes to it (`act.tap`) | left button, F | the hand button (acts as the thumb lifts, or holds; a drag starting on it looks and presses nothing). The prompt is words only; a touch on the view only looks |
 | **Put down**: the carried thing back to its place when within reach (`thing.put()`: axe → block, scythe → post, bark → hide), else onto dry ground ahead (tipped to its slope, clear of what lies there, of walls and of eaves lower than it: `rest.js`); of an armful, one billet | right button, Q | the put-down button (shown while carrying) |
 | **Inspect**: the inspect stage (`docs/ui.md`), never an act | E | the eye button (shown when the thing has a card) |
 
@@ -34,6 +34,7 @@ Code: input flow in `src/main.js` (`act`, `put`, `run`, `inspect`, `read`, `actO
 - Interactable: `off` (not focusable), `take`, `berries`, `sit`, `fireplace: { pos(), upright, fuel(), stir(k) }`. Things with a home (`hands.homed`): `guest` (choron), `offering` (lake stone), `khomus` flags; parts in the model's `userData`.
 - `game.interact.actFor(it)` overrides `it.act` while carrying; `idleAct()` = the do input with nothing in focus; `putAct()` = put down. `game.doReady` / `readReady` / `putReady` light the touch buttons.
 - Aim (`pickFocus`): among hits within 0.6 m behind the first, the smallest thing wins.
+- Aim: a thing ≤ 1.5 m in radius behind a house's wall is not picked (`hints.walled`).
 - Aim, near misses (things ≤ 1.2 m radius): with nothing hit, a thing whose centre the look passes within 0.8 × its radius (≥ 0.3 m); smaller than what was hit and in front of it, within half its radius (≥ 0.12 m).
 - Work places: `it.around = { at(), r }` with `it.live()`: empty hands within `r` get its act (the forge).
 - Jobs: a placed model names its job in `object.userData.work.job` (`JOBS` in `work/index.js`). `Work` (`game.work`) is asked before the carrying code: `actFor(it)` → act, `null` = nothing, `undefined` = not mine; `count(key)` → `save.work`; `say()` = a saying, once.
@@ -44,10 +45,15 @@ Code: input flow in `src/main.js` (`act`, `put`, `run`, `inspect`, `read`, `actO
 - Nine posts (`WAYS`, `src/world/ways.js`; model `waypost.js`): the act marks one (`save.ways`): its bark slip comes to the eye and the journal opens on its riddle; the post then wears a white mane tuft.
 - A marked post is ridden to from the map (`Ways.ride`, `src/interact/ways.js`): dark on the hooves, 2.1 s, set down beside it; from anywhere, nothing carried is lost.
 - Riddles (`src/data/riddles.json`, `docs/content.md`): solved by inspecting an answering thing in the world (`Ways.looked`; not from the journal); `save.riddles` { id: 0 in hand, 1 solved }.
-- Rest (`src/interact/rest-until.js`): seated, the do input opens the four times of the day (`src/world/daytime.js`); put down = stand up; `save.time`.
+- Rest (`src/interact/rest-until.js`): seated on a bench, or at a haystack, the hay camp's hut or the ox sledge, the do input opens the four times of the day (`src/world/daytime.js`); put down = stand up; `save.time`. The picked berries are back after it (`interact.passed`).
+- Time-lapse (`src/interact/passage.js`, `stage.fly`), 14–23 s: the view rises (indoors up with the hearth's smoke, a dip, out over the roof), goes round over the land while the sun crosses, clouds and shadows run and the sounds open, and settles back in the body. `FLIGHTS`: a path per waking (morning, day, evening, night; the same time again = a whole day). Any key or touch hurries it 5×. Camera motion ≤ 0.2 or reduced motion: eyes closed and opened instead.
+
+## What lies beyond
+- White cranes (`src/nature/life/kytalyk.js`): a pair at one of three places in the far meadows (`SPOTS`), heard from afar. Within 40 m of someone not running they dance (24 s: bows, the call, leaps, a turn round each other); the view narrows on them (`player.gazeTo`) and 6 s of watching finds their card. A runner within 52 m or anyone within 10 m: they fly to the next place. On the stage they dance too.
+- One kite circles low over the nearest hitching post not yet found (`birds.js` `lead`).
 
 ## Hints (`src/interact/hints.js` `next()`, `game.hints`)
-No sentence and no mark says the next step: light catches the thing, as in a photograph. One rule table, read from the jobs' own state; nothing for work not begun (empty hands, no job under way), nor while acting, sitting, mowing or in a framed view; it stops once the step is done. Sound only accompanies.
+Only for a job under way or a thing carried; never while acting, sitting, mowing or in a framed view. Counted from when the player last got nearer: 14 s → a quiet line of words low in the view (`SAY`, `ui.murmur`; again after 50 s): what there is, never an order; 30 s → the light below, its beats 2.2× rarer than `BEAT`. One rule table, read from the jobs' own state.
 
 | In the hands / state | The world's hint |
 |---|---|
@@ -61,7 +67,7 @@ No sentence and no mark says the next step: light catches the thing, as in a pho
 | nothing, a knife begun, ≤ 14 m | hot iron: the blank spits an ember and glows; cold: the bellows glint |
 
 - Lights: three additive sprites on layer 1 made before the warm-up (`glintMaterial`, `lightMaterial`, `src/interact/glint.js`); in play only uniforms, transforms and `visible` change. `LOOK` sets each hint's colours and sizes, `gain` the strengths: all kept faint, a catch of light a curious eye finds, never a beacon.
-- Glint: a sun star ≤ 45 m on a point of the thing's surface picked by a ray from the eye (water: round the spot; doorway: along the jamb), ≥ 2.5 % of the view's height; a beat every 1.1–3.6 s, some kinds 2 sparkles.
+- Glint: a sun star ≤ 45 m on a point of the thing's surface picked by a ray from the eye (water: round the spot; doorway: along the jamb), ≥ 2.5 % of the view's height; some kinds 2 sparkles.
 - Bloom: swells and fades over 1.8 s each beat: ≤ 14 m (hearth 7 m) a glare at the thing (hearth: a faint halo; water: flat; doorway: tall), farther a soft shaft of sunlight leaning from the sun's side, stronger from 30 m to 120 m (hearth: the glow in the smoke over the roof).
 - Edge glare: the thing out of view: the same swell in the thing's colour warmed, a thin faint band at the view's edge on its side (stronger from 30 m to 120 m) (behind: the nearer shoulder); as the thing comes into view it slides from the edge onto it, shrinks and hands over to the bloom.
 - Strength by need (eased 0.4 s): full from 18 m, 30 % within 2 m (a doorway: by the thing's distance), × 0.15 with the thing within ~4° of the view's middle (fading out to 13°); the hearth's rim: 80 %, × 0.75 aimed at.

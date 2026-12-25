@@ -6,7 +6,7 @@
 - Light sets (`world.js`): nature `lights([sun])`; every model the homestead set (sun + two local lights from its own fires, `docs/materials.md`).
 - A material that builds vertices in `positionNode` also does `positionPrevious.assign(<built position>)`, else TRAA loses its history and the mesh shimmers.
 - Attributes upload only when marked (`Engine.init`, three r186 internals: recheck on upgrade; `?reupload` = three's own): an attribute rewritten in play is `DynamicDrawUsage` and gets `needsUpdate` after each write.
-- Instance matrices live in instanced vertex buffers; world matrices update once a frame (`Engine.render`), not per pass.
+- Many of one thing: `Instances` (`src/engine/instances.js`), not three's `InstancedMesh`, which builds its shaders anew for every mesh. World matrices update once a frame (`Engine.render`), not per pass.
 - ≤16 sampled textures per shader stage (WebGPU); the ground splat shares maps.
 - Cut-out (`alphaTest`) homestead meshes draw after opaque ones: `world.js` gives them `renderOrder` 1 when unset, so leave it unset.
 - A part that moves or hides after load: `userData.dynamic` (else it is merged; the merge watchdog warns).
@@ -31,8 +31,7 @@
 - Lazy shadows (phones; high as a dynamic-quality knob before the slower beat): the sun's maps re-render on a 1.5 m move or 8° turn (≤8/s), else every 2 s; the warm-up forces them each round; `?nolazy` off.
 - Watched shadows (medium, low): the maps re-render on any move or turn of the view or when a caster's world matrix, vertices, visibility, `castShadow` or layers change, else every 2 s; the lazy-shadow knob there caps them at 8/s, a view come to rest at once.
 - Model impostors from max(110 m, 6× size); phones max(45 m, 3× size), the homestead atlas at full size. A house on the stage seen from outside keeps its real meshes (`hold`, `merge.js`).
-- Phones (`mobile` tier or `isPhone()`, any preset or setting): 30 fps; the battery saver and frame-rate options are hidden there.
-- Battery saver (30 fps, desktops): default on a battery ≤20% unplugged (Battery Status API); the setting overrides.
+- Phones (`mobile` tier or `isPhone()`): the adaptive rate starts at 30 fps (`docs/smoothness.md`: heat).
 
 ## Phone memory
 - iOS kills a tab past ~1–1.5 GB: memory is decided at boot (tier, `LITE`) and cannot be handed back.
@@ -49,5 +48,5 @@
 
 ## Cuts by tier
 - `low`/`mobile`: the water samples the sky PMREM along the reflected ray (a dark horizon band for the treeline); sky light from two 64×32 panoramas baked on each `setSun` (`leanenv.js`, `?fullenv` off); ground normals from one tiling scale.
-- `mobile`: no mid grass ring, near blades and flowers ~half (`grass.js` `phone`); splat sets sampled only where shown (`ground.js` `lean`); model noise two octaves fewer (`tier.js` `octaves`); smoke 45% of the puffs (`yardlife/smoke.js`); forest thinned (`forest.js` `thin`).
+- `mobile`: a thin mid grass ring to 36 m, its blades growing out of the ground with distance; near blades and flowers ~half (`grass.js` `phone`); splat sets sampled only where shown (`ground.js` `lean`); model noise two octaves fewer (`tier.js` `octaves`); smoke 45% of the puffs (`yardlife/smoke.js`); forest thinned (`forest.js` `thin`).
 - Every tier: the lake mirror hides parts whose reflected sight line misses the water or under ~3 reflection px; forest near/mid lists keep trees in the view cone, within 12 m or casting into it (refilled on a turn past ~11°); full trees to 34 m × `TIER.forest`; far grass chunks draw a coarser index (`userData.lite`); shadow proxies simplified in a worker (meshoptimizer, 1.5 cm, only the vertices still used are uploaded; `?fullshadow` exact); smoke noise from a baked texture, no puff drawn around the eye.

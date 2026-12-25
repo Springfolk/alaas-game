@@ -16,12 +16,13 @@ Principle: a visual show, not explanation; portrait phone first. Styles in `inde
 | Surface | Shows |
 |---|---|
 | Dot | dot; larger and blue on a thing; a green ring when the hands can do something |
-| Look prompt (`#prompt`, `ui.setPrompt`) | the thing's name on top; under it, apart: blue lens + `E` = it can be looked at closer; green plate = the act's tool, its verb, the mouse glyph. Desktop: low in the screen, small and soft; touch: under the dot, on a soft dark shade. With nothing in view the plate alone, when what is carried can be used. Its parts are permanent elements (touch takes touches on them) |
+| Look prompt (`#prompt`, `ui.setPrompt`) | the thing's name on top; under it, apart: blue lens + `E` = it can be looked at closer; green plate = the act's tool, its verb, the mouse glyph. Desktop: low in the screen, small and soft; touch: under the dot, on a soft dark shade. With nothing in view the plate alone, when what is carried can be used. Its parts are permanent elements; on touch it is words, not a button |
 | Put-down hint (`#puthint`) | low on the right while something is carried: where it goes (down / back) + right mouse |
 | Found by doing (`ui.discovered`) | bark slip, top right: the thing's journal picture in a gold ring and its name, 2.6 s |
+| Quiet line (`#murmur`, `ui.murmur({ sah, en, ru }, ms)`) | one italic line on no pane, low in the view (phones: under the corner buttons): a hint's words, the hour after a rest, the cranes' saying |
 | Saying (`ui.toast`) | bark caption: one italic line and its by-line, low in the view (phones: under the corner buttons) |
 | Finder marker (`#guide`) | gold diamond + metres over the destination set on the journal's map, at the edge with an arrow |
-| Touch (`src/ui/touch.js`) | stick left; right: the hand (green square, the act's tool), the eye (blue, round), put down, jump, crouch; journal and pause top right. The prompt's lens and plate are the same two inputs at the thing. A touch on the view only looks |
+| Touch (`src/ui/touch.js`) | stick left; right: the hand (green square, the act's tool), the eye (blue, round), put down, jump, crouch; journal and pause top right. A drag that starts on a button looks and presses nothing. A touch on the view only looks |
 
 ## Lessons (`src/ui/teach.js`, `#teach`)
 - One control at a time, at the moment it is first needed, drawn (keys and mouse, or the phone's stick, drag and buttons), with its word from `CONTROLS`; gone once done, for good (`save.taught`). Top centre; on a phone top left.
@@ -54,13 +55,13 @@ Principle: a visual show, not explanation; portrait phone first. Styles in `inde
 
 | Kind (`Stage.open` → `s.mode`) | When | The view |
 |---|---|---|
-| `near` | a thing ≤ 1.5 m in radius | glides up to it along the line it was seen on (0.55 s); orbit ±50°; over the eye: seen from below, orbit ±30°; `engine.closeLook`: the eye adapts fully, except with a fire (`userData.fire` light) in view |
+| `near` | a thing ≤ 1.5 m in radius | glides up to it and round to its baked side (0.55 s; along the line it was seen on when it stands more than ~110° behind); as near as its box fits the free part (`fitDist`); turned as far as `turn` leaves it clear, all round where `free`; over the eye: seen from below, orbit ±30°; `engine.closeLook`: the eye adapts fully, except with a fire (`userData.fire` light) in view |
 | `out` | a house, tree, fence, seen from outside | cut (dip to dark 0.4 s) to the baked side (`dir`), framed whole; orbit all round where `free` |
 | `here` | inside the thing, or an entry with a `cam` (in person too when the thing is over the eye) | stays (or cuts to `cam`, its aim in the free part of the screen) and looks round |
 | `photo` | an idea with no place (`photo`) | the view stays; its photograph fills the free part |
 
 - From the journal or a related link the view goes to the entry's own thing (`pickThing`: `it` = index or a piece of its English label; `as` = another entry's thing); closing returns to the journal.
-- `src/data/views.json`: one row per entry. `dir` [yaw°, elevation°] and `free` are baked by `npm run bake-journal` unless `fix`; `dist` scales the distance; `cam` [x, y, z, yaw°, pitch°, fov°].
+- `src/data/views.json`: one row per entry. `dir` [yaw°, elevation°], `turn` [left°, right°] and `free` are baked by `npm run bake-journal` (`fix` keeps `dir`). By hand: `at` [x, y, z] m and `size` [w, h, d] m = the box to frame where the look target is looser than the thing; `dist` scales the distance; `outside` = seen from outside its room; `lit` = close-up eye adaptation for a `cam` view; `cam` [x, y, z, yaw°, pitch°, fov°] (in person, a small thing beside the player: gone to at a glide).
 - The body waits where it stood (`stage.body`); WASD, Esc, the close button return to it.
 
 ## Journal (`src/ui/journal.js`, `ui.showJournal(tab, here)`, `ui.j`)
@@ -75,16 +76,17 @@ Principle: a visual show, not explanation; portrait phone first. Styles in `inde
 - Pictures: `public/assets/ui/journal/<id>.webp` (320 px), `<id>.s.webp` (20 px), `work-<job>.webp`: `npm run bake-journal`. `map.webp` (drawn in pigment on bark, edges faded out) + its extent in `src/data/journal.json`: `npm run bake-map` (after a change to the terrain; both it and the squares draw with `src/ui/mapdraw.js`).
 
 ## Rest (`#rest`, `ui.openRest()`)
-- A slip with four small skies: morning, midday, evening, white night; the present one framed in gold; a tap closes the eyes and opens them on that light.
+- A slip with four small skies: morning, midday, evening, white night; the present one framed in gold; a tap sets off the time-lapse to that light (`docs/interactions.md`), which ends on its name.
 
-## Title and loading
-- Key art, the name, a bark dock: the loading bar and its status, then the start button; under it the language select. Version (`package.json`, `.ver`), source, credits and the ticket call beneath.
+## Title and loading (`src/ui/loading.js`)
+- Key art, the name; along the foot a roll of birch bark opens as the world loads and, open, is the start button. Under it: the part of the place being made (`T.load_*`), the per cent, and small mono lines of the real work (shaders, models, textures, workers; backend, tier, counts, MB). Language top right; version (`.ver`), source, credits and the ticket call beneath.
+- The roll moves by transforms with transitions (it keeps moving while the main thread builds); its shader count runs up to what the last load of this tier built (`localStorage` `alaas-load`).
 
 ## Pause (`#pause`, `game.pausePage`)
-- The book, the version small in its head. Left: Continue (large), Settings, Controls, About, Exit. Right: the chosen page; it opens on Controls. A phone shows one page at a time, its back button the list.
-- Settings: language; look speed, field of view, camera motion, look smoothing (each slider between two drawn extremes); invert Y, battery saver (switches; not on phones); volume; quality (reload note); under an Advanced heading, always shown: the video options, each a name over a one-line hint.
-- Video options (`src/engine/video.js`): resolution (50–100% of the screen's), adaptive resolution, frame-rate cap (30/60, not on phones), shadow detail (512/1024/2048), shadow distance (45–150 m), ambient occlusion (not on low or phone: their sky light leaves the ground no texture slot), anti-aliasing (TRAA/FXAA/off), grass density, draw distance (forest rings), glow, lake reflection (off/low/high). They show the running preset's values; changing one makes the quality Custom (its preset + the options).
-- Applied at once: resolution, adaptive resolution, frame-rate cap, shadow distance, lake reflection low ↔ high. The rest (built with the world or the post chain) and any other preset: the reload note, pinned at the foot of the settings page under the scrolling list.
+- The book, the version small in its head. Left: Continue (large), Settings, Controls, About, Exit (on a phone also language and volume). Right: the chosen page; it opens on Settings. A phone shows one page at a time and opens on the list, a page's back button returns to it.
+- Settings: language; look speed, field of view, camera motion, look smoothing (each slider between two drawn extremes); invert Y (switch); volume; quality (reload note); frame rate (Adaptive, 30, 45, 60, 75, 90: `docs/smoothness.md`); under Advanced, always shown: the video options, each a name over a one-line hint.
+- Video options (`src/engine/video.js`): resolution (50–100% of the screen's), adaptive resolution, shadow detail (512/1024/2048), shadow distance (45–150 m), ambient occlusion (not on low or phone: their sky light leaves the ground no texture slot), anti-aliasing (TRAA/FXAA/off), grass density, draw distance (forest rings), glow, lake reflection (off/low/high). They show the running preset's values; changing one makes the quality Custom (its preset + the options).
+- Applied at once: resolution, adaptive resolution, frame rate, shadow distance, lake reflection low ↔ high. The rest (built with the world or the post chain) and any other preset: the reload note, pinned at the foot of the settings page under the scrolling list.
 - Controls: every control drawn (keys and mouse, or on a phone its stick, drag and buttons) with what it does.
 - About: Springfolk mark, links, licence.
 
@@ -94,5 +96,5 @@ Principle: a visual show, not explanation; portrait phone first. Styles in `inde
 - `toast(html, ms)`; `discovered(id)`; `setPrompt(label, { act, read, put })` (`act`, `put`: the act objects); `langSelect(up)`; `showJournal(tab, here, sel)` (`sel`: a riddle).
 - `onAction('close'|'learn'|'more'|'open', id, it, back)`: buttons, journal tiles, card links, stage names → `main.js`.
 - `game.stage`: `on`, `open`, `close`, `orbit`, `zoomBy`. `game.paused`, `game.pausePage(id)`.
-- Title progress is read from `#go`'s text (`N%` build → `… N%` warm-up); `#title.ready` once `game.ready`.
-- Settings ids → `save.settings`: `s-sens`, `s-fov`, `s-vol`, `s-inv` `invertY`, `s-motion`, `s-smooth`, `s-battery` `batterySaver`; selects `q` → `quality` (auto/high/medium/low/mobile/custom), `v-<option>` → `video` (on preset `videoBase`), `lang` → `save.lang`.
+- Title: `#startbtn`, `#load-pct` (per cent), `#title.ready` once the start button is open.
+- Settings ids → `save.settings`: `s-sens`, `s-fov`, `s-vol`, `s-inv` `invertY`, `s-motion`, `s-smooth`; selects `fps`, `q` → `quality` (auto/high/medium/low/mobile/custom), `v-<option>` → `video` (on preset `videoBase`), `lang` → `save.lang`.

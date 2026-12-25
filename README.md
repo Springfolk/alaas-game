@@ -61,7 +61,7 @@ first, then English and Russian, picked from your browser's language. You walk, 
   fill it with дьэдьэн; bring dry wood from the forest.
 - **A living alaas**: procedural larch, birch and pine taiga, wind in the grass, birds, insects, a lake
   with reflections, a physical sky with drifting cloud shadows, and real field recordings.
-- **Runs in the browser**: three.js WebGPURenderer with TSL shaders, steady 60 fps, no backend, no
+- **Runs in the browser**: three.js WebGPURenderer with TSL shaders, an adaptive frame rate (30–90), no backend, no
   account. Progress stays in your browser.
 
 ## Browser support
@@ -69,7 +69,7 @@ first, then English and Russian, picked from your browser's language. You walk, 
 |---|---|
 | Chrome, Edge (desktop) | WebGPU |
 | Safari (macOS, iOS) | WebGPU |
-| Phones | touch controls, a lighter `mobile` tier, 30 fps battery saver |
+| Phones | touch controls, a lighter `mobile` tier, an adaptive frame rate |
 | Anything without WebGPU | WebGL2 fallback (force it with `?webgl`) |
 
 The quality tier is picked from the device (Settings → Quality changes it).

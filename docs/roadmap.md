@@ -34,7 +34,7 @@ Planned, not built. No people, no hunting, sacred acts explained never played (`
 - ★ Ducks with ducklings in a line, dabbing and diving.
 - ★ Swan pair (куба) far out, never disturbed; card (sacred bird).
 - Grebe diving and resurfacing elsewhere.
-- ★ Heron / crane wading the shallows, slow strike.
+- ★ Heron wading the shallows, slow strike.
 - Muskrat V-wake crossing.
 - Frogs at evening, plop on approach.
 - Dragonflies and water striders by the reeds.
