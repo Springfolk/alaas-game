@@ -310,7 +310,7 @@ export class UI {
     if (opens) fade(this.journal);
     this.open = 'journal';
     this.j.show(tab, here, sel);
-    if (opens) { this.j.game?.audio?.play('book-open'); flip(this.journal, true); }
+    if (opens) { this.j.game?.audio?.play('book-open'); flip(this.journal, true, () => this.j.landed()); }
     this.cursor.sync();
   }
 
