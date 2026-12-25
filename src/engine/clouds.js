@@ -18,6 +18,7 @@ const SPAN = 49152, FIELD = 512;       // the coarse field read by the march: me
 const SIZE = { high: [4096, 768, 84], medium: [3072, 576, 64], low: [2048, 384, 36], mobile: [1536, 320, 34] }; // width, height, steps
 const STRIPS = 144;                    // frames a redraw takes
 const HOLD = 14, FADE = 5;             // s between redraws, s of the cross-fade
+const HURRY = { strips: 36, hold: 0, fade: 0.55 }; // the same while the time-lapse runs (engine.pass > 1)
 
 // The billows' volume: blank until the worker's texels are in; `then` runs once they are.
 function billowVolume(then) {
@@ -137,8 +138,10 @@ export function makeClouds(engine) {
   })();
   const fq = new THREE.QuadMesh(fieldMat), quad = new THREE.QuadMesh(mat);
 
+  let steps = STRIPS, fadeT = FADE, next = null; // (`next`: the light the coming redraw is drawn in)
   let shown = 0, strip = -1, age = 0, fade = 0, snap = [null, null], pend = null;
   const begin = (cam) => {
+    if (next) { U.sun.value.copy(next.L); U.light.value.copy(next.light); U.top.value.copy(next.top); U.low.value.copy(next.low); U.ground.value.copy(next.ground); next = null; }
     U.eye.value.copy(cam.position); U.clock.value = cloudClock.value;
     pend = { x: cam.position.x, z: cam.position.z, t: cloudClock.value };
   };
@@ -166,7 +169,7 @@ export function makeClouds(engine) {
   const api = {
     // premultiplied cloud light and cover along `dir` (sky.js)
     node: (dir) => mix(texture(pano[0].texture, toUV(dir, 0)).level(0), texture(pano[1].texture, toUV(dir, 1)).level(0), blend),
-    setLight(L, light, air, ground) { U.sun.value.copy(L); U.light.value.copy(light); U.top.value.copy(air.zenith); U.low.value.copy(air.horizon); U.ground.value.copy(ground); },
+    setLight(L, light, air, ground) { next = { L: L.clone(), light: light.clone(), top: air.zenith, low: air.horizon, ground: ground.clone() }; },
     // the whole panorama at once (loading, a new sun)
     draw(r, cam) {
       last = [r, cam];
@@ -179,13 +182,13 @@ export function makeClouds(engine) {
     update(dt, r, cam) {
       if (!snap[shown]) return;
       if (fade > 0) {
-        fade = Math.max(0, fade - dt / FADE);
+        fade = Math.max(0, fade - dt / fadeT);
         const k = 1 - fade; blend.value = shown ? k : 1 - k;
       } else if (strip >= 0) {
         const back = 1 - shown;
-        drawStrip(r, pano[back], strip, STRIPS);
-        if (++strip === STRIPS) { snap[back] = pend; shown = back; strip = -1; age = 0; fade = 1; }
-      } else if ((age += dt) > HOLD) { begin(cam); drawField(r); strip = 0; }
+        drawStrip(r, pano[back], strip, steps);
+        if (++strip === steps) { fadeT = engine.pass > 1 ? HURRY.fade : FADE; snap[back] = pend; shown = back; strip = -1; age = 0; fade = 1; }
+      } else if ((age += dt) > (engine.pass > 1 ? HURRY.hold : HOLD)) { steps = engine.pass > 1 ? HURRY.strips : STRIPS; begin(cam); drawField(r); strip = 0; }
       place(cam);
     },
   };

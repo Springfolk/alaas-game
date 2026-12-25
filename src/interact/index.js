@@ -29,7 +29,10 @@ export class Interactions {
     this.ways = new Ways(game); // the round of hitching posts and their riddles
     this.rest = new RestUntil(game); // another time of the day, from a bench
     this.glint = new Glint(game); // the winter place's sun glint
-    for (const it of w.interactables) if (it.entry === 'oron' && it.target && !it.act) it.sit = true;
+    for (const it of w.interactables) {
+      if (it.entry === 'oron' && it.target && !it.act) it.sit = true;
+      if (['hay-making', 'otuu', 'syarga'].includes(it.entry) && !it.label && !it.act) it.lean = true; // a place to rest at, out of doors
+    }
     this.patches = new Map(); // patch → { n: berries left, t: seconds since the last one was picked }
     this.ticks = [];
     w.updaters.push((dt) => this.update(dt)); // after every model, and after the player moved
@@ -39,6 +42,7 @@ export class Interactions {
   actFor(it) {
     if (it.way) return this.ways.actFor(it);
     if (it.berries !== undefined) return (this.patches.get(it.berries)?.n ?? 1) > 0 ? this.pickAct : null;
+    if (it.lean) return this.hands?.held ? undefined : this.rest.act;
     if (it.sit) return this.seat.on || this.hands?.held ? null : this.seat.act;
     for (const r of this.rites) { const a = r.actFor(it); if (a !== undefined) return a; }
     if (it.live) return it.live(); // a model's thing whose act follows its own state (the forge's knife blank)

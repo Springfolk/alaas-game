@@ -195,8 +195,15 @@ export class Engine {
 
   buildPost() { buildPost(this); }
 
-  // Sun from elevation/azimuth in degrees; sky, haze, sun colour and the environment map follow.
+  // Sun from elevation/azimuth in degrees; sky, haze, sun colour, clouds and the environment map follow.
   setSun(elev, az) {
+    this.moveSun(elev, az);
+    this.clouds.draw(this.renderer, this.camera);
+    this.bakeSky();
+  }
+  // The part cheap enough for every frame (the time-lapse: src/interact/passage.js). The clouds take the new light
+  // at their next redraw, the sky's light on things at the next `bakeSky`.
+  moveSun(elev, az) {
     this.sunElev = elev; this.sunAz = az;
     const phi = THREE.MathUtils.degToRad(90 - elev);
     const th = THREE.MathUtils.degToRad(az);
@@ -212,13 +219,15 @@ export class Engine {
     // haze = the horizon sky at 90° from the sun, plus a forward-scattering lobe that matches the sky towards it
     const air = updateSky(this.sky, this.sun.position, this.sunColor.value), { horizon, towardSun } = air;
     this.clouds.setLight(this.sun.position, this.sunColor.value, air, this.sky.ground.value);
-    this.clouds.draw(this.renderer, this.camera);
     const cosS = Math.cos(THREE.MathUtils.degToRad(Math.max(elev, 0) - 2));
     const hg = (c) => 0.51 / Math.pow(1.49 - 1.4 * c, 1.5);
     const k = 0.6 / (hg(cosS) - hg(0)); // 0.6: near haze stays a little darker than the long sky path
     this.haze.sun.value.copy(towardSun).sub(horizon).multiplyScalar(k);
     this.haze.sun.value.r = Math.max(0, this.haze.sun.value.r); this.haze.sun.value.g = Math.max(0, this.haze.sun.value.g); this.haze.sun.value.b = Math.max(0, this.haze.sun.value.b);
     this.haze.color.value.copy(horizon).sub(this.haze.sun.value.clone().multiplyScalar(hg(0)));
+  }
+  // The sky into the environment map.
+  bakeSky() {
     this.sky.showSunDisc.value = 0;
     this.envScene.add(this.sky);
     this.envRT = this.pmrem.fromScene(this.envScene, 0, 0.1, 100, { renderTarget: this.envRT || null }); // into the same map: its pipelines stay
@@ -230,13 +239,15 @@ export class Engine {
     else (this.scene.environmentNode ||= fastPMREM(this.envRT.texture)).value = this.envRT.texture; // same light, cheaper shader builds (src/load/pmrem.js)
   }
 
+  pass = 1; // how fast the sky's time runs (the time-lapse: src/interact/passage.js)
   // Eye adaptation: the exposure follows the metered frame (post.js) — partly, as eyes do, faster
   // towards light than towards dark. Without the meter, the houses' exposureTarget hints drive it.
   update(dt) {
     this.dynamicResolution(dt);
     if ((this.opts.lazyShadows || this.lazyKnob) && !KEYART && !NOLAZY) this.lazyShadows(dt); // ?nolazy: A/B; lazyKnob: dynamic quality (pacing.js)
-    cloudClock.value += dt;
+    cloudClock.value += dt * this.pass;
     this.clouds.update(dt, this.renderer, this.camera);
+    if (this.cloudMap) this.cloudMap.hurry = this.pass > 1;
     this.cloudMap?.render(this.renderer, this.camera, this.sky.sunPosition.value);
     this.syncInteriors?.();
     this.meterDt = dt;
@@ -245,7 +256,7 @@ export class Engine {
       ? EXPOSURE * Math.min(this.closeLook ? 24 : 6, Math.max(0.45, 2 ** ((METER_REF - m) * (this.closeLook ? 1 : 0.75)))) // closeLook: a thing held up to the eye is seen in full, however dark its corner (src/ui/stage.js)
       : EXPOSURE * this.exposureTarget / 0.62;
     const aim = target * (this.closeLook ? 1 : this.open);
-    const rate = this.adaptFast > 0 ? 14 : aim < this.exposure ? 2.2 : 0.9; // adaptFast (s): after a cut of the view (src/ui/stage.js)
+    const rate = this.adaptFast > 0 ? 14 : this.pass > 1 ? 3 : aim < this.exposure ? 2.2 : 0.9; // adaptFast (s): after a cut of the view (src/ui/stage.js)
     if (this.adaptFast > 0) this.adaptFast -= dt;
     this.exposure += (aim - this.exposure) * (1 - Math.exp(-rate * dt));
     if (this.grade) this.grade.exposure.value = this.exposure;
@@ -262,7 +273,7 @@ export class Engine {
     s.t += dt;
     if ((s.watch = this.opts.lazyShadows === 'watch')) return; // (lazyKnob there: watchShadows)
     c.getWorldDirection(s.f);
-    if (s.t > 0.125 && (s.t > 2 || c.position.distanceToSquared(s.p) > 2.25 || s.f.dot(s.d) < 0.99)) {
+    if (s.t > 0.125 && (s.t > 2 || this.pass > 1 || c.position.distanceToSquared(s.p) > 2.25 || s.f.dot(s.d) < 0.99)) {
       sh.needsUpdate = true; s.t = 0; s.p.copy(c.position); s.d.copy(s.f); s.n++;
     }
   }
@@ -277,7 +288,7 @@ export class Engine {
     s.prev.set(c.matrixWorld.elements);
     const viewed = !s.list || moved(c.matrixWorld.elements, s.cam);
     if (this.lazyKnob && s.t < 0.125 && (moving || !viewed)) return; // dynamic quality (pacing.js): ≤8/s, a view come to rest at once
-    let dirty = s.t > 2 || viewed;
+    let dirty = s.t > 2 || viewed || this.pass > 1;
     for (let i = 0; !dirty && i < s.list.length; i++) {
       const w = s.list[i], o = w.o;
       dirty = o.castShadow !== w.c || o.layers.mask !== w.l || shown(o) !== w.v || (w.c && (shape(o) !== w.g || moved(o.matrixWorld.elements, w.m)));
@@ -404,7 +415,7 @@ function makeCloudMap() {
       const up = Math.max(L.y, 0.08), k = (CLOUD_Y - camera.position.y) / up;
       const x = Math.round((camera.position.x + L.x * k) / step) * step, z = Math.round((camera.position.z + L.z * k) / step) * step;
       const now = performance.now();
-      if (x === origin.value.x && z === origin.value.y && now - this.at < 250) return;
+      if (x === origin.value.x && z === origin.value.y && now - this.at < (this.hurry ? 60 : 250)) return;
       this.at = now;
       origin.value.set(x, z);
       const prev = renderer.getRenderTarget();

@@ -172,6 +172,13 @@ export class Stage {
     this.s = s; this.on = true; this.closing = false;
     return s;
   }
+  // A flight of its own (src/interact/passage.js): `step(dt, pos, quat)` sets the eye each frame and returns its field of
+  // view, or null at the end.
+  fly(step) {
+    const cam = this.cam;
+    if (!this.on) this.body = { position: cam.position.clone(), quaternion: cam.quaternion.clone(), aspect: cam.aspect, fov: cam.fov };
+    this.s = { mode: 'fly', step, t: 1, time: 0, idle: 0, zoom: 1 }; this.on = true; this.closing = false;
+  }
   // back to the body; `then` once the view is there
   close(then) {
     const s = this.s;
@@ -192,7 +199,7 @@ export class Stage {
 
   orbit(dx, dy) { // drag pixels
     const s = this.s;
-    if (!s || s.mode === 'photo') return;
+    if (!s || s.mode === 'photo' || s.mode === 'fly') return;
     const k = (s.mode === 'here' ? 0.12 : 0.32) * D2R;
     s.oy = clamp(s.oy - dx * k * (s.mode === 'here' ? -1 : 1), s.yawMin ?? -s.yawMax, s.yawMax);
     if (s.yawMax === Math.PI && s.yawMin === -Math.PI) s.oy = Math.atan2(Math.sin(s.oy), Math.cos(s.oy)); // round and round
@@ -200,11 +207,18 @@ export class Stage {
     s.idle = 0;
     if (Math.abs(dx) > 2) this.game.teach?.note('turn');
   }
-  zoomBy(d) { const s = this.s; if (s && s.mode !== 'photo') { s.zoom = clamp(s.zoom * (d > 0 ? 1.12 : 0.89), 0.6, 1.7); s.idle = 0; } }
+  zoomBy(d) { const s = this.s; if (s && s.mode !== 'photo' && s.mode !== 'fly') { s.zoom = clamp(s.zoom * (d > 0 ? 1.12 : 0.89), 0.6, 1.7); s.idle = 0; } }
 
   update(dt) {
     const s = this.s, cam = this.cam;
     if (!this.on || !s || s.mode === 'photo') return;
+    if (s.mode === 'fly') {
+      const fov = s.step(dt, cam.position, cam.quaternion);
+      if (fov === null) { this.on = false; this.s = null; this.body = null; this.game.player.update(0); return; }
+      if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
+      cam.updateMatrixWorld();
+      return;
+    }
     s.time += dt; s.idle += dt;
     // the glide's own step: a long frame (a hitch as the card first draws) slows it rather than skipping it
     const step = Math.min(dt, 1 / 30);
