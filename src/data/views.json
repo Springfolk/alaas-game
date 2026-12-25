@@ -21,9 +21,14 @@
  },
  "balagan": {
   "dir": [
-   330,
+   35,
    13
-  ]
+  ],
+  "turn": [
+   180,
+   60
+  ],
+  "fix": true
  },
  "ohokh": {
   "dir": [
@@ -31,7 +36,11 @@
    20
   ],
   "fix": true,
-  "dist": 0.45
+  "dist": 0.45,
+  "turn": [
+   45,
+   60
+  ]
  },
  "ottuk-mas": {
   "say": {
@@ -40,7 +49,7 @@
    "ru": "В лесу бери только нужное и не шуми."
   },
   "dir": [
-   0,
+   345,
    34
   ],
   "free": true
@@ -52,7 +61,11 @@
    24
   ],
   "fix": true,
-  "dist": 0.8
+  "dist": 0.8,
+  "turn": [
+   15,
+   15
+  ]
  },
  "khappakhchy": {
   "dir": [
@@ -60,7 +73,11 @@
    14
   ],
   "fix": true,
-  "dist": 0.9
+  "dist": 0.9,
+  "turn": [
+   15,
+   15
+  ]
  },
  "toyon-baghana": {
   "dir": [
@@ -68,40 +85,66 @@
    3
   ],
   "fix": true,
-  "dist": 0.55
+  "dist": 0.55,
+  "turn": [
+   75,
+   15
+  ]
  },
  "muus-tunnuk": {
   "dir": [
-   345,
-   13
-  ]
+   20,
+   8
+  ],
+  "turn": [
+   105,
+   60
+  ],
+  "at": [
+   0.85,
+   0.02,
+   1.15
+  ],
+  "size": [
+   0.6,
+   0.6,
+   0.2
+  ],
+  "outside": true,
+  "fix": true
  },
  "khoton": {
   "dir": [
-   195,
-   13
-  ]
+   230,
+   14
+  ],
+  "turn": [
+   165,
+   60
+  ],
+  "outside": true,
+  "fix": true
  },
  "urasa": {
   "dir": [
-   330,
-   13
+   45,
+   20
   ],
   "free": true
  },
  "mogol-urasa": {
   "as": "urasa",
   "dir": [
-   330,
-   13
+   45,
+   20
   ],
   "free": true
  },
  "ampaar": {
   "it": 1,
   "dir": [
-   330,
-   13
+   225,
+   20
   ],
   "free": true
  },
@@ -112,13 +155,15 @@
    45,
    20
   ],
-  "dist": 0.7
+  "dist": 0.7,
+  "free": true
  },
  "hay-making": {
   "dir": [
-   300,
+   315,
    20
-  ]
+  ],
+  "free": true
  },
  "homestead-layout": {
   "cam": [
@@ -137,44 +182,81 @@
    "ru": "Огню · земле · небу"
   },
   "dir": [
-   0,
+   240,
    34
-  ]
+  ],
+  "turn": [
+   75,
+   180
+  ],
+  "dist": 0.85,
+  "fix": true
  },
  "kytyya": {
   "dir": [
    0,
    22
+  ],
+  "turn": [
+   30,
+   60
   ]
  },
  "khamyiakh-ladle": {
   "dir": [
-   0,
+   315,
    34
+  ],
+  "turn": [
+   105,
+   75
   ]
  },
  "birch-bark": {
   "it": 1,
   "dir": [
-   0,
+   345,
    34
+  ],
+  "turn": [
+   30,
+   60
   ]
  },
  "ygas-bucket": {
   "dir": [
-   255,
-   34
-  ]
+   315,
+   32
+  ],
+  "turn": [
+   90,
+   105
+  ],
+  "at": [
+   -0.62,
+   0,
+   -0.48
+  ],
+  "size": [
+   0.34,
+   0.36,
+   0.34
+  ],
+  "fix": true
  },
  "mas-yagas": {
   "dir": [
-   0,
+   345,
    34
+  ],
+  "turn": [
+   30,
+   180
   ]
  },
  "horsehair": {
   "dir": [
-   0,
+   315,
    34
   ],
   "free": true
@@ -186,20 +268,34 @@
    "ru": "Возле молодого кумыса не шумят."
   },
   "dir": [
-   270,
-   34
-  ]
+   315,
+   18
+  ],
+  "turn": [
+   75,
+   60
+  ],
+  "dist": 0.85,
+  "fix": true
  },
  "dairy-suorat-tar": {
   "dir": [
    135,
    34
+  ],
+  "turn": [
+   45,
+   45
   ]
  },
  "dairy-cream": {
   "dir": [
-   210,
+   300,
    34
+  ],
+  "turn": [
+   75,
+   60
   ]
  },
  "dyedyen": {
@@ -213,25 +309,41 @@
  },
  "munkha": {
   "dir": [
-   0,
-   9
+   20,
+   12
   ],
   "fix": true,
-  "dist": 0.6
+  "dist": 0.45,
+  "free": true
  },
  "tuu": {
   "it": "fish trap",
   "dir": [
-   0,
+   315,
    34
   ],
   "free": true
  },
  "khomus": {
   "dir": [
+   8,
+   14
+  ],
+  "turn": [
+   135,
+   135
+  ],
+  "at": [
    0,
-   34
-  ]
+   -0.03,
+   0
+  ],
+  "size": [
+   0.14,
+   0.17,
+   0.05
+  ],
+  "fix": true
  },
  "blacksmith": {
   "say": {
@@ -240,58 +352,89 @@
    "ru": "Кузнеца нет. Докуйте оставленную им заготовку ножа, как сделал бы его подручный."
   },
   "dir": [
-   240,
-   34
+   330,
+   22
+  ],
+  "turn": [
+   150,
+   30
   ]
  },
  "knife": {
   "dir": [
-   135,
-   34
-  ]
+   165,
+   50
+  ],
+  "turn": [
+   105,
+   135
+  ],
+  "size": [
+   0.34,
+   0.05,
+   0.24
+  ],
+  "fix": true
  },
  "saddle": {
   "dir": [
-   270,
+   285,
    34
+  ],
+  "turn": [
+   45,
+   15
   ]
  },
  "silver-ornaments": {
   "dir": [
-   0,
-   34
-  ]
+   350,
+   44
+  ],
+  "turn": [
+   30,
+   90
+  ],
+  "fix": true
  },
  "clothing": {
   "dir": [
-   30,
-   34
-  ]
+   20,
+   44
+  ],
+  "turn": [
+   15,
+   15
+  ],
+  "fix": true
  },
  "ornament": {
   "photo": true
  },
  "aal-luuk-mas": {
   "dir": [
-   0,
-   34
+   315,
+   20
   ],
-  "free": true
+  "free": true,
+  "fix": true
  },
  "urung-aar-toyon-aiyy": {
   "photo": true
  },
  "ichchi": {
   "dir": [
-   0,
-   34
+   330,
+   30
   ],
-  "free": true
+  "free": true,
+  "dist": 0.6,
+  "fix": true
  },
  "uot-ichchite": {
   "dir": [
-   0,
-   34
+   45,
+   46
   ],
   "free": true
  },
@@ -312,21 +455,25 @@
    7
   ],
   "fix": true,
-  "dist": 0.6
+  "dist": 0.5,
+  "free": true
  },
  "salama": {
   "dir": [
-   0,
-   34
+   90,
+   10
   ],
-  "free": true
+  "free": true,
+  "fix": true
  },
  "sacred-birch": {
   "dir": [
-   330,
-   13
+   315,
+   5
   ],
-  "free": true
+  "free": true,
+  "dist": 0.85,
+  "fix": true
  },
  "algys": {
   "photo": true
@@ -345,7 +492,11 @@
    150,
    8
   ],
-  "fix": true
+  "fix": true,
+  "turn": [
+   75,
+   45
+  ]
  },
  "horse-and-cow": {
   "cam": [
@@ -359,23 +510,33 @@
  },
  "hospitality": {
   "dir": [
-   60,
-   34
-  ]
+   62,
+   10
+  ],
+  "turn": [
+   45,
+   105
+  ],
+  "outside": true,
+  "fix": true
  },
  "tupte": {
   "dir": [
-   0,
-   34
+   315,
+   28
   ],
-  "free": true
+  "free": true,
+  "dist": 0.65,
+  "fix": true
  },
  "syarga": {
   "dir": [
-   330,
-   13
+   340,
+   22
   ],
-  "free": true
+  "free": true,
+  "dist": 0.8,
+  "fix": true
  },
  "khayyhar": {
   "cam": [
@@ -385,7 +546,8 @@
    252,
    -6,
    50
-  ]
+  ],
+  "lit": true
  },
  "winter-clothing": {
   "cam": [
@@ -395,7 +557,8 @@
    19,
    -26,
    55
-  ]
+  ],
+  "lit": true
  },
  "annyy": {
   "cam": [
@@ -405,7 +568,8 @@
    241,
    -8,
    50
-  ]
+  ],
+  "lit": true
  },
  "kharangachchy": {
   "cam": [
@@ -415,12 +579,13 @@
    160,
    14,
    55
-  ]
+  ],
+  "lit": true
  },
  "otuu": {
   "dir": [
-   330,
-   13
+   300,
+   20
   ],
   "free": true
  }

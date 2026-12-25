@@ -92,6 +92,18 @@ export class Hints {
     }
   }
   room(v) { return this.rooms.find((r) => r.in(v)) || null; }
+  // Does a house's wall stand between two points? (one of them inside, and the line between them not through its doorway)
+  walled(a, b) {
+    const ra = this.room(a), rb = this.room(b);
+    if (ra === rb) return false;
+    for (const r of [ra, rb]) {
+      if (!r) continue;
+      const x = (r.doorIn.x + r.doorOut.x) / 2, z = (r.doorIn.z + r.doorOut.z) / 2, dx = b.x - a.x, dz = b.z - a.z;
+      const t = Math.min(1, Math.max(0, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1)));
+      if (Math.hypot(a.x + dx * t - x, a.z + dz * t - z) > 0.8) return true;
+    }
+    return false;
+  }
   // a thing in another room than the player: the way there, through the doorway (a hearth seen from afar keeps its
   // smoke over the roof)
   route(c) {

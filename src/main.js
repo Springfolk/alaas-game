@@ -557,7 +557,7 @@ class Game {
         t.userData.sphere = b.isEmpty() ? null : b.getBoundingSphere(new THREE.Sphere());
       }
       const sp = t.userData.sphere;
-      if (!sp || sp.center.distanceTo(cp) - sp.radius < this.ray.far) targets.push(t);
+      if (!sp || (sp.center.distanceTo(cp) - sp.radius < this.ray.far && (sp.radius > 1.5 || !this.hints?.walled(cp, sp.center)))) targets.push(t);
     }
     const hits = this.ray.intersectObjects(targets, true);
     // small things lie on or in big ones (a knife on a bench, silver beside a coat): among the hits
