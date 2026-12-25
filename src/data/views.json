@@ -582,6 +582,14 @@
   ],
   "lit": true
  },
+ "kytalyk": {
+  "dir": [
+   25,
+   7
+  ],
+  "free": true,
+  "fix": true
+ },
  "otuu": {
   "dir": [
    300,

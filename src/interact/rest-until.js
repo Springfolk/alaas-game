@@ -31,7 +31,7 @@ export class RestUntil {
     if (!g.stage.still) {
       const from = timeOf(g.save);
       await this.passage.go(from, id);
-      g.save.time = id; g.persist();
+      g.save.time = id; g.persist(); g.interact.passed();
       g.ui.murmur(TIMES[id].name, 3200);
       this.busy = false;
       return;
@@ -40,7 +40,7 @@ export class RestUntil {
     await new Promise((ok) => setTimeout(ok, 700));
     g.save.time = id;
     setTime(g.engine, id);
-    g.engine.adaptFast = 2;
+    g.engine.adaptFast = 2; g.interact.passed();
     g.persist();
     await new Promise((ok) => setTimeout(ok, 900));
     dip.classList.remove('on');

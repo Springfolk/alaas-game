@@ -3297,6 +3297,55 @@
   "notes": "No source says swallows nest in or on balagans, or that a nest is a good sign for a house: the owner chose the scene; the card states only the Christian-era belief Sieroszewski records. Sakha fact 1 uses Russian bird names: rewrite with a speaker. Sound: Commons XC83449 (CC BY-SA 3.0)."
  },
  {
+  "id": "kytalyk",
+  "category": "land",
+  "sah": "кыталык",
+  "translit": "kytalyk",
+  "ru": "стерх",
+  "title": {
+   "en": "White crane — the bird whose dance is happiness",
+   "sah": "Кыталык — үҥкүүтэ дьолу түстүүр көтөр",
+   "ru": "Стерх — птица, чей танец к счастью"
+  },
+  "short": {
+   "en": "Snow-white, red-faced, black at the wingtips. Who sees a pair dance will be happy.",
+   "sah": "Кылбаа маҥан, сирэйэ уот кыһыл, кынатын төбөтө хара. Үҥкүүтүн көрбүт киһи дьоллоох буолар.",
+   "ru": "Белоснежный, с красным лицом и чёрными концами крыльев. Кто увидит танец пары, будет счастлив."
+  },
+  "body": {
+   "en": "The kytalyk is the Siberian crane, the bird the Sakha love and honour above the others. To kill one is a sin. Good spirits and female shamans may show themselves to people in its shape. A pair bows, calls together with the beaks thrown up, leaps with open wings and turns about each other; the luck of seeing it goes to the one who comes quietly. It lays its eggs far to the north-east, on the tundra and the forest edge below it, so in an alaas it is a guest.",
+   "sah": "Кыталык — саха киһитэ саамай сөбүлүүр, ытыктыыр көтөрө. Кыталыгы өлөрөр аньыынан ааҕыллар. Айыылар, удаҕаттар кыталык мөссүөнүнэн киһиэхэ көстөллөр диэн итэҕэйэллэр. Кыталыктар бокулуоннуу-бокулуоннуу, тумустарын өрө тутан бииргэ хаһытыыллар, кынаттарын даллаччы тутан ойуоккалыыллар, бэйэ-бэйэлэрин тула эргийэллэр; ону көрөр дьол сэмээр кэлбит киһиэхэ тиксэр. Кыталык ыраах хоту, туундараҕа уонна тыалаах туундараҕа сымыыттыыр, онон алааска ыалдьыт буолар.",
+   "ru": "Кыталык — это стерх, белый журавль, самая любимая и почитаемая птица у саха. Убить её — грех. Светлые духи и удаганки могут являться людям в облике стерха. Пара кланяется, кричит вместе, вскинув клювы, подпрыгивает с раскрытыми крыльями и кружит друг подле друга; увидеть это удаётся тому, кто подходит тихо. Гнездится стерх далеко на северо-востоке, в тундре и лесотундре, поэтому в алаасе он гость."
+  },
+  "facts": {
+   "en": [
+    "Hunting cranes of this kind has been banned in Sakha land since 1962; the bird is among the rarest cranes on Earth.",
+    "Kytalyktar üngküülere is the cranes' dance; üngküü is the word for any dance."
+   ],
+   "sah": [
+    "Саха сиригэр кыталыгы бултуур 1962 сылтан бобуллан турар; кыталык сүтэр кутталламмыт көтөрдөргө киирэр.",
+    "Кыталыктар үҥкүүлэрэ диэн кинилэр оонньуулларын ааттыыллар; үҥкүү — ханнык баҕарар үҥкүү."
+   ],
+   "ru": [
+    "Охота на стерха в Саха сирэ запрещена с 1962 года; это один из самых редких журавлей на Земле.",
+    "Кыталыктар үҥкүүлэрэ — танец стерхов; словом үҥкүү называют любой танец."
+   ]
+  },
+  "related": [
+   "kharangachchy",
+   "alaas",
+   "baay-bayanay"
+  ],
+  "sources": [
+   "https://sah.wikipedia.org/wiki/Кыталык",
+   "https://sakhatyla.ru/translate?q=кыталык",
+   "https://sakhatyla.ru/translate?q=үҥкүү",
+   "https://lomonosov.msu.ru/archive/Lomonosov_2025/data/37022/186544_uid924703_report.pdf"
+  ],
+  "confidence": "medium",
+  "notes": "The luck of seeing the dance: a student paper (Lomonosov 2025), read only in summary. The Sakha text needs a speaker's look. Voice: the crane clips are of other cranes (docs/credits.md)."
+ },
+ {
   "id": "otuu",
   "category": "calendar",
   "sah": "отуу",

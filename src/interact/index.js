@@ -91,6 +91,9 @@ export class Interactions {
     },
   };
 
+  // hours have gone by (src/interact/rest-until.js): the picked berries are back
+  passed() { for (const k of [...this.patches.keys()]) { this.patches.delete(k); this.parts.setPatch(k, this.parts.perPatch); } }
+
   update(dt) {
     this.seat.update(dt);
     this.glint.update(dt);

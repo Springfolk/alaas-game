@@ -170,7 +170,8 @@ export class Player {
     );
     const vaultRoll = this.vault ? this.vault.roll * M : 0;
     cam.rotation.set(this.pitch + this.nod, this.yaw + this.lead, this.roll - sway * 0.12 + vaultRoll, 'YXZ');
-    const fov = (S.fov || 72) + this.fovKick;
+    this.gaze = damp(this.gaze || 0, (this.gazeTo || 0) * M, 1.6, dt); // the eyes narrow on something far (src/nature/life/kytalyk.js)
+    const fov = (S.fov || 72) * (1 - 0.5 * this.gaze) + this.fovKick;
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
     if (this.view) { // ?cam=x,y,z,yaw°,pitch°,fov° (key art)
       const [x, y, z, yaw = 0, pitch = 0, f = fov] = this.view, d = Math.PI / 180;
