@@ -5,7 +5,7 @@ import * as THREE from 'three/webgpu';
 import { bucketReplay } from '../load/geocache.js';
 
 const URLS = import.meta.glob('./blend/*.bin', { query: '?url', import: 'default', eager: true });
-const EMPTY = new Proxy({}, { get: () => () => null });
+const EMPTY = new Proxy({}, { get: (_, k) => (k === 'then' ? undefined : () => null) }); // (`then`: it is awaited)
 const loads = new Map();
 
 // → { name: () => a fresh BufferGeometry (position, normal, colour, uv in metres off the widest side) }
