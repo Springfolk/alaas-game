@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { Engine } from './engine/engine.js';
 import { setAnisotropy, setTextureRenderer, sharpenTextures } from './engine/materials.js';
-import { bootDone, bootFailed, restoreLost, resumeSpot, isPhone, PRESETS } from './engine/tier.js';
+import { bootDone, bootFailed, restoreLost, resumeSpot, PRESETS } from './engine/tier.js';
 import { VIDEO, fromOpts, toOpts, needsReload, applyLive } from './engine/video.js';
 import { releaseGeometry } from './load/release.js';
 import { offline } from './load/offline.js';
@@ -34,6 +34,7 @@ import { instrument, event } from './load/prof.js';
 const _gen = new THREE.Vector3(); // (pickFocus)
 
 const KEY = 'alaas-v1';
+const RATES = ['auto', 30, 45, 60, 75, 90]; // Settings: the frame rate
 const params = new URLSearchParams(location.search);
 if (params.has('remotelog') || params.has('perftest')) import('./load/remotelog.js'); // phone debugging: console + heartbeat to /__log (tools/phonelog.mjs)
 const audioModules = import.meta.glob('./audio/audio.js');
@@ -46,11 +47,14 @@ const keyartShown = () => !!keyart && getComputedStyle(keyart).display !== 'none
 const setRes = (e, k) => { e.renderer.setPixelRatio(e.pixelRatio() * k); e.renderer.setSize(innerWidth, innerHeight, false); };
 
 function loadSave() {
-  const def = { lang: detectLang(), found: [], done: [], settings: { sens: 1, fov: 72, vol: 0.85, quality: 'auto', invertY: false, motion: 1, smooth: 0 } };
+  const def = { lang: detectLang(), found: [], done: [], settings: { sens: 1, fov: 72, vol: 0.85, quality: 'auto', invertY: false, motion: 1, smooth: 0, fps: 'auto' } };
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
     // the language comes from the browser until the player picks one (langSet)
     if (s) {
+      const o = s.settings; // (an older save's battery saver and frame cap)
+      if (o && !o.fps && (o.batterySaver || o.video?.fps === 30)) o.fps = 30;
+      if (o) delete o.batterySaver;
       return { ...def, ...s, lang: s.langSet ? s.lang : def.lang, settings: { ...def.settings, ...s.settings } };
     }
   } catch { /* storage blocked */ }
@@ -172,7 +176,8 @@ class Game {
     };
     watchSelects((name, v) => {
       if (name === 'lang') this.setLang(v);
-      else if (name === 'q') { this.setQuality(v); }
+      else if (name === 'q') this.setQuality(v);
+      else if (name === 'fps') { this.save.settings.fps = v === 'auto' ? v : +v; this.persist(); this.fillQuality(); }
       else if (name.startsWith('v-')) this.setVideo(name.slice(2), VIDEO.find((o) => o.key === name.slice(2)).values.find((x) => String(x) === v));
     });
     if (params.has('auto')) this.start(true);
@@ -288,7 +293,7 @@ class Game {
     for (const el of document.querySelectorAll('.ver')) el.textContent = 'v' + version;
     for (const el of document.querySelectorAll('[data-ic]')) if (!el.firstChild) { el.innerHTML = icon(el.dataset.ic, el.className); el.className = ''; el.style.display = 'contents'; }
     // the controls, drawn: on a phone its own (stick, drag, buttons), else the keys and the mouse
-    const touch = !!this.touch;
+    const touch = !!this.touch || TouchControls.wanted(); // (first drawn before the controls exist)
     const keys = () => CONTROLS.filter((c) => !touch || c.touch)
       .map((c) => `<span>${glyph(c, touch)}</span><span>${this.tt(c.label)}</span>`).join('');
     document.getElementById('keys-pause').innerHTML = keys();
@@ -321,9 +326,10 @@ class Game {
     this.ui.setMenu(true);
     this.teach.note('pause');
   }
-  // the pause window, open on the controls (a phone: its back button shows the list)
+  // the pause window: its list and the settings side by side (a phone: the list, with the language and the volume in it)
   showPause() {
-    this.pausePage('controls');
+    this.pausePage('settings');
+    document.querySelector('#pause .menu').classList.remove('paged');
     document.getElementById('pause').classList.add('show');
   }
   // one of its pages (settings, controls, about); none: back to the list (a phone)
@@ -338,11 +344,11 @@ class Game {
   fillQuality() {
     const s = this.save.settings, q = s.quality, cap = (v) => v[0].toUpperCase() + v.slice(1);
     fillSelects('q', ['auto', 'high', 'medium', 'low', 'mobile', 'custom'].map((v) => [v, this.tt(T['q' + cap(v)])]), q);
+    fillSelects('fps', RATES.map((v) => [String(v), v === 'auto' ? this.tt(T.fpsAuto) : String(v)]), String(s.fps));
     if (!this.bootVideo) return; // (the engine not up yet)
     const v = this.shownVideo(), adv = document.getElementById('v-adv');
     if (!adv.firstChild) {
-      const phone = this.engine?.phone ?? isPhone();
-      adv.innerHTML = VIDEO.filter((o) => !(o.desktop && phone)).map(({ key, values }) => {
+      adv.innerHTML = VIDEO.map(({ key, values }) => {
         const label = `<span class="vl"><span data-t="v${cap(key)}"></span><small data-t="v${cap(key)}Hint"></small></span>`;
         return typeof values[0] === 'boolean' ? `<label class="row" data-v="${key}">${label}<input type="checkbox" id="v-${key}"></label>` : `<div class="row" data-v="${key}">${label}<span class="sel up" data-sel="v-${key}"></span></div>`;
       }).join('');
@@ -415,12 +421,9 @@ class Game {
       el[prop] = s[key];
       el.oninput = () => { s[key] = parse(el[prop]); this.applySettings(); this.persist(); };
     };
-    bind('s-sens', 'sens'); bind('s-fov', 'fov'); bind('s-vol', 'vol');
+    bind('s-sens', 'sens'); bind('s-fov', 'fov'); bind('s-vol', 'vol'); bind('s-vol2', 'vol');
     bind('s-inv', 'invertY', Boolean, 'checked');
     for (const k of ['motion', 'smooth']) if (document.getElementById('s-' + k)) bind('s-' + k, k); // sliders 0..1, if the UI has them
-    bind('s-battery', 'batterySaver', Boolean, 'checked'); // read by the perf code (save.settings.batterySaver)
-    if (s.batterySaver == null && this.engine) document.getElementById('s-battery').checked = !!this.engine.autoSaver; // auto until toggled
-    document.getElementById('s-battery').closest('.row').style.display = this.engine?.phone ? 'none' : ''; // phones stay at 30
     this.fillQuality();
     document.getElementById('fovv')?.replaceChildren(s.fov + '°');
   }
@@ -692,12 +695,12 @@ addEventListener('unhandledrejection', (e) => { if (!window.game?.ready) fail(e.
 document.getElementById('go').textContent = '· · ·';
 new Game().boot().catch(fail);
 
-// Frame pacing (perf): a steady 60 fps (30 with the battery saver) in play, on the title and in menus;
+// Frame pacing (perf): the chosen frame rate (src/engine/pacing.js) in play, on the title and in menus;
 // once the pause menu has settled (TRAA converged) or the journal is up no frames are drawn until it closes. Engine.pace counts
-// display refreshes, so a 120 Hz screen draws exactly every other one.
+// display refreshes, so a 120 Hz screen draws exactly every other one for 60.
 Game.prototype.tick = function (now) {
   const e = this.engine, s = this.save.settings;
-  e.fpsCap = e.phone || (s.batterySaver ?? e.autoSaver) ? 30 : e.opts.fps; // phones: always 30
+  e.setRate(s.fps === 'auto' && e.batteryLow ? 30 : s.fps);
   const paused = document.getElementById('pause')?.classList.contains('show');
   this.pausedFrames = paused ? (this.pausedFrames || 0) + 1 : 0;
   // the journal covers the world: once its fade is over the world waits, and the map has the whole machine

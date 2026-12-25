@@ -339,6 +339,13 @@ export class UI {
 
   // A beat (docs/ui.md), no window: `html` is its body. A saying (`say`): a caption low in the view, a <b> line
   // and a <small> by-line.
+  // a line of words, fading in and out by itself; none: gone
+  murmur(o, ms = 5200) {
+    const el = document.getElementById('murmur');
+    clearTimeout(this.murT);
+    if (o) { el.textContent = this.t(o); this.murT = setTimeout(() => el.classList.remove('on'), ms); }
+    el.classList.toggle('on', !!o);
+  }
   toast(html, ms = 3600, cls = 'say') {
     const d = document.createElement('div');
     d.className = 'toast pane ' + cls;

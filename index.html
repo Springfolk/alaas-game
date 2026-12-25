@@ -163,11 +163,14 @@
   .p-key { display: flex; align-items: center; gap: 3px; }
   .p-act .p-key { padding: 1px 4px; border-radius: 4px; background: #fff8e8; border: 1px solid #8f6c44; }
   .p-act .p-key .mouse { width: 10px; height: 15px; }
-  /* touch: the eye and the slip are tap targets too */
-  .tc-live .p-read .lens { width: 42px; height: 42px; } .tc-live .p-read .ic { width: 24px; height: 24px; }
+  /* touch: words only (nothing there takes a touch: the buttons in the corner act) */
+  .tc-live .p-read { display: none; }
+  .tc-live .p-act { border: 0; border-image: none; padding: 0; min-height: 0; gap: 7px; } .tc-live .p-act .p-key { display: none; }
+  .tc-live .p-act .tool { color: #d8efb4; filter: drop-shadow(0 1px 2px rgba(30,12,0,.9)); }
+  .tc-live .p-act .verb { color: #f6ead0; text-shadow: 0 1px 2px rgba(30,12,0,.95), 0 0 8px rgba(30,12,0,.8); }
+  .tc-live #prompt { gap: 3px; }
   .tc-live #prompt::before { content: ''; position: absolute; inset: -12px -26px; z-index: -1; border-radius: 50%; /* at the thing: a soft shade keeps it readable over flame, sky or white bark */
     background: radial-gradient(closest-side, rgba(30,14,2,.6), rgba(30,14,2,.42) 55%, rgba(30,14,2,0)); }
-  .tc-live .p-act { min-height: 42px; padding: 3px 14px 3px 10px; } .tc-live .p-act .tool .ic { width: 24px; height: 24px; }
   /* what is carried can be put down: by the hands, low on the right */
   #puthint { position: fixed; z-index: 4; right: 19vw; bottom: 9vh; zoom: var(--ui); display: none; align-items: center; gap: 7px; padding: 5px 10px 5px 11px; }
   #puthint.show { display: flex; }
@@ -300,8 +303,9 @@
   [data-leaf=map].on ~ .j-fold { display: block; }
   /* a leaf turning over the fold */
   .j-turn { position: absolute; left: 50%; top: -22px; bottom: -22px; width: calc(50% + 18px); transform-origin: 0 50%; visibility: hidden; pointer-events: none; z-index: 6; background: var(--bark); background-size: 100% 100%; box-shadow: 0 0 30px rgba(40,18,4,.45); backface-visibility: visible; }
-  .j-turn.fwd { animation: turnf .62s cubic-bezier(.45,.05,.4,1) both; } .j-turn.back { animation: turnf .62s cubic-bezier(.45,.05,.4,1) reverse both; }
+  .j-turn.fwd { animation: turnf .62s cubic-bezier(.45,.05,.4,1) both; } .j-turn.back { animation: turnb .62s cubic-bezier(.45,.05,.4,1) both; }
   @keyframes turnf { 0% { visibility: visible; transform: rotateY(0); } 99% { visibility: visible; } 100% { visibility: hidden; transform: rotateY(-180deg); } }
+  @keyframes turnb { 0% { visibility: visible; transform: rotateY(-180deg); } 99% { visibility: visible; } 100% { visibility: hidden; transform: rotateY(0); } }
   .j-list { padding: 4px 6px 16px; }
   .j-cols { columns: 2; column-gap: 110px; }
   .j-list h4 { margin: 0 0 8px; font: 500 18px var(--serif); color: var(--c-head); display: flex; gap: 12px; align-items: center; }
@@ -458,20 +462,21 @@
   /* ---- pause (docs/ui.md): the book again; what can be done on the left page, the chosen page on the right
      (a phone: one leaf at a time, with a way back) ---- */
   #pause { z-index: 20; align-items: center; justify-content: center; background: rgba(20,11,4,.5); cursor: pointer; padding: 26px; animation: fadein .25s both; }
-  .menu { zoom: var(--ui); width: min(1040px, 100%); height: min(640px, 100%); cursor: default; padding: 40px 46px 44px; animation: pop .4s var(--ease) both; }
+  .menu { zoom: var(--ui); width: min(1040px, 100%); height: min(640px, 100%); cursor: default; padding: 40px 46px 44px; } /* never animated by transform: iOS Safari then drops the border image of a box that holds a scroller */
   .menu > .win-close { top: 28px; right: 32px; }
   .menu .win-head { width: calc(50% - 50px); padding-bottom: 16px; }
   .menu .win-head h2 { font-size: 34px; font-weight: 400; }
   .menu .win-head .ver { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--dim); }
   .pz { flex: 1; min-height: 0; display: flex; gap: 100px; }
   .pz-nav { flex: 1 1 0; display: flex; flex-direction: column; gap: 10px; padding: 0 10px 4px; }
-  .pz-nav button { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 50px; padding: 8px 14px; cursor: pointer; text-align: left; font: 600 16px var(--sans); color: var(--ink); border: 0; border-bottom: 1.5px solid rgba(84,50,22,.32); background: none; }
-  .pz-nav button .ic { width: 23px; height: 23px; color: var(--c-head); }
-  .pz-nav button .chev { display: none; margin-left: auto; width: 16px; height: 16px; opacity: .8; }
-  .pz-nav button:hover, .pz-nav button.vh { background: rgba(255,248,230,.5); }
-  .pz-nav button.on { color: var(--c-head); border-bottom-color: var(--red); background: rgba(255,248,230,.35); }
+  .pz-nav > button { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 50px; padding: 8px 14px; cursor: pointer; text-align: left; font: 600 16px var(--sans); color: var(--ink); border: 0; border-bottom: 1.5px solid rgba(84,50,22,.32); background: none; }
+  .pz-nav > button .ic { width: 23px; height: 23px; color: var(--c-head); }
+  .pz-nav > button .chev { display: none; margin-left: auto; width: 16px; height: 16px; opacity: .8; }
+  .pz-nav > button:hover, .pz-nav > button.vh { background: rgba(255,248,230,.5); }
+  .pz-nav > button.on { color: var(--c-head); border-bottom-color: var(--red); background: rgba(255,248,230,.35); }
   .pz-nav #resume { min-height: 62px; font-size: 18px; margin-bottom: 10px; } .pz-nav #resume .ic { color: inherit; }
   .pz-nav #exit { margin-top: auto; border-bottom: 0; }
+  .pz-quick { display: none; } /* a phone's list holds the two most used settings itself */
   .pz-page { flex: 1 1 0; min-width: 0; padding: 0 10px 14px; margin-top: -44px; }
   .pz-back { display: none; }
   .pz-title { display: flex; align-items: center; gap: 10px; margin: 0 40px 10px 0; padding: 0 0 6px; font: 500 21px var(--serif); color: var(--c-head); }
@@ -526,10 +531,13 @@
     .menu .win-head { width: auto; padding-right: 46px; }
     .pz { flex-direction: column; }
     .pz-nav { flex: none; padding-bottom: 4px; }
-    .pz-nav button { min-height: 56px; font-size: 17px; }
+    .pz-nav > button { min-height: 56px; font-size: 17px; }
     .pz-nav #resume { min-height: 66px; font-size: 19px; }
-    .pz-nav button .chev { display: block; }
-    .pz-nav button.on { color: var(--ink); background: none; border-bottom-color: rgba(84,50,22,.32); }
+    .pz-nav > button .chev { display: block; }
+    .pz-nav > button.on { color: var(--ink); background: none; border-bottom-color: rgba(84,50,22,.32); }
+    .pz-quick { display: block; }
+    .pz-quick .row { display: flex; align-items: center; gap: 13px; min-height: 60px; padding: 4px 0 4px 14px; font: 600 17px var(--sans); border-bottom: 1.5px solid rgba(84,50,22,.32); }
+    .pz-quick .row > .ic { width: 23px; height: 23px; color: var(--c-head); flex: none; } .pz-quick .row > :last-child { margin-left: auto; }
     .pz-nav #exit { margin-top: 6px; }
     .pz-page { display: none; margin: 0; padding: 0 2px 14px; }
     .menu.paged { height: 100%; } .menu.paged .win-head, .menu.paged .pz-nav { display: none; }
@@ -539,7 +547,13 @@
     input[type=range] { width: 124px; }
   }
   @media (max-height: 520px) { #pause { padding: 10px 14px; } .menu { height: 100%; padding: 16px 28px 20px; } .menu.book { border-image-width: 48px; border-image-outset: 20px; } .menu > .win-close { top: 10px; right: 12px; } .menu .win-head { padding: 0 8px 4px; } .menu .win-head h2 { font-size: 22px; }
-    .pz { gap: 60px; } .pz-page { margin-top: -28px; } .pz-nav { overflow-y: auto; gap: 4px; } .pz-nav button { min-height: 42px; flex: none; } .pz-nav #resume { min-height: 46px; margin: 4px 0; } }
+    .pz { gap: 60px; } .pz-page { margin-top: -28px; } .pz-nav { overflow-y: auto; gap: 4px; } .pz-nav > button { min-height: 42px; flex: none; } .pz-nav #resume { min-height: 46px; margin: 4px 0; } }
+
+  /* a quiet line of words, a thought rather than a message (ui.murmur) */
+  #murmur { position: fixed; z-index: 4; left: 50%; bottom: 21vh; transform: translateX(-50%); width: max-content; max-width: min(88vw, 640px); zoom: var(--ui); pointer-events: none; text-align: center; opacity: 0; transition: opacity 1.2s;
+    font: italic 400 19px/1.4 var(--serif); color: #fff6e2; text-shadow: 0 1px 2px rgba(30,12,0,.95), 0 0 10px rgba(30,12,0,.8); }
+  #murmur.on { opacity: .92; }
+  .tc-live #murmur { bottom: auto; top: calc(16% + env(safe-area-inset-top)); font-size: 18px; }
 
   /* ---- lessons (src/ui/teach.js): one control at a time, drawn; top centre, on a phone top left ---- */
   #teach { position: fixed; z-index: 6; left: 50%; top: 7%; transform: translateX(-50%); zoom: calc(var(--ui) * 1.25); display: none; align-items: center; gap: 14px; padding: 14px 24px 14px 20px; pointer-events: none; }
@@ -596,9 +610,9 @@
 
   /* src/ui/prewarm.js: every surface drawn once while loading, under the key art (which must not count as opaque:
      what an opaque layer hides is not drawn); with no key art (?auto), all but unseen instead */
-  .prewarm :is(#dot, #prompt, #puthint, #toasts, #dip, #card, #journal, #lightbox, #rest, #pause, #teach, #teach-ghost, #fps, #guide, #gshimmer, #vcursor, .tc-root) { pointer-events: none !important; z-index: 1 !important; }
+  .prewarm :is(#dot, #murmur, #prompt, #puthint, #toasts, #dip, #card, #journal, #lightbox, #rest, #pause, #teach, #teach-ghost, #fps, #guide, #gshimmer, #vcursor, .tc-root) { pointer-events: none !important; z-index: 1 !important; }
   .prewarm #keyart { opacity: .999; transition: none; }
-  .prewarm.bare :is(#dot, #prompt, #puthint, #toasts, #dip, #card, #journal, #lightbox, #rest, #pause, #teach, #teach-ghost, #fps, #guide, #gshimmer, #vcursor, .tc-root) { opacity: .01 !important; }
+  .prewarm.bare :is(#dot, #murmur, #prompt, #puthint, #toasts, #dip, #card, #journal, #lightbox, #rest, #pause, #teach, #teach-ghost, #fps, #guide, #gshimmer, #vcursor, .tc-root) { opacity: .01 !important; }
   #fade { position: fixed; inset: 0; background: #000; opacity: 1; transition: opacity 2.4s ease; pointer-events: none; }
   #fade.clear { opacity: 0; }
 
@@ -639,13 +653,17 @@
     <div class="pz">
       <nav class="pz-nav">
         <button id="resume"><i data-ic="play"></i><span data-t="resume"></span></button>
-        <button data-page="settings"><i data-ic="gear"></i><span data-t="settings"></span><i data-ic="chev" class="chev"></i></button>
-        <button data-page="controls" class="on"><i data-ic="keys"></i><span data-t="controls"></span><i data-ic="chev" class="chev"></i></button>
+        <button data-page="settings" class="on"><i data-ic="gear"></i><span data-t="settings"></span><i data-ic="chev" class="chev"></i></button>
+        <button data-page="controls"><i data-ic="keys"></i><span data-t="controls"></span><i data-ic="chev" class="chev"></i></button>
         <button data-page="about"><i data-ic="info"></i><span data-t="about"></span><i data-ic="chev" class="chev"></i></button>
+        <div class="pz-quick">
+          <div class="row"><i data-ic="globe"></i><span data-t="language"></span><span class="sel up" data-sel="lang"></span></div>
+          <label class="row"><i data-ic="vol"></i><span data-t="volume"></span><input id="s-vol2" type="range" min="0" max="1" step="0.05"></label>
+        </div>
         <button id="exit"><i data-ic="exit"></i><span data-t="exit"></span></button>
       </nav>
       <div class="pz-page client">
-        <div class="tab" id="tab-settings">
+        <div class="tab on" id="tab-settings">
           <div class="pz-title"><button class="pz-back" data-page=""><i data-ic="chev"></i></button><i data-ic="gear"></i><span data-t="settings"></span></div>
           <div class="settings">
             <div class="row"><span><i data-ic="globe"></i><span data-t="language"></span></span><span class="sel" data-sel="lang"></span></div>
@@ -659,13 +677,13 @@
             <label class="row"><span><i data-ic="vol"></i><span data-t="volume"></span></span><span class="ctl"><i data-ic="vol0"></i><input id="s-vol" type="range" min="0" max="1" step="0.05"><i data-ic="vol"></i></span></label>
             <div class="grp" data-t="gGraphics"></div>
             <div class="row"><span><i data-ic="quality"></i><span data-t="quality"></span></span><span class="sel up" data-sel="q"></span></div>
-            <label class="row"><span><i data-ic="battery"></i><span data-t="battery"></span></span><input id="s-battery" type="checkbox"></label>
+            <div class="row"><span><i data-ic="dial"></i><span data-t="fpsRate"></span></span><span class="sel up" data-sel="fps"></span></div>
             <div class="row vmore"><span><i data-ic="sliders"></i><span data-t="vMore"></span></span></div>
             <div class="vadv" id="v-adv"></div>
           </div>
           <div class="qnote" id="qnote" hidden><span data-t="qReload"></span> <button class="btn" id="reload" data-t="reload"></button></div>
         </div>
-        <div class="tab on" id="tab-controls">
+        <div class="tab" id="tab-controls">
           <div class="pz-title"><button class="pz-back" data-page=""><i data-ic="chev"></i></button><i data-ic="keys"></i><span data-t="controls"></span></div>
           <div class="keys" id="keys-pause"></div>
         </div>
@@ -686,6 +704,7 @@
     </div>
   </div>
 </div>
+<div id="murmur"></div>
 <div id="fade"></div>
 <div id="keyart" aria-hidden="true"><picture>
   <source media="(max-aspect-ratio: 4/5)" type="image/avif" srcset="/assets/ui/keyart-phone.avif">

@@ -7,9 +7,9 @@
 // its GPU work ends). `lag`/`lagP`: a callback that late (½–1×, ms) with that chance; `quant`: timestamp resolution,
 // ms; `timed: false`: no GPU timing; `queue`: unfinished frames that hold rAF back (Chrome 4, Safari 2);
 // `every`: rAF only on every n-th refresh (Safari in Low Power Mode: 2).
-import { pace, govern, frameDone, KNOBS } from '../src/engine/pacing.js';
+import { pace, govern, frameDone, setRate, KNOBS } from '../src/engine/pacing.js';
 
-function run({ hz = 60, fps = 60, js = 5, gpu = 3, px = 8, floor = 0.55, start = 1, secs = 60, jitter = 0.2, load = () => 1, noise = 0.08, lag = 0, lagP = 0, quant = 0, timed = true, queue = 4, every = 1 }) {
+function run({ hz = 60, fps = 60, js = 5, gpu = 3, px = 8, floor = 0.55, start = 1, secs = 60, jitter = 0.2, load = () => 1, noise = 0.08, lag = 0, lagP = 0, quant = 0, timed = true, queue = 4, phone = false, rate = null, every = 1 }) {
   let seed = 7;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
   const clock = { t: 0, now() { return this.t; } };
@@ -17,6 +17,9 @@ function run({ hz = 60, fps = 60, js = 5, gpu = 3, px = 8, floor = 0.55, start =
     resScale: start, opts: { shadowFar: 100, reflection: 0.25 }, sun: { shadow: { camera: { far: 100 } } }, reflector: { resolutionScale: 0.25 },
     resFloor: () => floor, applyResolution() { changes++; },
   };
+  e.phone = phone;
+  if (rate) setRate(e, rate, 0); else e.fpsAuto = true;
+  if (rate) fps = e.fpsCap;
   let changes = 0, busyUntil = 0, gpuFree = 0, last = null, lastT = null;
   const v = 1000 / hz, done = [], ends = [], iv = [], lat = [], res = [];
   for (let k = 1; k * v < secs * 1000; k++) {
@@ -29,7 +32,7 @@ function run({ hz = 60, fps = 60, js = 5, gpu = 3, px = 8, floor = 0.55, start =
     let now = S + (rnd() - 0.5) * 2 * jitter;
     if (quant) now = Math.round(now / quant) * quant;
     if (!pace(e, now, fps)) continue;
-    if (last != null) { govern(e, (now - last) / 1000, T); if (T > 3000) iv.push([T - lastT, e.paceIv, T]); }
+    if (last != null) { govern(e, (now - last) / 1000, T); if (T > 3000) iv.push([T - lastT, e.paceIv * e.paceN / e.paceR, T]); }
     last = now; lastT = T;
     const m = load(T / 1000), shadow = e.sun.shadow.camera.far < 100 ? 0.9 : 1, mirror = e.reflector.resolutionScale < 0.25 ? 0.95 : 1, lazy = e.lazyKnob ? 0.88 : 1;
     const J = js * shadow * lazy * m ** 0.5 * (1 + (rnd() - 0.5) * 2 * noise), G = (gpu * shadow * lazy + px * e.resScale ** 2 * mirror) * m * (1 + (rnd() - 0.5) * 2 * noise);
@@ -64,10 +67,20 @@ const CASES = {
   'CPU-bound: JS 20 ms, 120 Hz': { hz: 120, js: 20, gpu: 3, px: 5 },
   'heavy view for 15 s': { js: 5, gpu: 3, px: 8, load: heavy },
   'heavy view for 15 s, slow GPU': { js: 6, gpu: 5, px: 14, load: heavy },
-  'phone, 30 fps, starts at 67%': { fps: 30, js: 9, gpu: 8, px: 30, floor: 0.67, start: 0.67 },
-  'phone, 30 fps, fast': { fps: 30, js: 6, gpu: 5, px: 14, floor: 0.67, start: 0.67 },
-  'phone, 30 fps, slow (floor not enough)': { fps: 30, js: 12, gpu: 14, px: 60, floor: 0.67, start: 0.67 },
-  'phone, 30 fps, heavy view': { fps: 30, js: 8, gpu: 6, px: 22, floor: 0.67, start: 0.67, load: heavy },
+  'phone, 30 chosen': { rate: 30, js: 9, gpu: 8, px: 30, phone: true, floor: 0.67, start: 0.67 },
+  'phone, adaptive, strong': { rate: 'auto', js: 5, gpu: 3, px: 6, phone: true, floor: 0.67, start: 0.67 },
+  'phone, adaptive, strong, 120 Hz': { rate: 'auto', hz: 120, js: 5, gpu: 3, px: 6, phone: true, floor: 0.67, start: 0.67 },
+  'phone, adaptive, middling (fits 45)': { rate: 'auto', js: 9, gpu: 4, px: 11, phone: true, floor: 0.67, start: 0.67 },
+  'phone, adaptive, weak (30)': { rate: 'auto', js: 9, gpu: 8, px: 30, phone: true, floor: 0.67, start: 0.67 },
+  'phone, adaptive, very weak (20)': { rate: 'auto', js: 12, gpu: 14, px: 60, phone: true, floor: 0.67, start: 0.67 },
+  'phone, adaptive, strong until warm (60 s)': { rate: 'auto', js: 5, gpu: 3, px: 6, phone: true, floor: 0.67, start: 0.67, secs: 300, load: (t) => (t > 60 && t < 90 ? 4 : t > 90 && t < 200 ? 1.6 : 1) },
+  'phone, adaptive, untimed, weak': { rate: 'auto', js: 6, gpu: 8, px: 30, phone: true, floor: 0.67, start: 0.67, timed: false, queue: 2, secs: 180 },
+  'phone, adaptive, untimed, strong': { rate: 'auto', js: 6, gpu: 3, px: 6, phone: true, floor: 0.67, start: 0.67, timed: false, queue: 2 },
+  'chosen 45, 60 Hz': { rate: 45, js: 5, gpu: 3, px: 5 },
+  'chosen 45, 120 Hz': { rate: 45, hz: 120, js: 5, gpu: 3, px: 5 },
+  'chosen 75, 120 Hz': { rate: 75, hz: 120, js: 4, gpu: 2, px: 3 },
+  'chosen 90, 90 Hz': { rate: 90, hz: 90, js: 4, gpu: 2, px: 3 },
+  'chosen 90, 60 Hz': { rate: 90, js: 4, gpu: 2, px: 3 },
   '144 Hz, timestamps ±1.5 ms': { hz: 144, js: 4, gpu: 2, px: 3, jitter: 1.5 },
   '120 Hz, timestamps ±1.5 ms': { hz: 120, js: 4, gpu: 2, px: 3, jitter: 1.5 },
   '240 Hz, timestamps ±0.5 ms': { hz: 240, js: 4, gpu: 2, px: 3, jitter: 0.5 },

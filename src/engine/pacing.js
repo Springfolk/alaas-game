@@ -29,20 +29,34 @@ function refresh(e, d) {
   return Math.min(v > base * 1.3 ? v / Math.round(v / base) : v, 1000 / 58);
 }
 
-// True when a frame is due on this animation frame (`now` = its timestamp, ms) for `fps` (0 = none). Draws every
-// n-th display refresh, n = refreshes per capped frame (120 Hz → every 2nd for 60) + e.paceSkip (the cadence knobs),
-// so frame intervals stay even; a refresh rate the cap doesn't divide (75, 90, 144 Hz) runs every refresh (or every
-// 2nd at 144), never below the cap. Refreshes are counted on the display's own clock from the last drawn frame, so
-// late or early callbacks do not shift the beat. Holds a frame back while the GPU still has three (Chrome queues
-// 3–4 before it slows rAF: that much later the picture answers the input).
+// The beats a frame rate allows on this display, in refreshes per drawn frame, fastest first: what the cadence knobs
+// step through (e.paceSkip). `cap` a chosen rate (30, 45…: held on average, so 45 on a 60 Hz display draws 3 of 4
+// refreshes), or `auto`: 60 with every frame the same length (120 Hz: every 2nd; 75 and 90 Hz: every one). Under it the
+// next even beats and, on a 60 Hz display, 45; never under 30 but one last step of 20 (a phone, or a cap of 30).
+export function beats(hz, cap, auto = false, phone = false) {
+  const x = hz / cap, near = Math.round(x), low = cap <= 34 || phone;
+  const out = [Math.max(1, auto ? Math.floor(x + 0.2) : Math.abs(x - near) < 0.09 * near ? near : x)];
+  if (hz < 66 && hz / out[0] > 50) out.push(4 / 3);
+  for (let n = Math.floor(out[0] + 0.01) + 1; hz / n > 28.5; n++) if (n > out[out.length - 1] + 0.2) out.push(n);
+  if (low) out.push(Math.max(out[out.length - 1] + 1, Math.round(hz / 20)));
+  return out;
+}
+
+// True when a frame is due on this animation frame (`now` = its timestamp, ms) for `fps` (0 = none; `e.fpsAuto`: the
+// adaptive rate). The interval is one of `beats`, the same for every frame (45 on 60 Hz: one, one, two refreshes).
+// Refreshes are counted on the display's own clock from the last drawn frame, so late or early callbacks do not shift
+// the beat. Holds a frame back while the GPU still has three (Chrome queues 3–4 before it slows rAF: that much later
+// the picture answers the input).
 export function pace(e, now, fps) {
   const d = now - (e.lastTick ?? now);
   e.lastTick = now;
   const v = refresh(e, d);
   if (!fps) { e.beat = null; return false; }
-  const n = Math.max(1, Math.floor(1000 / fps / v + 0.2)) + (e.paceSkip || 0); // +0.2: tolerates a noisy refresh estimate
-  if (n !== e.paceN || fps !== e.paceFps) { e.paceN = n; e.paceFps = fps; e.gov = null; e.resCeil = 0; }
-  e.paceIv = n * v;
+  const L = e.paceBeats = beats(1000 / v, fps, e.fpsAuto, e.phone), R = L[Math.min(L.length - 1, e.paceSkip || 0)], even = Number.isInteger(R);
+  if (!(Math.abs(R - e.paceR) < 0.02) || fps !== e.paceFps) { e.gov = null; e.resCeil = 0; e.paceAcc = 0; }
+  e.paceR = R; e.paceFps = fps; e.paceN = Math.ceil(R - 0.01);
+  const n = even ? R : Math.max(1, Math.round(R + (e.paceAcc || 0))); // (an uneven beat: what it owes is made up over the next frames)
+  e.paceIv = R * v;
   if (e.beat != null && now - e.beat < (n - 0.5) * v) return false;
   // (not while the JS is the limit: the GPU's reports then come late; nor right after a change of resolution;
   // 2 while the GPU is the limit, govern: frames then come at its pace anyway)
@@ -56,6 +70,7 @@ export function pace(e, now, fps) {
   const late = e.beat == null ? 0 : Math.floor((now - e.beat) / v + 0.35);
   e.beat = e.beat == null || late > 4 * n ? now : e.beat + late * v;
   e.beat += (now - e.beat) * 0.5;
+  if (!even) e.paceAcc = Math.min(0.5, Math.max(-0.5, R + (e.paceAcc || 0) - late));
   e.paceSteps = late; // refreshes since the last drawn frame (govern: late frames)
   e.gpuAtStart = e.gpuPending;
   return true;
@@ -170,11 +185,13 @@ export function govern(e, dt, now = performance.now()) {
 export function knob(e, dir, now, cpu = false, gentle = false, which = null) {
   const on = e.knobs ||= [];
   e.knobWait ||= 4000; e.beatWait ||= 4000;
+  const soon = e.phone ? 90000 : 20000; // (a phone that warms up fails later: it is not asked again so soon)
   if (dir < 0) {
     const k = which && !on.includes(which) ? which : KNOBS.find((k) => !on.includes(k) && (!cpu || k.cpu) && k.ok(e));
     if (!k || (gentle && k.fits)) return false;
     const w = k.fits ? 'beatWait' : 'knobWait';
-    if (now - e.knobAt < 20000 && e.knobUp === k) e[w] = Math.min(120000, e[w] * 2);
+    if (e.phone && k.fits && e.knobUp === k && now - e.knobUpAt > 25000) e.beatWait = Math.max(e.beatWait, 240000); // held, then failed: the phone is warm
+    else if (now - e.knobAt < soon && e.knobUp === k) e[w] = Math.min(e.phone ? 480000 : 120000, e[w] * (e.phone && k.fits ? 4 : 2));
     on.push(k); k.set(e, true);
   } else {
     const k = e.knobUp = which ?? on[on.length - 1];
@@ -187,21 +204,22 @@ export function knob(e, dir, now, cpu = false, gentle = false, which = null) {
 }
 
 // Dynamic quality steps after resolution, cheapest loss first; none needs a new shader or pipeline. A slower
-// cadence = one more display refresh per frame (60 Hz: 60 → 30; 120 Hz: 60 → 40 → 30), never under 30 fps (from a
-// 30 cap, phones: one step to a steady 20 instead of 33/50 ms frames in turn); it comes
+// cadence = the next of `beats` (60 Hz: 60 → 45 → 30; 120 Hz: 60 → 40 → 30; a phone at last 20); it comes
 // back when the frame is measured to fit the faster beat at the resolution floor: the GPU's time scaled to it
 // under 0.55 of that interval, the JS under 0.7 of it. Resolution then restarts from the scale that fits.
 const slower = (name) => ({
   name, cpu: true,
-  ok: (e) => (e.paceN + 1) * Math.min(e.vsync || 1000 / 60, 1000 / 58) < (e.paceFps > 30 ? 34.5 : 51),
-  set: (e, d) => { e.paceSkip = (e.paceSkip || 0) + (d ? 1 : -1); },
+  ok: (e) => (e.paceSkip || 0) + 1 < (e.paceBeats?.length || 1),
+  set: (e, d) => { e.paceSkip = Math.max(0, (e.paceSkip || 0) + (d ? 1 : -1)); },
   fits(e, { gpu, js, iv, floor }) {
     // The GPU's time at another scale: part of it does not depend on the pixel count (geometry, shadows). That
     // part is taken from the last two scales measured (govern keeps them), else as half; all of it by pixels
     // promised 60 where it then failed, back and forth.
     const [p, q] = e.gpuAt || [], k = p && q && (q.g - p.g) / (q.s * q.s - p.s * p.s);
     const fix = k > 0 ? Math.min(0.85, Math.max(0.15, 1 - k * e.resScale ** 2 / Math.max(gpu, 1e-3))) : 0.5;
-    const to = iv * (e.paceN - 1) / e.paceN;
+    const L = e.paceBeats, at = Math.min(L.length - 1, e.paceSkip || 0);
+    if (!at) return true; // (nothing slower than the fastest beat: a knob left over from another display)
+    const to = iv * L[at - 1] / L[at];
     if (!(js < to * 0.7 && gpu * (fix + (1 - fix) * (floor / e.resScale) ** 2) < to * 0.55)) return false;
     this.scale = !gpu ? floor : e.resScale * Math.sqrt(Math.min(1, Math.max(0, (to * 0.55 / Math.max(gpu, 1e-3) - fix) / (1 - fix)))); // as many pixels as still fit (untimed: the floor's)
     return true;
@@ -211,5 +229,21 @@ export const KNOBS = [
   { name: 'shadow range ×0.7', cpu: true, ok: () => true, set: (e, d) => { e.sun.shadow.camera.far = e.opts.shadowFar * (d ? 0.7 : 1); } }, // fewer casters per cascade
   { name: 'lake mirror ×0.6', ok: (e) => !!e.reflector, set: (e, d) => { e.reflector.resolutionScale = e.opts.reflection * (d ? 0.6 : 1); } },
   { name: 'lazy shadows', cpu: true, ok: (e) => e.opts.lazyShadows !== true, set: (e, d) => { e.lazyKnob = d; if (!d && !e.opts.lazyShadows) e.sun.shadow.autoUpdate = true; } }, // the maps on a move or turn; 'watch': ≤8/s, a still view at once (Engine.lazyShadows)
-  slower('slower beat'), slower('slower beat 2'),
+  slower('slower beat'), slower('slower beat 2'), slower('slower beat 3'),
 ];
+
+
+// The chosen frame rate: 'auto' (adaptive: up to 60, down as the device needs; a phone starts at 30 and climbs while its
+// frames fit) or a number (a cap; a device that cannot hold it still steps down).
+export function setRate(e, rate, now = performance.now()) {
+  if (rate === e.rate) return;
+  e.rate = rate; e.fpsAuto = rate === 'auto';
+  e.fpsCap = e.fpsAuto ? 60 : rate;
+  for (const k of [...(e.knobs || [])]) if (k.fits) { k.set(e, false); e.knobs.splice(e.knobs.indexOf(k), 1); }
+  e.beatWait = 0; e.knobUp = null;
+  if (e.phone && e.fpsAuto) {
+    const L = beats(1000 / (e.vsync || 1000 / 60), 60, true, true), down = KNOBS.filter((k) => k.fits).slice(0, L.length - 2);
+    for (const k of down) { (e.knobs ||= []).push(k); k.set(e, true); }
+    e.beatWait = 2500; e.knobAt = now;
+  }
+}

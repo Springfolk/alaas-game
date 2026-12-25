@@ -15,7 +15,7 @@ import { sunMask } from './master.js';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { SunLightNode } from 'three/addons/lights/SunLightNode.js';
 import { urlFlag, KEYART } from '../util.js';
-import { pace, govern, knob, frameDone } from './pacing.js';
+import { pace, govern, knob, frameDone, setRate } from './pacing.js';
 
 // exposure for a sunlit scene; METER_REF = its metered mean log2 luminance (post.js meter)
 const EXPOSURE = 0.98, METER_REF = -1.75;
@@ -78,13 +78,10 @@ export class Engine {
     }
     this.tierAuto = TIER.auto;
     this.resScale = this.opts.resStart ?? 1; // phones start low and climb (dynamicResolution)
-    // battery saver (30 fps) by default on phones (at 60 an iPhone heated within a minute, dimmed its screen and
-    // throttled to ~10 fps) and on a battery running low (≤20%, unplugged) where the Battery Status API reports it
-    // (Chromium; Safari has none). The setting overrides it, except on a phone: 30 there whatever the tier or setting.
     this.phone = this.tier === 'mobile' || isPhone();
-    this.autoSaver = this.tier === 'mobile';
+    // a battery running low (≤20%, unplugged), where the browser tells (Chromium): the adaptive frame rate stays at 30
     navigator.getBattery?.().then((b) => {
-      const upd = () => { this.autoSaver = this.tier === 'mobile' || (!b.charging && b.level <= 0.2); };
+      const upd = () => { this.batteryLow = !b.charging && b.level <= 0.2; };
       upd(); b.addEventListener('chargingchange', upd); b.addEventListener('levelchange', upd);
     }).catch(() => {});
     setTextureMax(this.opts.texMax);
@@ -298,6 +295,7 @@ export class Engine {
 
   // Frame pacing and dynamic quality: src/engine/pacing.js (tools override `pace` and `dynamicResolution`).
   pace(now, fps) { return pace(this, now, fps); }
+  setRate(rate) { setRate(this, rate); }
   dynamicResolution(dt) { if (!KEYART) govern(this, dt); } // ?keyart: full resolution however long a frame takes
   knob(dir, now) { knob(this, dir, now); }
 

@@ -22,14 +22,13 @@ export function glintMaterial(op, col) {
   return m;
 }
 
-// Soft light as an additive sprite material (the job hints' bloom, halo, light shaft and the glare at the view's
-// edge, src/interact/hints.js): `op` opacity, `col` colour (HDR), `ring` a faint ring of light round the bloom
+// Soft light as an additive sprite material (the job hints' bloom, halo and light shaft, src/interact/hints.js): `op` opacity, `col` colour (HDR), `ring` a faint ring of light round the bloom
 // (a halo in haze), `shaft` 0 → 1 a round bloom → a shaft of sunlight falling on the sprite's foot, wider aloft
-// (stretch the sprite tall for it, `rot` leans it towards the sun). `edge`: drawn over everything (no depth test).
-export function lightMaterial(op, col, ring, shaft, edge = false, rot = null) {
-  const m = new THREE.SpriteNodeMaterial({ name: edge ? 'glare' : 'halo', transparent: true, depthWrite: false, depthTest: !edge, blending: THREE.AdditiveBlending, fog: false });
+// (stretch the sprite tall for it, `rot` leans it towards the sun).
+export function lightMaterial(op, col, ring, shaft, rot = null) {
+  const m = new THREE.SpriteNodeMaterial({ name: 'halo', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   const p = uv().sub(0.5).mul(2), r2 = p.dot(p);
-  const bloom = edge ? exp(r2.mul(-3.5)) : exp(r2.mul(-5)).mul(0.35).add(exp(r2.mul(-40)).mul(0.65)), r = r2.sqrt(); // the edge: a broad wash
+  const bloom = exp(r2.mul(-5)).mul(0.35).add(exp(r2.mul(-40)).mul(0.65)), r = r2.sqrt();
   const halo = exp(r.sub(0.6).pow(2).mul(-16)).mul(0.16).mul(ring);
   const foot = p.y.add(1).mul(0.5); // 0 at the foot, 1 at the top
   const xw = p.x.div(foot.mul(0.4).add(0.6));

@@ -1,10 +1,11 @@
-// The next thing to do, told by the world itself (docs/interactions.md "Hints"): only while a job is under way or
-// something is carried (work not begun is never advertised), the thing the hands should go to next answers as it
-// would in life: resin glints on the billets, the catch splashes in the trap, hot iron spits, the hearth's fire
-// settles with a knock and a lift of sparks, a thrush calls from the ripe berries. No mark, no sentence. Indoors
-// (or with the thing indoors) the light leads to the doorway first. One table of rules (`next()`), read from the jobs' own state. The glint sprite is
-// made before the warm-up; only its uniforms, transform and `visible` change in play; the ripples are the lake's own
-// (`world.life.water.ring`), the fire's lift its own flare (`fireplace.stir`).
+// The next thing to do (docs/interactions.md "Hints"): only while a job is under way or something is carried (work not
+// begun is never advertised). The player is first left alone; still nowhere nearer after a while, a quiet line of
+// words says what the hands might go to (`SAY`); later still the thing itself answers now and then as it would in
+// life: resin glints on the billets, the catch splashes in the trap, hot iron spits, the hearth's fire settles with a
+// knock. Going the right way puts the clock back. Indoors (or with the thing indoors) the light leads to the doorway
+// first. One table of rules (`next()`), read from the jobs' own state. The sprites are made before the warm-up; only
+// their uniforms, transform and `visible` change in play; the ripples are the lake's own (`world.life.water.ring`),
+// the fire's lift its own flare (`fireplace.stir`).
 import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { LAKE } from '../world/terrain.js';
@@ -41,6 +42,20 @@ const LOOK = {
 };
 // seconds between a hint's beats
 const BEAT = { rim: [0.9, 1.5], glint: [1.8, 3.2], sheen: [1.4, 2.6], ember: [1.2, 2.4], ripple: [1.6, 3], splash: [1.1, 2.4], fire: [2.4, 3.6], door: [1.6, 2.8], berries: [1.6, 2.8] };
+// s without getting nearer: before the words, before the first light; between the same words again; beats this much rarer
+const WORDS = 14, LIGHT = 30, AGAIN = 50, RARE = 2.2;
+const L = (sah, en, ru) => ({ sah, en, ru });
+const SAY = {
+  trap: L('Туу хамсыыр.', 'Something stirs in the trap.', 'В верше что-то плещется.'),
+  bark: L('Туос сылааска сымныыр.', 'Birch bark softens in the warmth.', 'Береста в тепле становится мягкой.'),
+  berries: L('Дьэдьэн буспут.', 'The strawberries are ripe.', 'Земляника поспела.'),
+  hot: L('Тимир өссө итии.', 'The iron is still hot.', 'Железо ещё горячее.'),
+  cold: L('Тимир сойбут.', 'The iron has cooled: the bellows would wake the fire.', 'Железо остыло: мехи раздуют огонь.'),
+  log: L('Уот маһы көрдүүр.', 'The fire is asking for wood.', 'Огонь просит дров.'),
+  pile: L('Кыстаммыт мас чугас.', 'The woodpile is near.', 'Поленница рядом.'),
+  empty: L('Ыаҕас кураанах, күөл чугас.', 'The pail is empty, and the lake is near.', 'Ведро пустое, а озеро рядом.'),
+  home: L('Ууну ураһаҕа илдьиэххэ.', 'The water is wanted in the uraha.', 'Воду ждут в ураһе.'),
+};
 const SWELL = 1.8; // s: a bloom's swell and fade
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _b = new THREE.Box3(), _ray = new THREE.Raycaster();
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -58,16 +73,15 @@ export class Hints {
     const home = this.heap ? this.centre(this.heap) : new THREE.Vector3();
     // the pool, made before the warm-up (layer 1: not in the lake mirror or the shadows); in play only uniforms,
     // transforms and `visible` change: the glint (a sun star off metal, resin, bark, water, a berry), the bloom at
-    // the thing (a halo, a sheen, a shaft of light), the glare at the view's edge on the side of a thing out of view
+    // the thing (a halo, a sheen, a shaft of light)
     this.gOp = uniform(0); this.gCol = uniform(LOOK.glint.col.clone());
     this.glint = this.sprite(glintMaterial(this.gOp, this.gCol), home, 10);
     this.bOp = uniform(0); this.bCol = uniform(new THREE.Color()); this.bRing = uniform(0); this.bShaft = uniform(0); this.bRot = uniform(0);
-    this.bloom = this.sprite(lightMaterial(this.bOp, this.bCol, this.bRing, this.bShaft, false, this.bRot), home, 9);
-    this.eOp = uniform(0); this.eCol = uniform(new THREE.Color(1, 0.84, 0.62));
-    this.edge = this.sprite(lightMaterial(this.eOp, this.eCol, uniform(0), uniform(0), true), home, 11);
+    this.bloom = this.sprite(lightMaterial(this.bOp, this.bCol, this.bRing, this.bShaft, this.bRot), home, 9);
     this.cur = null; this.t = 0; this.beat = 0.5; this.flash = -1; this.again = 0; this.left = 0; this.swell = -1;
     this.lit = null; this.spot = new THREE.Vector3(); this.need = 1;
-    this.gain = { glint: 0.7, bloom: 0.5, shaft: 0.15, edge: 0.22 }; // the lights' strengths: barely there, a curious eye finds them
+    this.wait = 0; this.best = Infinity; this.told = -1e9;
+    this.gain = { glint: 0.45, bloom: 0.28, shaft: 0.08 }; // the lights' strengths: barely there, a curious eye finds them
     this.rooms = [];
     this.pailHome = this.hands?.pail.obj.position.clone();
     for (const p of game.world.placed) for (const r of ROOMS[p.model] || []) {
@@ -84,9 +98,9 @@ export class Hints {
     if (!c) return c;
     const P = this.game.player.pos, rp = this.room(P), rt = this.room(c.at);
     if (rp === rt) return c;
-    if (rp) return { kind: 'door', at: rp.doorIn, to: c };
+    if (rp) return { kind: 'door', at: rp.doorIn, to: c, say: c.say };
     if (c.top && P.distanceTo(c.at) > LOOK.fire.near * 2) return c;
-    return { kind: 'door', at: rt.doorOut, to: c };
+    return { kind: 'door', at: rt.doorOut, to: c, say: c.say };
   }
   sprite(m, at, order) {
     const s = new THREE.Sprite(m);
@@ -120,7 +134,7 @@ export class Hints {
   rim(it) {
     const f = it.fireplace.pos?.() || this.centre(it), P = this.game.player.pos, dx = P.x - f.x, dz = P.z - f.z, d = Math.hypot(dx, dz) || 1;
     const r = it.fireplace.upright ? 0.95 : 0.75; // the front of the frame; the ohokh: its hearth's lip before the mouth
-    return { kind: 'rim', it, at: new THREE.Vector3(f.x + dx / d * r, f.y, f.z + dz / d * r), near: d < 3.2 };
+    return { kind: 'rim', it, say: 'bark', at: new THREE.Vector3(f.x + dx / d * r, f.y, f.z + dz / d * r), near: d < 3.2 };
   }
   // open water ~1.5 m out from the lake's edge on the way from `from` to its middle
   shore(from) {
@@ -152,32 +166,32 @@ export class Hints {
     if (g.interact.rites.some((r) => r.held)) return null; // (the khomus)
     const F = this.fish;
     if (F && !F.busy && !held) {
-      if (F.state === 'set' && F.n >= 3 && P.distanceTo(F.trap.obj.position) < 45) return { kind: 'splash', at: this.wet(F.trap.obj.position.clone()), lap: true }; // the catch thrashing in the trap
+      if (F.state === 'set' && F.n >= 3 && P.distanceTo(F.trap.obj.position) < 45) return { kind: 'splash', at: this.wet(F.trap.obj.position.clone()), lap: true, say: 'trap' }; // the catch thrashing in the trap
     }
     const T = this.tuos;
     if (T && !T.busy) {
       if (T.held && !T.made) { // made by a fire: from afar the hearth; in its room within 7 m the spot on its rim
         const f = this.hearth(), fp = f && (f.fireplace.pos?.() || this.centre(f));
-        return fp && this.room(fp) === this.room(P) && Math.hypot(fp.x - P.x, fp.z - P.z) < LOOK.fire.near ? this.rim(f) : this.fireHint(f);
+        return fp && this.room(fp) === this.room(P) && Math.hypot(fp.x - P.x, fp.z - P.z) < LOOK.fire.near ? this.rim(f) : { ...this.fireHint(f), say: 'bark' };
       }
       if (T.held && T.made) { // a тордуйа in the hands: the nearest ripe berries
         const full = this.nearest(this.patches.filter((i) => (g.interact.patches.get(i.berries)?.n ?? 1) > 0), (i) => this.centre(i));
         const at = full && this.centre(full);
-        return at && at.distanceTo(P) < 80 ? { kind: 'berries', obj: full.target, at } : null;
+        return at && at.distanceTo(P) < 80 ? { kind: 'berries', obj: full.target, at, say: 'berries' } : null;
       }
     }
     const W = this.blank?.target.userData.forge;
     if (W && W.at !== 'rest' && !held && this.forge && P.distanceTo(this.centre(this.forge)) < 14) {
-      return W.heat > 0.3 ? { kind: 'ember', at: this.blank.target.getWorldPosition(new THREE.Vector3()) } : this.sheen(this.forge.target); // a knife begun: the iron spits while it is hot, else the bellows
+      return W.heat > 0.3 ? { kind: 'ember', at: this.blank.target.getWorldPosition(new THREE.Vector3()), say: 'hot' } : { ...this.sheen(this.forge.target), say: 'cold' }; // a knife begun: the iron spits while it is hot, else the bellows
     }
     if (held?.kind === 'log') {
       const pile = h.pile.getWorldPosition(new THREE.Vector3()), fire = this.hearth(), fp = fire && (fire.fireplace.pos?.() || this.centre(fire));
-      return fp && fp.distanceTo(P) < pile.distanceTo(P) ? this.fireHint(fire) : this.sheen(this.pile.target);
+      return fp && fp.distanceTo(P) < pile.distanceTo(P) ? { ...this.fireHint(fire), say: 'log' } : { ...this.sheen(this.pile.target), say: 'pile' };
     }
     if (held === h.pail) {
-      if (h.pail.level < 0.02) return { kind: 'ripple', at: this.shore(P) };
+      if (h.pail.level < 0.02) return { kind: 'ripple', at: this.shore(P), say: 'empty' };
       const u = this.rooms.find((r) => r.model === 'urasa'); // water carried home: the uraha's doorway, its place beside it
-      return u && this.room(P) !== u && P.distanceTo(this.pailHome) > 2.5 ? { kind: 'door', at: u.doorOut } : null;
+      return u && this.room(P) !== u && P.distanceTo(this.pailHome) > 2.5 ? { kind: 'door', at: u.doorOut, say: 'home' } : null;
     }
     return null;
   }
@@ -230,6 +244,16 @@ export class Hints {
   // metres across at distance `d` for `px` CSS pixels on screen
   m(px, d) { return d * 2 * Math.tan(THREE.MathUtils.degToRad(this.game.engine.camera.fov) / 2) * px / innerHeight; }
 
+  // How long the player has gone without getting nearer to it (every 0.2 s): the words come first, the light later.
+  patience(c) {
+    const key = c?.say || '';
+    if (key !== this.key) { this.key = key; this.wait = 0; this.told = -1e9; this.best = Infinity; if (!key) this.game.ui.murmur(null); }
+    if (!c) return;
+    const d = this.game.player.pos.distanceTo((c.to || c).at);
+    if (d < this.best - 1.2) { this.best = d; this.wait = Math.max(0, Math.min(this.wait, LIGHT) - 6); } else this.wait += 0.2;
+    if (key && this.wait > WORDS && performance.now() - this.told > AGAIN * 1000) { this.told = performance.now(); this.game.ui.murmur(SAY[key]); }
+  }
+
   update(dt) {
     const g = this.game;
     if ((this.t -= dt) <= 0) {
@@ -238,10 +262,11 @@ export class Hints {
       let c = null;
       try { c = live ? this.route(this.next()) : null; } catch (e) { if (!this.warned) { this.warned = true; console.warn('hints: a rule no longer fits its job', e); } } // a job reworked under the table never stops the frame
       if (c?.kind !== this.cur?.kind) { this.beat = c?.kind === 'fire' ? 0.6 : 0.3; this.call = 0; this.left = 0; }
+      this.patience(c);
       this.cur = c;
     }
     const c = this.cur, cam = g.engine.camera, H = innerHeight;
-    if (c && BEAT[c.kind] && (this.beat -= dt) <= 0) { const [lo, hi] = BEAT[c.kind]; this.beat = rand(lo, hi) * (c.near ? 2 : 1); this.pulse(c); } // (there: slower)
+    if (c && BEAT[c.kind] && this.wait > (c.near ? LIGHT / 4 : LIGHT) && (this.beat -= dt) <= 0) { const [lo, hi] = BEAT[c.kind]; this.beat = rand(lo, hi) * RARE; this.pulse(c); }
     const lit = this.lit, L = lit && LOOK[lit.kind];
     if (lit && this.left > 0 && (this.again -= dt) <= 0) { this.left--; this.again = rand(0.3, 0.6); this.flash = 0; this.place(lit); }
     // how much the hint is needed: full far off, fading on the way in, faint once the eye is on it (eased: no pop)
@@ -266,10 +291,10 @@ export class Hints {
         this.glint.visible = true;
       }
     }
-    // the bloom at the thing and the glare at the view's edge: one light, a slow swell and fade with each beat
+    // the bloom at the thing: a slow swell and fade with each beat
     let env = 0;
     if (this.swell >= 0) { this.swell += dt; const k = this.swell / SWELL; if (k >= 1 || !L?.glow) this.swell = -1; else env = Math.sin(Math.PI * Math.sqrt(k)) ** 2; }
-    this.bloom.visible = this.edge.visible = false;
+    this.bloom.visible = false;
     if (env <= 0) return;
     env *= need;
     // where the thing is in the view: `inV` 1 well inside, 0 at the edge or out of it
@@ -278,15 +303,14 @@ export class Hints {
     const inV = _v.z < 0 ? 1 - smooth(0.45, 1.1, Math.max(Math.abs(sx) / th, Math.abs(sy) / tv)) : 0;
     const G = L.glow, far = cam.position.distanceTo(lit.at) > (L.near ?? NEAR), top = far && lit.top;
     const at = top || lit.at, d = cam.position.distanceTo(at); // a hearth from afar: its light in the smoke over the roof
-    let bw; // the bloom's width (m)
     if (far && !top) { // a shaft of sunlight falling on it
-      const w = bw = Math.max(3, this.m(0.09 * H, d));
+      const w = Math.max(3, this.m(0.09 * H, d));
       _w.copy(g.engine.sun.position).transformDirection(cam.matrixWorldInverse); // the sun's side of the view
       this.bRot.value = THREE.MathUtils.clamp(-_w.x * 0.6, -0.35, 0.35);
       this.bloom.scale.set(w, w * 2.5, 1); this.bloom.center.set(0.5, 0.03); this.bloom.position.copy(at);
       this.bShaft.value = 1; this.bOp.value = env * this.gain.shaft * (1 + 4 * smooth(30, 120, d)) * inV; // brighter the farther: over a rise or roofs
     } else {
-      const w = bw = Math.max(G.m, this.m(0.06 * H, d) * (G.asp ? 1.6 : 1));
+      const w = Math.max(G.m, this.m(0.06 * H, d) * (G.asp ? 1.6 : 1));
       this.bloom.scale.set(w, w * (G.asp || G.tall || 1), 1); this.bloom.center.set(0.5, 0.5); this.bRot.value = 0;
       this.bloom.position.copy(at).addScaledVector(_w.subVectors(cam.position, at).normalize(), Math.min(0.3, d * 0.1));
       if (G.asp) this.bloom.position.y += w * G.asp * 0.3; // lying on the water or the grass, not sunk in it
@@ -294,21 +318,5 @@ export class Hints {
     }
     this.bCol.value.copy(G.col); this.bRing.value = G.ring || 0;
     this.bloom.visible = inV > 0;
-    if (inV >= 1) return;
-    // out of view: the same light flaring in at the view's edge on its side; as the thing comes into view it slides
-    // in from the edge onto the thing and shrinks to its bloom, handing over to it
-    let ex = _v.x / th, ey = _v.y * 0.35 / tv;
-    if (_v.z > 0 && Math.abs(ex) < 0.2 * Math.abs(_v.z / th)) ex = Math.sign(ex || 1) * Math.abs(_v.z / th); // right behind: the nearer shoulder
-    const n = Math.max(Math.abs(ex), Math.abs(ey)) || 1;
-    ex /= n; ey /= n;
-    const k = inV * inV * (3 - 2 * inV);
-    this.edge.position.set(THREE.MathUtils.lerp(ex * th * 1.02, sx, k), THREE.MathUtils.lerp(ey * tv * 1.02, sy, k), -1).applyMatrix4(cam.matrixWorld);
-    const eh = Math.min(tv, th) * 2 * 0.95, side = Math.abs(ex) > Math.abs(ey); // by the view's short side (a portrait phone)
-    const blob = Math.min(eh * 0.5, bw / d * 1.5);
-    this.edge.scale.set(THREE.MathUtils.lerp(eh * (side ? 0.24 : 2.4), blob, k), THREE.MathUtils.lerp(eh * (side ? 1.6 : 0.24), blob, k), 1); // a band of light along that edge
-    const top3 = Math.max(G.col.r, G.col.g, G.col.b) || 1;
-    this.eCol.value.setRGB(G.col.r / top3, G.col.g / top3 * 0.8, G.col.b / top3 * 0.6); // the thing's own light, warmed (daylight on wood)
-    this.eOp.value = env * this.gain.edge * (1 + smooth(30, 120, d)) * (1 - k); // (brighter the farther)
-    this.edge.visible = true;
   }
 }
