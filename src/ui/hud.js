@@ -1,5 +1,5 @@
-// The play view's quiet furniture (docs/ui.md): top left the journal and the pause menu with their keys (they come up while
-// walking, and dim at rest; the journal's counts what was found since it was last open); bottom right a round map of the
+// The play view's quiet furniture (docs/ui.md): top left the keys and what they do, each lit while it is held (they come up
+// while walking, and dim at rest; the journal's counts what was found since it was last open); bottom right a round map of the
 // land close by, north up, with the hour under it (a phone: top left; a tap on it opens the journal's map). The map is
 // one small canvas, larger than its window: it slides by transform and is drawn again only every ~25 m.
 import { icon } from './icons.js';
@@ -7,9 +7,11 @@ import { MAP } from './journal.js';
 import { WAYS } from '../world/ways.js';
 import { TIMES, clockText } from '../world/daytime.js';
 import { versioned } from '../load/assetv.js';
-import { T } from './i18n.js';
+import { T, control } from './i18n.js';
 
 const TEX = 1400; // px the whole map is kept at (0.6 m a pixel, 8 MB)
+// the keys shown: a row of CONTROLS (i18n.js) and the codes that light each of its keys
+const KEYS = [['walk', ['KeyW', 'ArrowUp'], ['KeyA', 'ArrowLeft'], ['KeyS', 'ArrowDown'], ['KeyD', 'ArrowRight']], ['run', ['ShiftLeft', 'ShiftRight']], ['jump', ['Space']], ['crouch', ['KeyC', 'ControlLeft']], ['read', ['KeyE']], ['journal', ['KeyJ', 'Tab']], ['pause', ['KeyP']]];
 const MARGIN = 34; // px of drawn map outside the window
 
 export class Hud {
@@ -17,11 +19,13 @@ export class Hud {
     this.game = game; this.touch = !!game.touch;
     const el = this.el = document.createElement('div');
     el.id = 'hud';
-    el.innerHTML = `<div class="h-keys kb"><span class="h-k"><kbd>J</kbd>${icon('book')}<b></b></span><span class="h-k"><kbd>P</kbd>${icon('pause')}</span></div>
-      <div class="h-map"><div class="h-disc"><canvas></canvas><i class="h-me"></i></div><i class="h-dest"></i><b class="h-n"></b><span class="h-time"><i></i><span></span></span></div>`;
+    el.innerHTML = `<div class="h-keys kb">${KEYS.map(([id]) => `<div class="h-k k-${id}"><span>${control(id).keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span><em></em>${id === 'journal' ? '<b></b>' : ''}</div>`).join('')}</div>
+      <div class="h-map"><div class="h-disc"><canvas></canvas><i class="h-route"></i><i class="h-me"></i></div><i class="h-dest"></i><b class="h-n"></b><span class="h-time"><i></i><span></span></span><kbd class="h-m kb">M</kbd></div>`;
     document.body.append(el);
     const $ = (s) => el.querySelector(s);
-    this.news = $('.h-k b'); this.jk = $('.h-k'); this.map = $('.h-map'); this.cv = $('canvas'); this.me = $('.h-me'); this.dest = $('.h-dest'); this.north = $('.h-n'); this.timeIc = $('.h-time i'); this.timeTx = $('.h-time span');
+    this.news = $('.h-k b'); this.jk = $('.k-journal'); this.route = $('.h-route');
+    this.says = [...el.querySelectorAll('.h-k em')]; this.lights = [];
+    KEYS.forEach(([, ...codes], i) => { const ks = el.querySelectorAll('.h-k')[i].querySelectorAll('kbd'); codes.forEach((c, k) => this.lights.push({ el: ks[k], codes: c, crouch: c[0] === 'KeyC', on: false })); }); this.map = $('.h-map'); this.cv = $('canvas'); this.me = $('.h-me'); this.dest = $('.h-dest'); this.north = $('.h-n'); this.timeIc = $('.h-time i'); this.timeTx = $('.h-time span');
     this.map.addEventListener('click', () => { if (this.on) { game.ui.showJournal('map', true); game.teach.note('journal'); } });
     addEventListener('resize', () => { this.D = 0; });
     this.moved = 0; this.at = null;
@@ -54,7 +58,7 @@ export class Hud {
       const a = X(v.x), b = Z(v.z);
       if (a < -9 || b < -9 || a > w + 9 || b > w + 9) continue;
       const on = have?.has(v.id);
-      q.beginPath(); q.arc(a, b, 4.2, 0, 7); q.fillStyle = on ? '#b23c2a' : '#f8ecd0'; q.fill(); q.strokeStyle = on ? '#fff6e0' : '#6d4322'; q.lineWidth = 1.6; q.stroke();
+      q.beginPath(); q.arc(a, b, 4.2, 0, 7); q.fillStyle = on ? '#2b78ab' : '#f8ecd0'; q.fill(); q.strokeStyle = on ? '#fff6e0' : '#6d4322'; q.lineWidth = 1.6; q.stroke();
     }
     this.at = [x, z]; this.ways = have?.size || 0;
   }
@@ -67,6 +71,10 @@ export class Hud {
     // the shortcuts: brighter while walking, and a while after
     this.moved = g.player.speed > 0.4 || this.show ? 5 : this.moved - dt;
     const dim = this.moved <= 0; if (dim !== this.dim) { this.dim = dim; this.el.classList.toggle('dim', dim); }
+    if (!this.touch) {
+      for (const L of this.lights) { const lit = !!this.show || L.codes.some((c) => g.input.down(c)) || (L.crouch && g.player.crouch); if (lit !== L.on) { L.on = lit; L.el.classList.toggle('lit', lit); } }
+      if (g.state.lang !== this.lang) { this.lang = g.state.lang; KEYS.forEach(([id], i) => { this.says[i].textContent = g.tt(control(id).label); }); }
+    }
     const n = Math.max(0, g.state.found.size - (g.save.seen || 0)); if (n !== this.n) { this.n = n; this.news.textContent = n ? '+' + n : ''; this.jk.classList.toggle('new', n > 0); document.querySelector('.tc-top [data-b=journal]')?.classList.toggle('new', n > 0); }
     const h = clockText(g.clock.h); if (h !== this.h) { this.h = h; this.timeTx.textContent = h; }
     const ic = TIMES[g.clock.part].icon; if (ic !== this.ic) { this.ic = ic; this.timeIc.innerHTML = icon(ic); }
@@ -77,8 +85,9 @@ export class Hud {
     const tx = `translate(${((this.at[0] - p.x) * s).toFixed(1)}px,${((this.at[1] - p.z) * s).toFixed(1)}px)`; if (tx !== this.tx) { this.tx = tx; this.cv.style.transform = tx; }
     const yaw = `rotate(${(-g.player.yaw).toFixed(2)}rad)`; if (yaw !== this.yaw) { this.yaw = yaw; this.me.style.transform = yaw; }
     // the place being led to: on the map, or at its rim that way
-    const d = g.guide?.target; let dx = '';
-    if (d) { const a = (d.x - p.x) * s, b = (d.z - p.z) * s, r = Math.hypot(a, b), R = this.D / 2 - 1, f = r > R ? R / r : 1; dx = `translate(${(a * f).toFixed(1)}px,${(b * f).toFixed(1)}px) rotate(45deg)`; }
+    const d = g.guide?.target; let dx = '', way = '';
+    if (d) { const a = (d.x - p.x) * s, b = (d.z - p.z) * s, r = Math.hypot(a, b), R = this.D / 2 - 1, f = r > R ? R / r : 1; way = `${Math.round(r * f)}|${Math.atan2(b, a).toFixed(3)}`; dx = `translate(${(a * f).toFixed(1)}px,${(b * f).toFixed(1)}px) rotate(45deg)`; }
     if (dx !== this.dx) { this.dx = dx; this.dest.classList.toggle('on', !!d); if (d) this.dest.style.transform = dx; }
+    if (way !== this.way) { this.way = way; const [len, ang] = way.split('|'); this.route.style.width = `${len || 0}px`; if (way) this.route.style.transform = `rotate(${ang}rad)`; } // the dashes from the player to it
   }
 }

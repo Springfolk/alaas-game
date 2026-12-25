@@ -55,7 +55,6 @@
   /* ---- knowledge: the rendered pieces: their shadow lies outside the box (`border-image-outset`) ---- */
   .pane { position: relative; border: 1px solid transparent; border-image: url(/assets/ui/bark/slip.webp) 68 fill / 26px / 14px stretch; color: var(--ink); } /* a strip of the white side */
   .book { position: relative; color: var(--ink); border: 1px solid transparent; border-image: url(/assets/ui/bark/book.webp) 135 fill / 90px / 38px stretch; } /* the open book */
-  .j-do.ride { border: 1px solid transparent; border-radius: 0; background: none; box-shadow: none; border-image: url(/assets/ui/bark/plate.webp) 63 fill / 28px / 13px stretch; color: #fff6e6; text-shadow: 0 1px 2px rgba(20,8,0,.85); }
   .win { display: flex; flex-direction: column; padding: 14px 16px; }
   .win-head { position: relative; display: flex; align-items: center; gap: 12px; padding: 4px 8px 8px; }
   .win-head h2 { font-family: var(--serif); font-weight: 500; font-size: 27px; margin: 0; line-height: 1.15; }
@@ -78,7 +77,6 @@
   .book :is(.btn, .chip, .sel-btn) { color: var(--ink); border: 1.5px solid rgba(84,50,22,.62); border-radius: 8px; background: rgba(255,247,228,.42); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 1px 2px rgba(60,30,8,.22); }
   .book :is(.btn:hover, .chip:hover, .sel-btn:hover, .btn.vh, .chip.vh:not(.unknown), .sel-btn.vh, .sel.open .sel-btn) { border-color: #5a3214; background: rgba(255,250,236,.85); }
   .book :is(.btn:active, .chip:active, .sel-btn:active, .btn.vdown, .chip.vdown, .sel-btn.vdown) { background: rgba(150,98,48,.32); box-shadow: inset 0 2px 4px rgba(60,30,8,.4); }
-  .j-do.ride:hover, .j-do.ride.vh { background: none; color: #fff; filter: brightness(1.2); }
   kbd, .key { display: inline-block; font: 700 12px var(--sans); color: #11181c; border: 0; border-radius: 4px; padding: 1.5px 7px; min-width: 22px; text-align: center; white-space: nowrap; background: rgba(244,240,228,.93); text-shadow: none; }
   .mouse { width: 13px; height: 19px; flex: none; color: currentColor; vertical-align: -4px; }
   /* closing: a round button on every window; leather in the book */
@@ -191,10 +189,16 @@
   /* ---- the play view's furniture (src/ui/hud.js): the shortcuts top left, the small map and the hour bottom right ---- */
   #hud { position: fixed; inset: 0; z-index: 3; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .3s, visibility 0s .3s; }
   #hud.on { visibility: visible; opacity: 1; transition: opacity .3s; }
-  .h-keys { position: absolute; left: 22px; top: 20px; zoom: var(--ui); display: flex; gap: 18px; transition: opacity .8s; }
-  #hud.dim .h-keys { opacity: .42; }
-  .h-k { position: relative; display: flex; align-items: center; gap: 7px; color: #fff; filter: drop-shadow(0 1px 2px rgba(0,0,0,.75)); }
-  .h-k .ic { width: 27px; height: 27px; stroke-width: 1.8; } .h-k kbd { font-size: 11px; padding: 1px 6px; min-width: 19px; }
+  .h-keys { position: absolute; left: 18px; top: 18px; zoom: var(--ui); display: flex; flex-direction: column; gap: 6px; opacity: .82; transition: opacity .8s; }
+  #hud.dim .h-keys { opacity: .5; }
+  /* each key as it lies on a keyboard, and what it does; lit while it is held */
+  .h-k { display: grid; grid-template-columns: 58px auto auto; align-items: center; justify-content: start; gap: 9px; color: #fff; }
+  .h-k > span { display: grid; justify-content: end; justify-items: center; gap: 2px; }
+  .k-walk > span { grid-template-columns: repeat(3, 18px); } .k-walk kbd:first-child { grid-area: 1 / 2; } .k-walk kbd:not(:first-child) { grid-row: 2; }
+  .h-k kbd { font: 600 10.5px/16px var(--sans); min-width: 18px; height: 18px; padding: 0 5px; color: #fff; background: rgba(9,14,18,.58); border: 1px solid rgba(244,240,228,.5); border-radius: 4px; }
+  .k-walk kbd { padding: 0; }
+  .h-k em { font: 600 12px/1.2 var(--sans); text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 5px rgba(0,0,0,.55); }
+  .h-k kbd.lit { color: #231500; background: var(--au); border-color: #fff3cf; box-shadow: 0 0 10px 3px rgba(255,214,120,.75); }
   .h-k b { font: 700 14px var(--sans); color: var(--au); } .h-k b:empty { display: none; }
   #hud.dim .h-k.new { filter: drop-shadow(0 0 5px rgba(236,208,140,.9)); }
   .h-map { position: absolute; right: 24px; bottom: 24px; zoom: var(--ui); width: 168px; height: 168px; }
@@ -204,6 +208,8 @@
   .h-me { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
   .h-me::before { content: ''; position: absolute; left: -26px; top: -48px; width: 52px; height: 48px; clip-path: polygon(50% 100%, 0 0, 100% 0); background: radial-gradient(circle at 50% 100%, rgba(255,255,255,.75), rgba(255,255,255,0) 100%); }
   .h-me::after { content: ''; position: absolute; left: -8px; top: -9px; width: 16px; height: 18px; clip-path: polygon(50% 0, 100% 100%, 50% 76%, 0 100%); background: #d33a24; }
+  .h-route { position: absolute; left: 50%; top: 50%; width: 0; height: 3px; margin-top: -1.5px; transform-origin: 0 50%; background: repeating-linear-gradient(to left, #c46a00 0 6px, rgba(255,240,205,.75) 6px 10px); }
+  .h-m { position: absolute; z-index: 1; right: 6px; bottom: 2px; font-size: 11px; padding: 1px 6px; min-width: 20px; box-shadow: 0 0 0 3px rgba(9,14,18,.62); }
   .h-dest { position: absolute; z-index: 1; left: 50%; top: 50%; width: 13px; height: 13px; margin: -6.5px; background: #ffd77a; border: 1.5px solid #5a3208; box-shadow: 0 0 8px rgba(255,214,120,.9); display: none; } .h-dest.on { display: block; }
   .h-n { position: absolute; z-index: 1; left: 50%; top: -14px; width: 20px; margin-left: -10px; text-align: center; font: 700 11px/18px var(--sans); color: #11181c; background: rgba(244,240,228,.93); border-radius: 9px; }
   .h-time { position: absolute; z-index: 1; left: -34px; bottom: -6px; display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; background: rgba(9,14,18,.86); border: 1px solid var(--ln); border-radius: 3px; font: 600 14px/1.2 var(--sans); font-variant-numeric: tabular-nums; color: #fff; }
@@ -286,8 +292,6 @@
   .rd { zoom: var(--ui); flex: 1; min-width: 0; max-width: 1560px; padding: 44px 48px 44px; }
   .rd > .win-close { top: 26px; right: 32px; }
   .rd-in { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 116px; padding: 0 14px 0 10px; }
-  .rd-in::before { content: ''; position: absolute; inset: 0 -6px; background: rgba(247,227,192,.66); box-shadow: 0 0 20px 14px rgba(247,227,192,.66); } /* the bark smoothed where it is written on */
-  .rd-in > * { position: relative; } .rd-in > .j-fold { position: absolute; }
   .rd-l { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   .rd .cat { color: var(--c-head); }
   .rd h2 { font: 400 clamp(32px, 3.1vw, 50px)/1.08 var(--serif); margin: 2px 0 14px; color: var(--ink); overflow-wrap: anywhere; }
@@ -306,7 +310,6 @@
   .rd-r { padding: 4px 16px 20px 6px; font-size: 16.5px; line-height: 1.68; }
   .rd-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px 0; }
   .rd-foot .btn { display: inline-flex; align-items: center; gap: 9px; min-height: 40px; } .rd kbd { background: #3a2614; color: #fff6e6; }
-  .rd .j-fold { display: block; }
   .rd-r > p:first-child { margin-top: 0; }
   .client h3 { font: 500 19px/1.35 var(--serif); margin: 0 60px 8px 0; color: var(--c-head); }
   .client .lead { font: 500 20px/1.5 var(--serif); }
@@ -329,7 +332,7 @@
   @media (max-width: 700px) { /* a phone held upright: one long leaf */
     .rdw { padding: calc(24px + env(safe-area-inset-top)) 8px calc(12px + env(safe-area-inset-bottom)); }
     .rd { padding: 20px 14px 16px; border-image: url(/assets/ui/bark/leaf.webp) 93 fill / 40px / 19px stretch; }
-    .rd > .win-close { top: 14px; right: 14px; } .rd .j-fold { display: none; }
+    .rd > .win-close { top: 14px; right: 14px; }
     .rd-in { display: block; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 6px; } .rd-l { display: block; } .rd-r { overflow: visible; padding: 12px 0 16px; font-size: 16px; }
     .rd h2 { font-size: 32px; margin-right: 50px; } .rd-pic .hero img { max-height: 42vh; } .rd-pic .hero.own img { width: 240px; } .rd-cap { min-height: 0; } .client h3 { margin-right: 0; } .client .lead { font-size: 18px; }
     .rd-foot { padding: 10px 4px 0; }
@@ -356,6 +359,9 @@
   .leaf { position: relative; z-index: 1; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); pointer-events: none; }
   .leaf > i { position: absolute; inset: 0; opacity: 0; background: linear-gradient(90deg, #2a1405, #6a3a14 50%, #2a1405); }
   .jw { zoom: var(--ui); min-width: 0; padding: 36px 44px 40px; }
+  .jw[data-tab=map] { border-image-source: url(/assets/ui/bark/chart.webp); } /* the map: one whole sheet, no fold */
+  #journal.opening > .jw { opacity: 0; }
+  #flip { position: fixed; z-index: 11; display: none; pointer-events: none; } #flip.on { display: block; } #flip img { position: absolute; inset: 0; width: 100%; height: 100%; }
   .jw > .win-close { top: 26px; right: 32px; }
   .jw .win-head { padding: 4px 46px 6px 8px; flex-wrap: wrap; gap: 6px 14px; }
   .bar { height: 12px; border-radius: 6px; overflow: hidden; border: 1px solid rgba(70,38,14,.75); background: rgba(84,50,22,.28); box-shadow: inset 0 1px 3px rgba(50,24,4,.5), 0 1px 0 rgba(255,250,235,.6); }
@@ -374,9 +380,6 @@
   .j-body { position: relative; flex: 1; min-height: 0; }
   .j-leaf { position: absolute; inset: 0; display: none; }
   .j-leaf.on { display: block; }
-  /* the fold down the middle, over what lies across both pages */
-  .j-fold { position: absolute; left: 50%; top: 0; bottom: 0; width: 120px; margin-left: -60px; pointer-events: none; background: linear-gradient(90deg, rgba(70,36,10,0), rgba(70,36,10,.10) 32%, rgba(50,24,6,.42) 49%, rgba(36,16,4,.6) 50%, rgba(60,30,8,.24) 52%, rgba(255,236,190,.16) 62%, rgba(255,236,190,0)); display: none; }
-  [data-leaf=map].on ~ .j-fold { display: block; }
   .j-list { padding: 4px 6px 16px; }
   .j-cols { columns: 2; column-gap: 110px; }
   .j-list h4 { margin: 0 0 8px; font: 500 18px var(--serif); color: var(--c-head); display: flex; gap: 12px; align-items: center; }
@@ -397,45 +400,59 @@
   .jt.q i { position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 1; display: grid; place-items: center; font: 400 30px var(--serif); color: var(--light); text-shadow: 0 1px 4px rgba(40,18,4,.9); }
   .jt.vh img, .jt:hover img { border-color: #fff; box-shadow: 0 0 0 1.5px #5a3214, 0 5px 12px rgba(50,24,4,.5); }
   /* the riddles, each on its slip */
-  .rg { display: grid; grid-template-columns: 1fr 1fr; column-gap: 120px; row-gap: 22px; padding: 12px 12px; }
-  .rs { min-height: 104px; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px 18px; text-align: left; color: var(--ink); background: none; border: 1px solid transparent; border-image: url(/assets/ui/bark/slip.webp) 68 fill / 28px / 15px stretch; font: inherit; }
+  .rg { display: grid; grid-template-columns: 1fr 1fr; column-gap: 120px; row-gap: 16px; padding: 10px 12px; }
+  .rs { min-height: 92px; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px 18px; text-align: left; color: var(--ink); background: none; border: 1px solid transparent; border-image: url(/assets/ui/bark/slip.webp) 68 fill / 28px / 15px stretch; font: inherit; }
   .rs p { flex: 1; margin: 0; font: 500 16.5px/1.4 var(--serif); } .rs p small { display: block; margin-top: 4px; font: 500 13.5px/1.4 var(--sans); color: var(--dim); }
   .ra { flex: none; width: 92px; text-align: center; color: var(--live-d); } .ra > .ic { width: 30px; height: 30px; }
   .ra b { display: block; font: 600 13px/1.2 var(--serif); color: var(--c-head); overflow-wrap: anywhere; } .ra img { width: 66px; height: 66px; object-fit: cover; border: 3px solid #fbf3e0; box-shadow: 0 1px 5px rgba(50,24,4,.5); }
   button.rs { cursor: pointer; } button.rs.vh, button.rs:hover { filter: brightness(1.06); }
-  .rs.blank { justify-content: center; opacity: .62; color: var(--dim); } .rs.blank .ic { width: 34px; height: 34px; } .rs.blank i { font: 400 26px var(--serif); }
+  .rs.blank { opacity: .74; color: var(--dim); min-height: 78px; } .r-ic { flex: none; width: 40px; height: 40px; opacity: .75; } .rs.blank small { color: var(--live-d); font-weight: 600; }
+  .rs .ra.ask { width: 132px; } .ra.ask b { font: italic 600 17px/1.2 var(--serif); } .ra em { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 7px; font: 600 12.5px/1.25 var(--sans); } .ra em .ic { width: 19px; height: 19px; }
+  .rs.solved .ra b .ic { width: 15px; height: 15px; color: #40681f; stroke-width: 3; margin-right: 3px; vertical-align: -2px; } .ra small { font: 500 12px/1.2 var(--sans); color: var(--dim); } .ra .nm { display: inline-grid; justify-items: center; }
+  /* what a riddle is and how it is solved, step by step */
+  .rhow { padding: 2px 12px 8px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 120px; align-items: center; }
+  .rhow p { margin: 0; font: 500 17.5px/1.45 var(--serif); color: var(--ink); } .rhow ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .rhow li { position: relative; text-align: center; font: 600 12.5px/1.3 var(--sans); color: #4c3018; } .rhow li > i { position: absolute; left: 2px; top: 0; font: 700 13px/1 var(--serif); color: var(--c-head); }
+  .rhow li + li::before { content: ''; position: absolute; left: -6px; top: 19px; width: 7px; height: 7px; border: solid var(--c-head); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+  .rd-art { height: 42px; margin-bottom: 4px; display: flex; align-items: center; justify-content: center; gap: 5px; color: var(--c-head); } .rd-art .mm { width: 38px; height: 38px; } .rd-art .ic { width: 30px; height: 30px; } .rd-art kbd { background: #3a2614; color: #fff6e6; }
   .rs.new { animation: slipin .8s .25s var(--ease) both; }
   @keyframes slipin { from { transform: translateY(-46px) rotate(-5deg) scale(1.12); opacity: 0; } }
   /* the map: one layer dragged and scaled (`--k` = 1 / scale keeps markers and lines their size); a layer of its own only
      while it moves, so at rest it is drawn sharp at its scale (src/ui/journal.js `settle`) */
   .j-map { touch-action: none; cursor: grab; overflow: hidden; user-select: none; -webkit-user-select: none; }
-  .j-map::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 22px 12px #e6c08c; } /* the picture runs out into the page */
+  .j-map::after { content: ''; position: absolute; inset: 0; pointer-events: none; border: 1.5px solid rgba(74,40,14,.75); box-shadow: inset 0 0 0 4px #e3bd86, inset 0 0 0 5px rgba(74,40,14,.6); } /* the drawing's ruled frame */
   .j-world { position: absolute; left: 0; top: 0; width: 1000px; height: 1000px; transform-origin: 0 0; --k: 1; }
   .j-world.moving { will-change: transform; }
   .j-world > img, .j-world > svg, .j-tiles { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
   .j-tiles { z-index: 0; } .j-tile { position: absolute; display: block; height: auto; }
   .m-path { fill: none; stroke: rgba(134,84,38,.55); stroke-width: calc(2.4px * var(--k)); stroke-linejoin: round; stroke-linecap: round; }
+  .j-route line { stroke: rgba(255,243,214,.95); stroke-width: calc(6px * var(--k)); stroke-linecap: round; } .j-route line + line { stroke: #c46a00; stroke-width: calc(3.2px * var(--k)); stroke-dasharray: calc(9px * var(--k)) calc(8px * var(--k)); }
   .m-house { fill: #fbf0d8; stroke: #3e2410; stroke-width: calc(2px * var(--k)); }
   .m-pen { fill: none; stroke: #3e2410; stroke-width: calc(1.6px * var(--k)); stroke-dasharray: calc(5px * var(--k)) calc(4px * var(--k)); }
   .m-post, .m-dot { fill: #3e2410; }
   .m-tree { fill: rgba(88,112,48,.75); stroke: #3e2410; stroke-width: calc(1.4px * var(--k)); }
   .j-pins { position: absolute; inset: 0; }
-  .j-pin { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; padding: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center; transform: scale(var(--k));
-    border: 2px solid #fff6e0; background: var(--live); color: #fff6e0; font: 700 12px/1 var(--sans); box-shadow: 0 0 0 1px rgba(42,25,12,.7), 0 2px 4px rgba(40,18,4,.5); }
-  .j-pin::before { content: ''; position: absolute; inset: -11px; } /* a thumb's worth */
-  .j-pin.q { background: #f8ecd0; border-color: var(--c-head); color: var(--c-head); box-shadow: 0 1px 3px rgba(40,18,4,.45); }
-  .j-pin.job { width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 6px; background: #55802f; }
-  .j-pin.job .ic, .j-pin.way .ic { width: 17px; height: 17px; stroke-width: 2.4; }
-  .j-pin.way { width: 28px; height: 28px; margin: -14px 0 0 -14px; background: #f8ecd0; border-color: #6d4322; color: #6d4322; border-style: dashed; }
-  .j-pin.way.known { background: var(--red); border: 2px solid #fff6e0; color: #fff6e0; }
+  .j-pin { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; transform: scale(var(--k)); color: #3a200e; }
+  .j-pin::before { content: ''; position: absolute; inset: -8px; } /* a thumb's worth */
+  /* painted on the bark: the drawing in ink, a rim of bare bark round it */
+  .mm { display: block; width: 100%; height: 100%; fill: currentColor; stroke: none; overflow: visible; }
+  .mm .u { fill: none; stroke: #f0d9ae; stroke-width: 1.7; stroke-linecap: round; } .mm .l { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; } .mm .l.b { stroke-width: 3.4; }
+  .j-pin > .mm { stroke: #f3dcb0; stroke-width: 5; stroke-linejoin: round; paint-order: stroke; } .j-pin > .mm .u { stroke-width: 1.7; } .j-pin > .mm .l { stroke: currentColor; stroke-width: 2.6; }
+  .j-pin.q { width: 20px; height: 20px; margin: -10px 0 0 -10px; color: #7d4a20; font: italic 700 18px/1 var(--serif); text-shadow: 0 0 3px #f6e4bd, 0 0 3px #f6e4bd, 0 0 5px #f6e4bd; }
+  .j-pin.job { width: 32px; height: 32px; margin: -16px 0 0 -16px; color: #3f6416; }
+  .j-pin.way { width: 34px; height: 34px; margin: -17px 0 0 -17px; color: #7d5a3a; }
+  /* found: a daub of blue paint with the horse on it: ride there from anywhere */
+  .j-pin.way.known { width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 6px; color: #fff8e6; border-radius: 52% 48% 47% 53% / 48% 53% 47% 52%; background: radial-gradient(circle at 38% 30%, #4b9ccb, #2b78ab 55%, #1c5a86); box-shadow: 0 0 0 2.5px #fff6e0, 0 0 0 4px rgba(24,58,82,.75), 0 3px 7px rgba(30,16,4,.5); }
+  .j-pin.way.known > .mm { stroke: none; } .j-pin.way.known .u { stroke: #2b78ab; }
   .j-pin > span { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 3px; white-space: nowrap; pointer-events: none; font: 600 14.5px/1.1 var(--serif); color: #2a1604; text-shadow: 0 0 3px #f6e4bd, 0 0 3px #f6e4bd, 0 0 6px #f6e4bd; }
   .j-pin[data-lp=t] > span { top: auto; bottom: 100%; margin: 0 0 3px; }
   .j-pin[data-lp=r] > span { left: 100%; top: 50%; transform: translateY(-50%); margin: 0 0 0 4px; }
   .j-pin[data-lp=l] > span { left: auto; right: 100%; top: 50%; transform: translateY(-50%); margin: 0 4px 0 0; }
   .j-pin.nolab > span { visibility: hidden; } /* (src/ui/journal.js `label`: no room for its name here) */
   .j-pin.off { display: none; }
-  .j-pin.on { z-index: 2; box-shadow: 0 0 0 3px #fff6e0, 0 0 0 5px #5a3214, 0 3px 9px rgba(40,18,4,.6); }
-  .j-pin.vh, .j-pin:hover { z-index: 3; box-shadow: 0 0 0 3px rgba(255,246,224,.85), 0 0 0 4.5px #5a3214; }
+  .j-pin:is(.on, .vh, :hover) { z-index: 3; }
+  .j-pin:is(.on, .vh, :hover)::before { inset: -5px; border-radius: 50%; border: 2px solid rgba(90,50,20,.75); background: rgba(255,246,224,.45); z-index: -1; } .j-pin.on::before { border: 2.5px solid #c46a00; background: rgba(255,240,200,.7); }
+  .j-pin.way.known:is(.on, .vh, :hover)::before { background: none; inset: -7px; }
   /* the destination: an ochre map pin, its tip on the spot */
   .j-pin.dest { display: none; width: 0; height: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; pointer-events: none; z-index: 4; }
   .j-pin.dest::before { content: ''; position: absolute; inset: auto; left: -11px; top: -26.5px; width: 22px; height: 22px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
@@ -460,10 +477,12 @@
   .j-name { min-width: 0; padding-right: 6px; }
   .j-name b { display: block; font: 500 20px/1.2 var(--serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .j-name > small { color: var(--dim); font-weight: 600; }
-  .j-do { flex: none; width: 52px; height: 52px; }
-  .j-do .ic { width: 27px; height: 27px; }
+  .j-name em { display: block; margin-top: 4px; max-width: 310px; font: 500 13.5px/1.35 var(--sans); color: #4c3018; }
+  .j-dos { flex: none; display: flex; flex-direction: column; gap: 7px; }
+  .j-do { width: auto; height: 46px; display: flex; align-items: center; gap: 9px; padding: 0 18px 0 13px; border-radius: 23px; font: 700 15px/1.1 var(--sans); white-space: nowrap; }
+  .j-do :is(.ic, .mm) { flex: none; width: 24px; height: 24px; }
   .j-do.read { color: var(--live-d); }
-  .j-do.ride { width: 84px; height: 52px; } .j-do.ride .ic { width: 32px; height: 32px; }
+  .j-do.ride { height: 56px; padding: 0 22px 0 16px; border: 1.5px solid #143f5e; background: radial-gradient(circle at 40% 20%, #57a9d6, #2b78ab 60%, #1c5a86); color: #fff; } .j-do.ride .mm { width: 32px; height: 32px; } .j-do.ride .u { stroke: #2b78ab; }
   .j-do.go { background: radial-gradient(circle at 40% 28%, #ffe7ab, var(--gold) 62%, #b8781c); color: #3a2000; }
   .j-do.go .ic { fill: currentColor; stroke-width: 1.6; }
   .j-do.go.on { background: #b8781c; box-shadow: inset 0 2px 6px rgba(60,28,0,.6); }
@@ -473,13 +492,14 @@
     .jw { padding: 20px 14px 18px; border-image: url(/assets/ui/bark/leaf.webp) 93 fill / 40px / 19px stretch; }
     .jw > .win-close { top: 14px; right: 14px; }
     .jw .win-head h2 { font-size: 23px; }
-    .j-lang, [data-leaf=map].on ~ .j-fold { display: none; }
+    .j-lang { display: none; }
     .j-count .bar { width: 64px; }
     .j-tabs { left: 14px; right: 14px; gap: 8px; top: -44px; } .j-tabs button { flex: 1; padding: 0 2px 11px; font-size: 12px; gap: 0; flex-direction: column; height: 60px; } .j-tabs button .ic { width: 20px; height: 20px; }
     .j-cols { columns: 1; } .jg { grid-template-columns: repeat(3, 1fr); gap: 12px 10px; }
     .jg.work { grid-template-columns: repeat(2, 1fr); } .jg.work .jt.jt:nth-child(n) { grid-column: auto; }
-    .rg { grid-template-columns: 1fr; row-gap: 18px; }
-    .j-sel { gap: 9px; padding: 8px 10px; } .j-thumb { width: 44px; height: 44px; } .j-name b { font-size: 16px; white-space: normal; } .j-do { width: 46px; height: 46px; } .j-do.ride { width: 62px; }
+    .rg { grid-template-columns: 1fr; row-gap: 18px; } .rhow { grid-template-columns: 1fr; row-gap: 12px; padding: 2px 4px 4px; } .rhow p { font-size: 16px; } .rhow li { font-size: 11.5px; }
+    .jw[data-tab=map] { border-image-source: url(/assets/ui/bark/leaf.webp); }
+    .j-sel { gap: 9px; padding: 8px 10px; } .j-thumb { width: 44px; height: 44px; } .j-name b { font-size: 16px; white-space: normal; } .j-sel { flex-wrap: wrap; width: calc(100% - 20px); } .j-name { flex: 1; } .j-name em { max-width: none; font-size: 13px; } .j-dos { width: 100%; flex-direction: row; } .j-do { flex: 1; justify-content: center; padding: 0 8px; gap: 7px; }
   }
   @media (max-height: 520px) and (min-width: 701px) { /* a phone on its side */
     #journal { padding: 44px max(20px, env(safe-area-inset-right)) 8px max(20px, env(safe-area-inset-left)); }
@@ -488,7 +508,7 @@
     .jw .win-head { padding-top: 0; padding-bottom: 2px; } .jw .win-head h2 { font-size: 20px; }
     .j-count .bar, .j-lang { display: none; }
     .j-tabs { top: -37px; left: 40px; } .j-tabs button { height: 48px; padding-bottom: 12px; font-size: 13px; }
-    .j-cols { column-gap: 60px; } .jg.work { grid-template-columns: repeat(6, 1fr); } .rg { column-gap: 60px; row-gap: 14px; }
+    .j-cols { column-gap: 60px; } .jg.work { grid-template-columns: repeat(6, 1fr); } .rg, .rhow { column-gap: 60px; } .rg { row-gap: 14px; }
   }
   /* the finder's marker: a small ochre drop over the place, or at the screen edge with an arrow */
   .gmark { display: inline-block; width: 10px; height: 10px; flex: none; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--gold); border: 1px solid #7a4a10; }
@@ -669,7 +689,7 @@
 
   /* ---- loading key art: the game's own render over the world until it is complete, then a cross-fade (docs/loading.md) ---- */
   #keyart { position: fixed; inset: 0; z-index: 15; overflow: hidden; pointer-events: none; transition: opacity 1.4s ease-in-out;
-    background: #8fa7b8 /* keyart-lqip */ url(data:image/webp;base64,UklGRs4AAABXRUJQVlA4IMIAAACQBgCdASowABsAPrVQnUqnJSKhqqwA4BaJZACdMrxEXJeR7wZa3frr4h8nJS9vDss4a/y72tjKfnUotsPwAP7xyuHPT1eBM/DcWJltonEezhH8U2GXTF/9KBH7WVkRnSRt+jJEaeORd/mJZ456t8F+7r/iosOjrmN4YjAPmFl4Qar/LdcOBFMVvMR6UYLHBU7vuO9RNYnXhuRVL6ZfHIIzn3AcTd0wff1IgHtL1UvxJ1tfc4yuKJqnOnWO1AgkM8AAAA==) center / cover no-repeat; }
+    background: #8fa7b8 /* keyart-lqip */ url(data:image/webp;base64,UklGRsYAAABXRUJQVlA4ILoAAABQBgCdASowABsAPrVMoUonJKMhqqwA4BaJZGM+RhabQxy0z28eP5X5PKg6lNgnFvemeotFGAfIXnlgoAD+6oIdrZn6WJdf8259CyCVS7OEgTo8065OuI7WWi+q0fJ/uRkpyr4SLfA19rFQ6uZkdh7pAX/8AYHoS5L6v1qDcL14q0pGxddkdDYKub0h1tL/XF3bYpxHJ7E49GvUIYPtInFujNEAcCANUJbqJWP35+HaUMyDeb3CAN9K4AA=) center / cover no-repeat; }
   #keyart img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .5s; transform-origin: 50% 40%; will-change: transform; animation: kenburns 46s ease-in-out infinite alternate; }
   #keyart img.in { opacity: 1; }
   #keyart.gone { opacity: 0; }
@@ -679,9 +699,9 @@
   /* src/ui/prewarm.js: every surface drawn once while loading, under the key art (which must not count as opaque:
      what an opaque layer hides is not drawn); with no key art (?auto), all but unseen instead */
   .aloft :is(#dot, #prompt, #puthint, #teach, #hud, .tc-root) { opacity: 0 !important; transition: opacity .4s; } /* the time-lapse: src/interact/passage.js */
-  .prewarm :is(#dot, #murmur, #prompt, #puthint, #hud, #toasts, #dip, #card, #journal, #lightbox, #rest, #pause, #teach, #teach-ghost, #fps, #guide, #gshimmer, #vcursor, .tc-root) { pointer-events: none !important; z-index: 1 !important; }
+  .prewarm :is(#dot, #murmur, #prompt, #puthint, #hud, #toasts, #dip, #card, #journal, #lightbox, #rest, #pause, #teach, #teach-ghost, #fps, #guide, #gshimmer, #vcursor, #flip, .tc-root) { pointer-events: none !important; z-index: 1 !important; }
   .prewarm #keyart { opacity: .999; transition: none; }
-  .prewarm.bare :is(#dot, #murmur, #prompt, #puthint, #hud, #toasts, #dip, #card, #journal, #lightbox, #rest, #pause, #teach, #teach-ghost, #fps, #guide, #gshimmer, #vcursor, .tc-root) { opacity: .01 !important; }
+  .prewarm.bare :is(#dot, #murmur, #prompt, #puthint, #hud, #toasts, #dip, #card, #journal, #lightbox, #rest, #pause, #teach, #teach-ghost, #fps, #guide, #gshimmer, #vcursor, #flip, .tc-root) { opacity: .01 !important; }
   #fade { position: fixed; inset: 0; background: #000; opacity: 1; transition: opacity 2.4s ease; pointer-events: none; }
   #fade.clear { opacity: 0; }
 
@@ -769,7 +789,7 @@
   <img src="/assets/ui/keyart-1920.webp" srcset="/assets/ui/keyart-960.webp 960w, /assets/ui/keyart-1920.webp 1920w" sizes="100vw" alt="" fetchpriority="high" onload="this.classList.add('in')">
 </picture></div>
 <div id="title" class="layer show">
-  <h1>Алаас</h1>
+  <h1 data-t="title"></h1>
   <div class="sub" data-t="subtitle"></div>
   <div class="dock">
     <button class="go" id="startbtn" aria-live="polite"><span class="ln b"></span><span class="ln a"><i></i></span><span class="hd"><i></i></span><span class="start" id="startlbl"></span></button>

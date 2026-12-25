@@ -5,7 +5,7 @@
 import * as THREE from 'three/webgpu';
 import {
   Fn, If, Loop, Break, float, vec2, vec3, vec4, clamp, dot, exp, max, mix, normalize, pow, smoothstep, uniform, uv, texture, texture3D,
-  sin, cos, atan, sqrt, asin, hash, screenCoordinate,
+  sin, cos, atan, sqrt, asin, hash, screenCoordinate, mx_noise_float,
 } from 'three/tsl';
 import { cloudField, cloudCover, cloudClock, CLOUD_Y, WIND_V } from './sky.js';
 import { work } from '../load/workers.js';
@@ -126,12 +126,26 @@ export function makeClouds(engine) {
     const low = smoothstep(0.012, 0.075, dir.y);
     const A = float(1).sub(T).mul(aerial).mul(low);
     const C = col.div(wsum.max(1e-3)).mul(A).toVar();
-    // high thin ice cloud behind, in long streaks
-    const q = U.eye.xz.add(dir.xz.mul(float(8200).div(up))).add(vec2(WIND_V.x, WIND_V.y).mul(U.clock.mul(2.2)));
-    const r = vec2(q.x.mul(0.82).add(q.y.mul(0.57)), q.y.mul(0.82).sub(q.x.mul(0.57)));
-    const v = texture3D(vol, vec3(r.x.div(31000), r.y.div(7800), 0.4)).level(0).r.mul(0.62)
-      .add(texture3D(vol, vec3(r.x.div(9000), r.y.div(1500), 0.8)).level(0).r.mul(0.38));
-    const ice = smoothstep(0.42, 0.95, v).mul(0.24).mul(smoothstep(0.05, 0.3, dir.y)).toVar();
+    // high thin ice cloud behind: torn veils here and there, open sky between; the air up there turns and folds, so
+    // their threads bend, fan out and fray, none runs straight across the sky
+    const q = U.eye.xz.add(dir.xz.mul(float(8200).div(up))).add(vec2(WIND_V.x, WIND_V.y).mul(U.clock.mul(2.2))).div(1000).toVar(); // km
+    const n2 = (p, s) => mx_noise_float(vec3(p, s));
+    const ice = float(0).toVar();
+    // (only where it can show: up in the sky, not behind solid cloud, inside a torn patch)
+    If(dir.y.greaterThan(0.1).and(A.lessThan(0.985)), () => {
+      const patch = smoothstep(-0.3, 0.3, n2(q.mul(0.04), 11.5).add(n2(q.mul(0.11), 13.1).mul(0.4))).toVar();
+      If(patch.greaterThan(0.004), () => {
+        const big = vec2(n2(q.mul(0.055), 1.7), n2(q.mul(0.055), 8.3)).toVar();
+        const eddy = vec2(n2(q.mul(0.19).add(big), 3.1), n2(q.mul(0.19).add(big), 5.9)).toVar();
+        const w = q.add(big.mul(13)).add(eddy.mul(2)).toVar();
+        // the threads' own course swings with the big folds
+        const turn = big.x.mul(0.45).add(0.6), ct = cos(turn), st = sin(turn);
+        const r = vec2(w.x.mul(ct).add(w.y.mul(st)), w.y.mul(ct).sub(w.x.mul(st))).toVar();
+        const veil = n2(vec2(r.x.mul(0.1), r.y.mul(0.17)), 2.2).add(n2(vec2(r.x.mul(0.24), r.y.mul(0.5)), 4.4).mul(0.5));
+        const fray = n2(vec2(r.x.mul(0.5), r.y.mul(1.5)).add(eddy.mul(1.5)), 6.6).mul(0.5).add(n2(vec2(r.x.mul(1.3), r.y.mul(3.2)).add(eddy.mul(3)), 9.9).mul(0.28));
+        ice.assign(smoothstep(-0.12, 0.62, veil.add(fray.mul(smoothstep(-0.2, 0.5, veil).mul(0.7).add(0.15)))).mul(patch).mul(0.6).mul(smoothstep(0.1, 0.42, dir.y)));
+      });
+    });
     const iceC = U.light.mul(hg(0.6).mul(0.5).add(0.06)).add(U.top.mul(0.5));
     const rest = float(1).sub(A).mul(ice);
     return vec4(C.add(iceC.mul(rest)), A.add(rest));

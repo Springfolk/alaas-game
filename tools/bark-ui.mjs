@@ -10,5 +10,7 @@ const webp = (png, name, ...o) => { execFileSync('cwebp', ['-quiet', '-m', '6', 
 const some = (k) => existsSync(join(src, k + '.png')); // (a few pieces redrawn: the rest stay)
 if (some('book')) webp(join(src, 'book.png'), 'book', '-q', '76');
 if (some('leaf')) webp(join(src, 'leaf.png'), 'leaf', '-q', '78');
+if (some('chart')) webp(join(src, 'chart.png'), 'chart', '-q', '74');
+for (const k of ['open0', 'open1', 'open2'].filter(some)) webp(join(src, k + '.png'), k, '-q', '70'); // on screen for a tenth of a second each
 for (const k of ['slip', 'strip', 'plate', 'tag'].filter(some)) webp(join(src, k + '.png'), k, '-q', '82');
 if (some('leaf')) webp(join(src, 'leaf.png'), 'bark', '-q', '78', '-crop', '200', '420', '640', '480'); // bare bark, for small round and square things

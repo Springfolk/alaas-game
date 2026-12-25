@@ -31,11 +31,11 @@ export function drawMap(T, x0, z0, span, size, M) {
     const u = (x + 0.5) / 2 + 1, v = (y + 0.5) / 2 + 1; // (pixel centre on the grid)
     const h = at(hgt, u, v), w = at(wat, u, v), f = at(forest, u, v), p = at(path, u, v);
     const dx = (at(hgt, u + 1, v) - at(hgt, u - 1, v)) / (2 * cell), dz = (at(hgt, u, v + 1) - at(hgt, u, v - 1)) / (2 * cell);
-    const shade = Math.min(1.25, Math.max(0.6, 1 + (-dx - dz) * 2.2)); // lit from the north-west
+    const shade = Math.min(1.07, Math.max(0.66, 1 + (-dx - dz) * 1.5)); // lit from the north-west; never past the bark's own colour
     const wx = x0 + (x + 0.5) * px, wz = z0 + (y + 0.5) * px;
     // the meadow: a thin green wash on the bark, bare up the slope; the bark's own lines along it
     const up = sm(91.5, 100, h), wash = fbm(wx * 0.021, wz * 0.021), line = fbm(wx * 0.012, wz * 0.9);
-    let r = mix(217, 232, up), g = mix(192, 202, up), b = mix(138, 156, up);
+    let r = mix(216, 232, up), g = mix(186, 197, up), b = mix(130, 151, up);
     { const k = (wash - 0.5) * 22 + (line - 0.5) * 14; r += k; g += k * 0.9; b += k * 0.7; }
     // trodden earth
     const pk = sm(0.45, 0.75, p) * 0.75;

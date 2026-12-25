@@ -3,6 +3,7 @@ export const LANGS = ['sah', 'en', 'ru'];
 export const LANG_NAMES = { sah: 'Сахалыы', en: 'English', ru: 'Русский' };
 
 export const T = {
+  title: { sah: 'Алаас', en: 'Alaas', ru: 'Алаас' },
   subtitle: { sah: 'Киин Саха сирин алааһыгар сайылык', en: 'a summer homestead in Central Yakutia', ru: 'летняя усадьба в алаасе Центральной Якутии' },
   // what the loading screen says is being made (src/ui/loading.js)
   load_sky: { sah: 'Халлаан', en: 'Sky', ru: 'Небо' },
@@ -22,6 +23,24 @@ export const T = {
   journal: { sah: 'Бэлиэтээһин', en: 'Journal', ru: 'Дневник' },
   solved: { sah: 'Таабырын таайылынна', en: 'Riddle solved', ru: 'Загадка отгадана' },
   allSolved: { sah: 'Таабырын барыта таайылынна', en: 'Every riddle solved', ru: 'Все загадки отгаданы' },
+  // the journal: a chosen marker on the map, and what its buttons do
+  rideHere: { sah: 'Айаннаа', en: 'Ride there', ru: 'Поехать туда' },
+  rideHint: { sah: 'Бу сэргэни булбутуҥ: күөх тимэҕи баттаатаххына, онно тута тиийиэҥ.', en: 'You have found this post: the blue button takes you there at once.', ru: 'Это сэргэ вы уже нашли: синяя кнопка сразу перенесёт вас туда.' },
+  lead: { sah: 'Суолу көрдөр', en: 'Show the way', ru: 'Показать дорогу' },
+  leadStop: { sah: 'Тохтот', en: 'Stop', ru: 'Не вести' },
+  leadHint: { sah: 'Көмүс тимэҕи баттаа: көмүс бэлиэ онно сирдиэҕэ.', en: 'Need help getting there? Press the gold button and a gold mark leads the way.', ru: 'Помочь дойти? Нажмите золотую кнопку, и золотая метка приведёт вас.' },
+  leading: { sah: 'Көмүс бэлиэни батыс.', en: 'Follow the gold mark and the dashed line.', ru: 'Идите за золотой меткой по пунктиру.' },
+  wayUnknown: { sah: 'Булулла илик сэргэ', en: 'A hitching post to find', ru: 'Ещё не найденное сэргэ' },
+  wayHint: { sah: 'Булан бэлиэтээтэххинэ, онно тута тиийэр буолуоҥ.', en: 'Find it and mark it: then you can travel to it at once.', ru: 'Найдите и отметьте его: тогда сюда можно будет переноситься сразу.' },
+  unknown: { sah: 'Булулла илик', en: 'Not found yet', ru: 'Ещё не найдено' },
+  // the riddles' leaf: what they are, how one is solved
+  rdWhat: { sah: 'Таабырын көннөрү малы атын курдук кэпсиир. Туһунан этэрин таайыый!', en: 'A Sakha riddle (taabyryn) tells of an ordinary thing as if it were something else. Can you guess what is meant?', ru: 'Саха-загадка (таабырын) говорит об обычной вещи так, будто это что-то другое. Угадаете, о чём она?' },
+  rd1: { sah: 'Сэргэни булан бэлиэтээ', en: 'Find a hitching post and mark it', ru: 'Найдите сэргэ и отметьте его' },
+  rd2: { sah: 'Сэргэ таабырын биэрэр', en: 'The post gives you a riddle', ru: 'Сэргэ даст вам загадку' },
+  rd3: { sah: 'Таабырын этэр малын бул, чугастык көр', en: 'Find the thing it means and look at it closer', ru: 'Найдите то, о чём она, и рассмотрите поближе' },
+  rd4: { sah: 'Таабырын таайылынна!', en: 'The riddle is solved!', ru: 'Загадка отгадана!' },
+  rdAsk: { sah: 'Бу тугуй?', en: 'What is it?', ru: 'Что это?' },
+  rdWhere: { sah: 'Хаартаҕа көрдөр', en: 'Show me on the map', ru: 'Показать на карте' },
   paused: { sah: 'Тохтобул', en: 'Paused', ru: 'Пауза' },
   clickToReturn: { sah: 'Салгыырга баттаа', en: 'Click to continue', ru: 'Нажмите, чтобы продолжить' },
   settings: { sah: 'Туруоруулар', en: 'Settings', ru: 'Настройки' },
@@ -116,6 +135,7 @@ export const CONTROLS = [
   { id: 'put', keys: ['mouseR'], touch: 'put', label: { sah: 'Уур', en: 'Set down, put back', ru: 'Положить, убрать' } },
   { id: 'read', keys: ['E'], touch: 'eye', label: { sah: 'Чугастык көр', en: 'Look closer', ru: 'Рассмотреть' } },
   { id: 'journal', keys: ['J'], touch: 'book', label: { sah: 'Бэлиэтээһин', en: 'Journal', ru: 'Дневник' } },
+  { id: 'map', keys: ['M'], label: { sah: 'Хаарта', en: 'Map', ru: 'Карта' } },
   { id: 'lang', keys: ['L'], label: { sah: 'Тыл', en: 'Language', ru: 'Язык' } },
   { id: 'fps', keys: ['F3'], label: { sah: 'Кадр түргэнэ', en: 'Frame rate', ru: 'Частота кадров' } },
   { id: 'pause', keys: ['P'], touch: 'pause', label: { sah: 'Тохтобул', en: 'Pause / settings', ru: 'Пауза / настройки' } }, // Esc pauses too, but drops the pointer lock (main.js)

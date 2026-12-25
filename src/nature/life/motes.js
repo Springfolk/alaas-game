@@ -58,7 +58,7 @@ export function buildMotes(ctx, world, { tier, W, F, K }) {
     lastSun.copy(sun);
     const L = sun.clone().negate();
     openings.forEach((o, k) => {
-      const facing = sun.dot(o.n), lit = THREE.MathUtils.smoothstep(facing, 0.04, 0.2) * THREE.MathUtils.smoothstep(sun.y, 0.03, 0.12);
+      const facing = sun.dot(o.n), lit = THREE.MathUtils.smoothstep(facing, 0.04, 0.2) * THREE.MathUtils.smoothstep(sun.y, 0.08, 0.25);
       let len = L.y < -0.02 ? (o.c.y - o.floor) / -L.y : 0;
       if (o.cone) { // the shaft leaves through the cone wall
         const lc = o.cone.obj.worldToLocal(o.c.clone()), ld = L.clone().transformDirection(o.cone.obj.matrixWorld.clone().invert());
@@ -123,7 +123,7 @@ export function buildMotes(ctx, world, { tier, W, F, K }) {
   };
 
   const vB = attribute('uv', 'vec2');
-  const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const mat = new THREE.MeshBasicNodeMaterial({ fog: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   mat.fog = false;
   const V = cameraViewMatrix; // rows are the camera axes
   const right = vec3(V.element(0).x, V.element(1).x, V.element(2).x);

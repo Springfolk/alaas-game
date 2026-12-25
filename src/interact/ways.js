@@ -6,6 +6,8 @@ import { WAYS } from '../world/ways.js';
 import RIDDLES from '../data/riddles.json';
 import { yawTo } from '../util.js';
 import { T } from '../ui/i18n.js';
+import { nameIn, sakha } from '../ui/names.js';
+import { BY_ID } from '../ui/ui.js';
 
 export const RIDDLE = RIDDLES.riddles;
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -51,7 +53,7 @@ export class Ways {
     const n = RIDDLE.filter((r) => this.held[r.id] === 1).length, all = n === RIDDLE.length;
     setTimeout(() => {
       g.audio?.play(all ? 'khomus' : 'khomus-pluck');
-      g.ui.toast(`<b>${g.tt(all ? T.allSolved : T.solved)}</b><small>${got.map((r) => `${r.sah} — ${r.answer}`).join('<br>')}</small>`, all ? 9000 : 5200, 'say');
+      g.ui.toast(`<b>${g.tt(all ? T.allSolved : T.solved)}</b><small>${got.map((r) => { const L = g.state.lang, a = sakha(r.answer, L); return `${sakha(r.sah, L)} — ${L === 'sah' ? a : `${nameIn(BY_ID[id], L)} (${a})`}`; }).join('<br>')}</small>`, all ? 9000 : 5200, 'say');
     }, 700);
   }
 

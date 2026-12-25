@@ -71,6 +71,7 @@ export async function prewarmUI(game) {
     pictures(ui.journal.querySelector('.jw .j-leaf.on')); await frames(3);
     ui.j.reset();
     ui.close();
+    on('#flip', 'on'); await frames(2); // the journal opening
     ui.openRest();
     await frames();
     ui.close();

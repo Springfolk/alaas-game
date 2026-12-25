@@ -10,8 +10,11 @@ import {
 } from 'three/tsl';
 import { barkMaterial, leafMaterial, U, foliageTexture, gust } from './materials.js';
 import { maps } from '../../engine/materials.js';
+import { LeafMaterial } from '../leaflight.js';
 import { shippedAtlas, atlasKey, exposeBake } from '../../load/atlas.js';
 
+// no shadow map reaches the far trees: the far side of a crown gets less of the light through it
+const FAR_THROUGH = vec3(0.2, 0.27, 0.1), FAR_SKY = vec3(1.2, 1.25, 1.1);
 const FRAMES = 8, CW = 128, CH = 256; // frame cell in pixels (1 × 2 world units in the bake)
 
 function bakeMats(species, part) {
@@ -149,7 +152,7 @@ export async function buildImpostors(world, variants, trees, { R1, BAND }) {
   const sway = uv().y.mul(uv().y).mul(gust(center)).mul(U.wind).mul(sin(U.time.mul(0.8).add(center.x.mul(0.05))).mul(0.15).add(0.25));
   const wpos = center.add(right.mul(positionLocal.x.sub(0.5).mul(Z4.x))).add(vec3(0, positionLocal.y.mul(Z4.y), 0))
     .add(vec3(U.windDir.x, 0, U.windDir.y).mul(sway));
-  const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, metalness: 0, side: THREE.DoubleSide });
+  const mat = new LeafMaterial({ roughness: 0.85, metalness: 0, side: THREE.DoubleSide, through: FAR_THROUGH, sky: FAR_SKY });
   mat.positionNode = Fn(() => {
     const p = hidden.select(center, wpos).toVar();
     positionPrevious.assign(p); // TRAA velocity from the billboard, not the unit quad
