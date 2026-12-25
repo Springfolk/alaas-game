@@ -13,6 +13,7 @@ import { icon, MOUSE } from './icons.js';
 import { mapmark } from './mapmarks.js';
 import { nameHTML, sakha } from './names.js';
 import { T, control } from './i18n.js';
+import { news, read } from './news.js';
 import { MapTiles } from './maptiles.js';
 import RIDDLES from '../data/riddles.json';
 import { WAYS } from '../world/ways.js';
@@ -21,6 +22,7 @@ import { turnLeaf, flat } from './leaf.js';
 const BY_ID = Object.fromEntries(ENTRIES.map((e) => [e.id, e]));
 export const MAP = JOURNAL.map;
 const M = MAP; // { size, cx, cz, half }: the world square the picture covers
+const warming = () => document.documentElement.classList.contains('prewarm'); // (src/ui/prewarm.js turns every leaf: nothing is read by that)
 const WIDE = 460; // m across: what the map opens at, the player in its middle
 const U = 1000; // the map layer's own size, px
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -57,7 +59,7 @@ export class Journal {
     this.el.innerHTML = `<div class="jw book win">
       <div class="win-head"><span class="orb"></span><h2></h2><div class="j-count"><div class="bar"><i></i></div><span></span></div><span class="j-lang"></span></div>
       <button class="win-close" data-act="close"></button>
-      <nav class="j-tabs">${TABS.map(([id, ic]) => `<button data-tab="${id}">${icon(ic)}<span></span></button>`).join('')}</nav>
+      <nav class="j-tabs">${TABS.map(([id, ic]) => `<button data-tab="${id}">${icon(ic)}<b></b><span></span></button>`).join('')}</nav>
       <div class="j-body">
         <div class="j-leaf j-map" data-leaf="map" data-map>
           <canvas></canvas><div class="j-pins"></div>
@@ -128,25 +130,28 @@ export class Journal {
   // `here`: the map comes up round the player, most of the alaas in view (so whenever its leaf is turned to)
   show(tab = this.tab, here = false, sel) {
     if (tab === 'map' && this.shown && this.tab !== 'map') here = true;
+    if (!this.shown && this.game && !warming()) this.fresh = news(this.game); // what is new stays marked while its leaf is open
+    else if (tab !== this.tab) this.left();
     if (!this.shown || tab === this.tab) { flat(); this.draw(tab, here, sel); return; }
     const k = (id) => TABS.findIndex((t) => t[0] === id);
     this.game?.audio?.play('page');
     turnLeaf(this.el, () => this.draw(tab, here, sel), k(tab) > k(this.tab)); // a leaf of the book turns, forwards or back
   }
-  closed() { flat(); this.still(); this.tiles.clear(); this.shown = false; setTimeout(() => { if (!this.shown) this.cv.width = this.cv.height = 0; }, 900); } // (their pictures go, once the book is away)
+  left() { if (!this.game || warming()) return; read(this.game, this.tab); if (this.fresh) this.fresh[this.tab] = 0; }
+  closed() { if (this.shown) this.left(); flat(); this.still(); this.tiles.clear(); this.shown = false; setTimeout(() => { if (!this.shown) this.cv.width = this.cv.height = 0; }, 900); } // (their pictures go, once the book is away)
   draw(tab, here, sel) {
     const ui = this.ui, found = ui.state.found, n = found.size;
     this.shown = true;
     this.tab = tab; this.el.querySelector('.jw').dataset.on = tab; this.sz = this.rt = null;
-    if (here && this.view && this.game) { this.sel = null; this.centre(this.game.player.pos, WIDE); }
     const $ = (s) => this.el.querySelector(s);
     $('h2').textContent = this.t(this.title);
     $('.j-count i').style.setProperty('--p', n / ENTRIES.length);
     $('.j-count span').innerHTML = `<b>${n}</b> / ${ENTRIES.length}`;
     $('.j-lang').innerHTML = ui.langSelect(false);
-    TABS.forEach(([id, , label], k) => { const b = this.el.querySelectorAll('.j-tabs button')[k]; b.classList.toggle('on', id === tab); b.lastChild.textContent = this.t(label); });
+    TABS.forEach(([id, , label], k) => { const b = this.el.querySelectorAll('.j-tabs button')[k]; b.classList.toggle('on', id === tab); b.lastChild.textContent = this.t(label); const n = this.fresh?.[id]; b.children[1].textContent = n ? `+${n}` : ''; });
     for (const l of this.el.querySelectorAll('.jw > .j-body > .j-leaf')) if (!l.closest('.leaf')) l.classList.toggle('on', l.dataset.leaf === tab);
     this.still(); if (tab !== 'map') this.tiles.clear(); else this.tiles.open();
+    if (here && this.view && this.game) { this.sel = null; this.centre(this.game.player.pos, WIDE); } // (its leaf is up by now: a hidden one has no size)
     if (tab !== 'map') this.page = tab; // where Tab opens the book
     this.drawFoot(tab);
     if (tab === 'map') this.drawMap();

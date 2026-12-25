@@ -307,13 +307,20 @@ export class UI {
   showJournal(tab, here = false, sel) {
     this.card.classList.remove('show');
     this.journal.classList.add('show');
-    this.hud?.seen(); this.quiet();
+    this.quiet();
     const opens = this.open !== 'journal';
     if (opens) fade(this.journal);
     this.open = 'journal';
     this.j.show(tab === 'book' ? this.j.page || 'finds' : tab, here, sel);
-    if (opens) { this.j.game?.audio?.play('book-open'); flip(this.journal, true, () => this.j.landed()); }
+    if (opens) { this.j.game?.audio?.play('book-open'); flip(this.journal, true, this.seat(), () => this.j.landed()); }
     this.cursor.sync();
+  }
+
+  // where the shut journal lies in the play view: it comes from there and goes back (src/ui/leaf.js); a phone: its button
+  seat(closing) {
+    const tc = document.querySelector('.tc-root'); if (closing && tc?.dataset.mode === 'ui') tc.dataset.mode = 'play'; // (its buttons are back a frame later: src/ui/touch.js)
+    const bare = document.documentElement.classList.contains('bare'), el = [this.hud?.jk, document.querySelector('.tc-top [data-b=journal]')].find((e) => e?.offsetWidth);
+    return bare || this.menu || !el ? null : el;
   }
 
   // resting (src/interact/rest-until.js): the four times of the day
@@ -325,7 +332,7 @@ export class UI {
 
   // (`on`: something else comes up in its place: the journal is not shut first)
   close(on = false) {
-    if (this.open === 'journal') { if (!on) { this.j.game?.audio?.play('book-shut'); flip(this.journal, false); } this.j.closed(); }
+    if (this.open === 'journal') { if (!on) { this.j.game?.audio?.play('book-shut'); flip(this.journal, false, this.seat(true)); } else this.seat()?.classList.remove('away'); this.j.closed(); }
     this.card.classList.remove('show');
     this.journal.classList.remove('show');
     this.lightbox.classList.remove('show');

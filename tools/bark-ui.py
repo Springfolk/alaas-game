@@ -1,5 +1,7 @@
 # The interface's bark, leather and wood (docs/ui.md), rendered in Blender Cycles from geometry and procedural
-# materials. Each piece is a PNG with its shadow in the alpha, sliced in nine by index.html (`border-image`).
+# materials. Each piece is a PNG with its shadow in the alpha. A surface of any size (index.html) is a frame and a tile:
+# the frame's corners stay as they are, its edges repeat a chunk of a whole number of stitches, and its inside fades out
+# over the tile, bare bark or leather that repeats both ways. `loop` makes a chunk's end run into its beginning.
 #   blender -b --factory-startup -P tools/bark-ui.py -- <outDir> [piece…] [--draft]      then: node tools/bark-ui.mjs
 # 1 unit = 150 px of the picture; the light comes from the upper left.
 import bpy, math, random, sys
@@ -87,11 +89,11 @@ def bark_outer(seed, dark=0.0, marks=1.0):  # the white side, with black lentice
     h = n.math('ADD', n.math('MULTIPLY', fib, 0.7), n.math('ADD', n.math('MULTIPLY', d, 0.8), n.math('MULTIPLY', d2, 0.5)))
     return n.done(c, h, 0.02, 0.55, 0.3)
 
-def leather():
-    n = Nodes('leather'); c = n.mix(n.ramp(n.noise((0.7, 0.7, 1), (2, 5, 0), 5), 0.3, 0.72), lin('#38200f'), lin('#6b4123'))
+def leather(calm=1.0):  # (`calm`: fainter blotches, for what repeats)
+    n = Nodes('leather'); c = n.mix(n.math('ADD', 0.5 * (1 - calm), n.math('MULTIPLY', calm, n.ramp(n.noise((0.7, 0.7, 1), (2, 5, 0), 5), 0.3, 0.72))), lin('#38200f'), lin('#6b4123'))
     v = n.node('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE'); v.inputs['Scale'].default_value = 1; n.link(n.scaled((17, 17, 17)), v.inputs['Vector'])
     grain = n.ramp(v.outputs[0], 0.0, 0.12); wear = n.ramp(n.noise((2.2, 2.2, 1), (8, 1, 0), 6), 0.56, 0.8)
-    c = n.mix(n.math('MULTIPLY', wear, 0.4), c, lin('#a3703f'))
+    c = n.mix(n.math('MULTIPLY', wear, 0.4 * calm), c, lin('#a3703f'))
     h = n.math('ADD', n.math('MULTIPLY', grain, 0.5), n.math('MULTIPLY', n.noise((4, 4, 1), (1, 1, 0), 6), 0.9))
     return n.done(c, h, 0.022, 0.48, 0.45)
 
@@ -147,13 +149,14 @@ def cord(pts, r, mat):
     o = bpy.data.objects.new('cord', c); bpy.context.collection.objects.link(o); c.materials.append(mat); return o
 
 # a whipped edge: two-ply hair cord over the rim, a hole at each stitch
-def stitch(rng, o, w, h, inset, mats, step=0.3, r=0.022, sides='tblr', cx=0, cy=0, lean=0.12, under=0):
+def stitch(rng, o, w, h, inset, mats, step=0.3, r=0.022, sides='tblr', cx=0, cy=0, lean=0.12, under=0, every=0):
     hole = plain('hole', '#1c100a')
     runs = {'t': ((-1, 0), (0, 1), w, h), 'b': ((1, 0), (0, -1), w, h), 'l': ((0, -1), (-1, 0), h, w), 'r': ((0, 1), (1, 0), h, w)}
-    for s in sides:
-        (ax, ay), (nx, ny), L, D = runs[s]; n = int((L - 2 * inset - 0.2) / step)
+    for s in sides:  # (`every`: the hand's unevenness comes again after so many stitches)
+        (ax, ay), (nx, ny), L, D = runs[s]; n = int((L - 2 * inset - 0.2) / step + 1e-6)
         for k in range(n + 1):
-            t = -L / 2 + inset + 0.1 + (L - 2 * inset - 0.2) * k / n + rng.uniform(-0.012, 0.012)
+            if every: rng = random.Random(ord(s) * 100 + k % every)
+            t = ((k - n / 2) * step if every else -L / 2 + inset + 0.1 + (L - 2 * inset - 0.2) * k / n) + rng.uniform(-0.012, 0.012)
             def at(t, d): return cx + ax * t + nx * (D / 2 - d), cy + ay * t + ny * (D / 2 - d)
             i = inset * rng.uniform(0.92, 1.08); x0, y0 = at(t, i); x1, y1 = at(t + lean, -0.045)
             z = top(o, x0, y0); xm, ym = at(t + lean * 0.5, i * 0.45); zm = top(o, xm, ym)
@@ -172,39 +175,51 @@ def slab(w, h, z0, z1, rad, mat, bevel=0.06, cx=0, cy=0):
     b = o.modifiers.new('b', 'BEVEL'); b.width = bevel; b.segments = 5; b.limit_method = 'ANGLE'
     return o
 
-def book(rng, W, H):
-    hair = [plain('hair', '#e8dcc2'), plain('hair2', '#231711')]
-    cw, ch = W - 0.76, H - 0.76
-    cover = slab(cw, ch, 0, 0.16, 0.22, leather(), 0.07)
-    stitch(rng, cover, cw, ch, 0.14, [hair[0]], 0.21, 0.014, lean=0.05)
-    pw, ph = cw / 2 - 0.3, ch - 0.6
-    for k in range(4):  # the leaves underneath
-        for g in (-1, 1): sheet(rng, bark_inner(20 + k * 3 + g, calm=0.45), pw - 0.02 * k + rng.uniform(-0.02, 0.05), ph + rng.uniform(-0.03, 0.05), -g * (pw / 2 + 0.01 - 0.012 * (3 - k)), rng.uniform(-0.02, 0.02), 0.2 + 0.045 * k, 0.03, 0.02, g, 0.03)
-    for g in (-1, 1): sheet(rng, bark_inner(3 + g, calm=0.45), pw - 0.05, ph - 0.03, -g * (pw / 2 + 0.005), 0, 0.42, 0.07, 0.03, g)
-    for k in range(5):  # sewn through the fold
-        y = (k / 4 - 0.5) * (ph - 1.4)
-        cord([(0, y - 0.24, 0.3), (0.012, y - 0.2, 0.5), (-0.01, y, 0.53), (0.012, y + 0.2, 0.5), (0, y + 0.24, 0.3)], 0.022, hair[0])
+# The frames: corners `c`, a chunk `p` × `q` between them; `keep` … `gone`: where the inside fades out over its tile, from
+# the picture's edge; `o`: the seam. Units, as everything here.
+FRAMES = {
+    'cover': dict(c=0.9, p=8 * 0.21, q=8 * 0.21, keep=0.76, gone=0.9, o=0.26),
+    'leaf': dict(c=0.75, p=8 * 0.27, q=8 * 0.27, keep=0.56, gone=0.74, o=0.2),
+    'tag': dict(c=0.42, p=4 * 0.17, q=4 * 0.17, keep=0.33, gone=0.41, o=0.09),
+    'slip': dict(c=0.6, p=3.0, q=1.0, keep=0.36, gone=0.58, o=0.3),
+}
+TILES = {'paper': (12, 8), 'white': (6, 4), 'hide': (4, 3)}
+SEAM = 2.4  # a tile's
 
-def chart(rng, W, H):  # the map: one plain sheet, whole, laid in the open cover: no fold, few marks
-    cw, ch = W - 0.76, H - 0.76
-    cover = slab(cw, ch, 0, 0.16, 0.22, leather(), 0.07)
-    stitch(rng, cover, cw, ch, 0.14, [plain('hair', '#e8dcc2')], 0.21, 0.014, lean=0.05)
-    sheet(rng, bark_inner(31, 0.35), cw - 0.62, ch - 0.62, 0, 0, 0.24, 0.06, 0.03, thick=0.03)
+def cover(rng, W, H):  # the open book's leather, a page's rim lying on it
+    w, h = W - 0.76, H - 0.76
+    o = slab(w, h, 0, 0.16, 0.22, leather(0.3), 0.07); stitch(rng, o, w, h, 0.14, [plain('hair', '#e8dcc2')], 0.21, 0.014, lean=0.05, every=8)
+    for k in range(4): sheet(rng, bark_inner(20 + k * 3, calm=0.2), w - 0.6 + 0.02 * (3 - k), h - 0.6 + 0.02 * (3 - k), 0, 0, 0.2 + 0.045 * k, 0.03, 0.01, thick=0.03)
+    sheet(rng, bark_inner(4, calm=0.2), w - 0.63, h - 0.63, 0, 0, 0.42, 0.05, 0.01)
+
+def spine(rng, W, H):  # where the pages meet: one knot of the thread they are sewn with, to be repeated down the fold
+    slab(9, 12, 0, 0.16, 0.22, leather(0.3), 0.07)
+    for g in (-1, 1):
+        for k in range(4): sheet(rng, bark_inner(20 + k * 3 + g, calm=0.3), 4, 11, -g * (2.01 - 0.012 * (3 - k)), 0, 0.2 + 0.045 * k, 0.03, 0.01, g, 0.03)
+        sheet(rng, bark_inner(3 + g, calm=0.3), 3.95, 11, -g * 1.98, 0, 0.42, 0.07, 0.012, g)
+    for k in (-1, 0, 1): y = k * SPINE; cord([(0, y - 0.24, 0.3), (0.012, y - 0.2, 0.5), (-0.01, y, 0.53), (0.012, y + 0.2, 0.5), (0, y + 0.24, 0.3)], 0.022, plain('hair', '#e8dcc2'))
+SPINE = 1.9
+
+def tile(rng, W, H, mat): mesh('tile', [(-20, -20, 0.1), (20, -20, 0.1), (20, 20, 0.1), (-20, 20, 0.1)], [(0, 1, 2, 3)], mat, False)
+
+# the journal's face: few big stitches, a wide strip of white bark for its name, a thong round a bone peg; the same at any size
+def face(rng, lid, w, h, cx, cy, z):
+    f = w / 2.98; hair = plain('hair', '#efe4cb')
+    stitch(rng, lid, w, h, 0.14 * f, [hair], 0.27 * f, 0.026 * f, lean=0.06 * f, cx=cx, cy=cy, under=z - 0.1)
+    sheet(rng, bark_outer(5, 0, 0.16), 2.62 * f, 0.86 * f, cx, cy + 0.56 * f, z + 0.03, 0.015, 0.02 * f, thick=0.03, tear=0.01)
+    r = cx + w / 2; P = lambda x, y, up: (r + x * f, cy + y * f, z + up * f)
+    cord([(r + 0.02 * f, cy - 0.68 * f, z - 0.2), P(0, -0.68, 0.04), P(-0.4, -0.64, 0.06), P(-0.59, -0.52, 0.09), P(-0.72, -0.68, 0.08), P(-0.59, -0.84, 0.09), P(-0.4, -0.72, 0.06), P(0, -0.68, 0.04)], 0.034 * f, plain('thong', '#d0a068'))
+    cord([P(-0.59, -0.4, 0.08), P(-0.59, -0.68, 0.16), P(-0.59, -0.96, 0.08)], 0.055 * f, plain('bone', '#f0e6d0', 0.4))
 
 # the journal opening, as stills (src/ui/leaf.js `flip`): shut, its cover lifting, its cover going over. The spine is
 # the picture's middle, so the last one lies where the open book does
 def cover_turned(rng, W, H, deg):
-    hair = plain('hair', '#e8dcc2'); cw, ch = W - 0.76, H - 0.76; w = cw / 2
+    cw, ch = W - 0.76, H - 0.76; w = cw / 2
     slab(w, ch, 0, 0.16, 0.22, leather(), 0.07, w / 2)
     for k in range(6): sheet(rng, bark_inner(20 + k, calm=0.45), w - 0.34 + rng.uniform(-0.02, 0.04), ch - 0.6 + rng.uniform(-0.03, 0.05), w / 2 - 0.04, rng.uniform(-0.02, 0.02), 0.2 + 0.05 * k, 0.03, 0.02, thick=0.03)
     before = set(bpy.data.objects)
     lid = slab(w, ch, 0.5, 0.64, 0.22, leather(), 0.06, w / 2)
-    if deg < 90:  # its face: a sewn rim, a strip of white bark, the thong round a bone peg
-        stitch(rng, lid, w, ch, 0.14, [hair], 0.21, 0.014, lean=0.05, cx=w / 2, under=0.52)
-        sheet(rng, bark_outer(5, 0, 0.5), 3.6, 1.15, w / 2, 1.5, 0.67, 0.02, 0.03, thick=0.03, tear=0.012)
-        for x, y in ((w / 2 - 1.62, 1.92), (w / 2 + 1.62, 1.92), (w / 2 - 1.62, 1.08), (w / 2 + 1.62, 1.08)): cord([(x - 0.09, y - 0.07, 0.66), (x, y, 0.8), (x + 0.09, y + 0.07, 0.66)], 0.022, hair)
-        cord([(w + 0.02, -0.5, 0.2), (w - 0.1, -0.5, 0.72), (w - 0.75, -0.46, 0.74), (w - 1.0, -0.3, 0.78), (w - 1.22, -0.5, 0.76), (w - 1.0, -0.7, 0.78), (w - 0.75, -0.54, 0.74), (w - 0.1, -0.5, 0.72)], 0.045, plain('thong', '#c99a62'))
-        cord([(w - 1.0, -0.16, 0.74), (w - 1.0, -0.5, 0.83), (w - 1.0, -0.84, 0.74)], 0.07, plain('bone', '#eadfc6', 0.4))
+    if deg < 90: face(rng, lid, w, ch, w / 2, 0, 0.64)  # as the small one's (`mini`): one book
     else:
         for g in range(3): sheet(rng, bark_inner(40 + g, calm=0.45), w - 0.4, ch - 0.6, w / 2 - 0.04, 0, 0.46 - 0.05 * g, 0.03, 0.02, thick=0.03)
     if deg:
@@ -213,14 +228,14 @@ def cover_turned(rng, W, H, deg):
         bpy.context.view_layer.update()
         for o in set(bpy.data.objects) - before: o.matrix_world = turn @ o.matrix_world
 
-def leaf(rng, W, H):
+def leaf(rng, W, H):  # one leaf, stitched round (a phone's book)
     w, h = W - 0.6, H - 0.6
-    sheet(rng, bark_outer(9, 0.25), w + 0.02, h + 0.02, 0.02, -0.03, 0.03, 0.03, 0.03)
-    o = sheet(rng, bark_inner(11, calm=0.45), w, h, 0, 0, 0.11, 0.05, 0.028)
-    stitch(rng, o, w, h, 0.17, [plain('hair', '#e8dcc2'), plain('hair2', '#231711')], 0.27, 0.02)
+    sheet(rng, bark_outer(9, 0.25), w + 0.02, h + 0.02, 0.02, -0.03, 0.03, 0.03, 0.012)
+    o = sheet(rng, bark_inner(11, calm=0.2), w, h, 0, 0, 0.11, 0.05, 0.012)
+    stitch(rng, o, w, h, 0.17, [plain('hair', '#e8dcc2'), plain('hair2', '#231711')], 0.27, 0.02, every=8)
 
 def slip(rng, W, H):  # a strip of the white side, bare edges
-    sheet(rng, bark_outer(5, 0, 0.24), W - 0.5, H - 0.5, 0, 0, 0.05, 0.075, 0.03, thick=0.03, tear=0.012)
+    sheet(rng, bark_outer(5, 0, 0.1), W - 0.5, H - 0.5, 0, 0, 0.05, 0.075, 0.015, thick=0.03, tear=0.012)
 
 def strip(rng, W, H):  # the loading scroll: a long strip of the white side, its lenticels showing
     sheet(rng, bark_outer(14, 0, 0.62), W - 0.5, H - 0.42, 0, 0, 0.05, 0.06, 0.03, thick=0.035, tear=0.014)
@@ -229,20 +244,51 @@ def plate(rng, W, H, tone=('#4a2c17', '#7d5130')):  # a planed larch plate, its 
     m = larch(*tone); slab(W - 0.4, H - 0.4, 0, 0.13, 0.17, m, 0.055); slab(W - 0.6, H - 0.6, 0.05, 0.17, 0.12, m, 0.035)
 
 def tag(rng, W, H):  # a tab of leather
-    o = slab(W - 0.4, H - 0.4, 0, 0.08, 0.12, leather(), 0.05); stitch(rng, o, W - 0.4, H - 0.4, 0.1, [plain('hair', '#e8dcc2')], 0.17, 0.011, lean=0.04)
+    o = slab(W - 0.4, H - 0.4, 0, 0.08, 0.12, leather(0.3), 0.05); stitch(rng, o, W - 0.4, H - 0.4, 0.1, [plain('hair', '#e8dcc2')], 0.17, 0.011, lean=0.04, every=4)
 
 def mini(rng, W, H):  # the journal shut, for the play view's corner: few big stitches and a wide label, to be read at 130 px
-    w, h = W - 0.3, H - 0.3; hair = plain('hair', '#efe4cb')
+    w, h = W - 0.3, H - 0.3
     slab(w, h, 0, 0.1, 0.16, leather(), 0.04)
     for k in range(4): sheet(rng, bark_inner(20 + k, calm=0.45), w - 0.13, h - 0.13, 0.03, -0.03, 0.13 + 0.05 * k, 0.02, 0.012, thick=0.03)
     lid = slab(w - 0.12, h - 0.12, 0.34, 0.46, 0.16, leather(), 0.05, -0.06, 0.06)
-    stitch(rng, lid, w - 0.12, h - 0.12, 0.14, [hair], 0.27, 0.026, lean=0.06, cx=-0.06, cy=0.06, under=0.36)
-    sheet(rng, bark_outer(5, 0, 0.16), 2.62, 0.86, -0.06, 0.62, 0.49, 0.015, 0.02, thick=0.03, tear=0.01)
-    r = w / 2 - 0.12
-    cord([(r + 0.1, -0.62, 0.2), (r + 0.04, -0.62, 0.5), (r - 0.36, -0.58, 0.52), (r - 0.55, -0.46, 0.55), (r - 0.68, -0.62, 0.54), (r - 0.55, -0.78, 0.55), (r - 0.36, -0.66, 0.52), (r + 0.04, -0.62, 0.5)], 0.034, plain('thong', '#d0a068'))
-    cord([(r - 0.55, -0.34, 0.54), (r - 0.55, -0.62, 0.62), (r - 0.55, -0.9, 0.54)], 0.055, plain('bone', '#f0e6d0', 0.4))
+    face(rng, lid, w - 0.12, h - 0.12, -0.06, 0.06, 0.46)
 
-PIECES = {'mini': (mini, 3.4, 3.9), 'chart': (chart, 17.6, 10.8), **{f'open{k}': (lambda rng, W, H, d=d: cover_turned(rng, W, H, d), 17.6, 10.8) for k, d in enumerate((0, 52, 128))}, 'book': (book, 17.6, 10.8), 'leaf': (leaf, 7.2, 9.6), 'slip': (slip, 6.4, 2.0), 'strip': (strip, 13.4, 1.4), 'plate': (plate, 4.0, 1.2), 'tag': (tag, 3.6, 1.0)}
+PIECES = {'mini': (mini, 3.4, 3.9), **{f'open{k}': (lambda rng, W, H, d=d: cover_turned(rng, W, H, d), 17.6, 10.8) for k, d in enumerate((0, 52, 128))}, 'strip': (strip, 13.4, 1.4), 'plate': (plate, 4.0, 1.2)}
+
+for k, f in FRAMES.items(): PIECES[k] = (globals()[k], 2 * f['c'] + f['p'], 2 * f['c'] + f['q'])
+PIECES['spine'] = (spine, 2.6, SPINE + 0.6)
+for k, m in (('paper', lambda: bark_inner(11, calm=0.5)), ('white', lambda: bark_outer(5, 0, 0.24)), ('hide', lambda: leather(0.6))):
+    PIECES[k] = (lambda rng, W, H, m=m: tile(rng, W, H, m()), TILES[k][0] + SEAM, TILES[k][1] + SEAM)
+
+# along `axis`, from `a` on, the picture comes again every `p` px: over `o` px before and after the chunk's end it turns
+# into what lies one chunk earlier
+def loop(px, axis, a, p, o):
+    v = np.moveaxis(px, axis, 0); src = v.copy(); smooth = lambda t: t * t * (3 - 2 * t)
+    for x in range(a + p - o, min(a + p + o, len(v))):
+        d = x - a - p; w = smooth(1 - abs(d + 0.5) / o); v[x] = src[x] * (1 - w) + src[x - p] * w
+
+def blur(v, r):  # wraps round
+    for ax, n in enumerate(v.shape[:2]):
+        f = np.fft.fftfreq(n); g = np.exp(-2 * (math.pi * r * f) ** 2); v = np.real(np.fft.ifft(np.fft.fft(v, axis=ax) * g.reshape([-1 if k == ax else 1 for k in range(v.ndim)]), axis=ax))
+    return v
+
+def finish(name, W, H):
+    if name not in FRAMES and name not in TILES and name != 'spine': return
+    im = bpy.data.images.load(f'{out}/{name}.png'); im.alpha_mode = 'CHANNEL_PACKED'; w, h = im.size; k = w / W
+    px = np.array(im.pixels[:], dtype=np.float64).reshape(h, w, 4); px[..., :3] *= px[..., 3:]
+    q = lambda u: round(u * k); near = lambda n: np.minimum(np.arange(n), n - 1 - np.arange(n)) / k
+    if name in FRAMES:
+        f = FRAMES[name]; loop(px, 1, q(f['c']), q(f['p']), q(f['o'])); loop(px, 0, q(f['c']), q(f['q']), q(f['o']))
+        d = np.minimum.outer(near(h), near(w)); t = np.clip((f['gone'] - d) / (f['gone'] - f['keep']), 0, 1); px *= (t * t * (3 - 2 * t))[..., None]
+    elif name == 'spine':
+        o = q(0.3); loop(px, 0, o, q(SPINE), o); px = px[o:o + q(SPINE)]
+        t = np.clip(near(w) / 0.55, 0, 1); px *= (t * t * (3 - 2 * t))[None, :, None]
+    else:  # a tile: seamless both ways, its big light and dark patches evened out
+        o = q(SEAM / 2); tw, th = (q(x) for x in TILES[name]); loop(px, 1, o, tw, o); loop(px, 0, o, th, o); px = px[o:o + th, o:o + tw]
+        low = blur(px[..., :3], 0.55 * k); px[..., :3] *= (low.mean((0, 1)) / low) ** 0.75; px[..., 3] = 1
+    px[..., :3] /= np.maximum(px[..., 3:], 1e-4); h, w = px.shape[:2]
+    to = bpy.data.images.new('out', w, h, alpha=True); to.alpha_mode = 'CHANNEL_PACKED'; to.pixels = np.clip(px, 0, 1).astype(np.float32).ravel()
+    to.filepath_raw = f'{out}/{name}.png'; to.file_format = 'PNG'; to.save()
 
 def render(name):
     fn, W, H = PIECES[name]
@@ -269,6 +315,6 @@ def render(name):
     k = 50 if draft else 75 if name.startswith('open') else 150
     sc.render.resolution_x, sc.render.resolution_y = round(W * k), round(H * k)
     sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'; sc.render.filepath = f'{out}/{name}.png'
-    bpy.ops.render.render(write_still=True)
+    bpy.ops.render.render(write_still=True); finish(name, W, H)
 
 for name in want or PIECES: render(name)
