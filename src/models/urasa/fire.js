@@ -67,7 +67,7 @@ export function buildFire(rng, { holeY, holeR, coneR }) {
 
   // ---- flames: crossed sheets with a scrolling noise tongue (additive, HDR so bloom catches the core)
   {
-    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const m = new THREE.MeshBasicNodeMaterial({ fog: false, transparent: true, depthWrite: false, forceSinglePass: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
     const t = uv(), seed = attribute('aSeed', 'float');
     const n = mx_fractal_noise_float(vec3(t.x.mul(3.2), t.y.mul(2.2).sub(time.mul(1.9)), seed), 3, 2, 0.5);
     const yv = t.y;
@@ -146,7 +146,7 @@ export function buildFire(rng, { holeY, holeR, coneR }) {
   // ---- light shaft through the smoke hole
   const shaftG = new THREE.CylinderGeometry(holeR * 0.85, holeR * 0.92, 1, 20, 8, true);
   shaftG.translate(0, -0.5, 0); // hangs down from its origin
-  const shaftM = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const shaftM = new THREE.MeshBasicNodeMaterial({ fog: false, transparent: true, depthWrite: false, forceSinglePass: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   {
     const t = uv();
     const along = t.y; // 1 at the hole, 0 at the far end

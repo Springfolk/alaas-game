@@ -40,8 +40,15 @@ export class Guide {
     return [];
   }
   pos(it) {
-    if (it.zone) return new THREE.Vector3(it.zone.x, this.game.world.terrain.height(it.zone.x, it.zone.z) + 1, it.zone.z);
-    return new THREE.Box3().setFromObject(it.target).getCenter(new THREE.Vector3());
+    if (it.way) return this.above(it.target.getWorldPosition(new THREE.Vector3()).setY(0), 1.9); // a hitching post: its head
+    if (it.zone) return this.above(new THREE.Vector3(it.zone.x, 0, it.zone.z), 1);
+    return this.above(new THREE.Box3().setFromObject(it.target).getCenter(new THREE.Vector3()));
+  }
+  // never under the ground (or a floor): at least `h` m over it
+  above(p, h = 0.4) {
+    const w = this.game.world;
+    p.y = Math.max(p.y, Math.max(w.terrain.height(p.x, p.z), w.groundAt(p.x, p.z)) + h);
+    return p;
   }
 
   box(obj) { return new THREE.Box3().setFromObject(obj); }
@@ -71,7 +78,8 @@ export class Guide {
   // or { key, at } a point (gone on arrival); `at` with an `id` or a `job` only says where the map draws it.
   go(d) {
     this.dest = d; this.id = d.id || null; this.job = d.job || null;
-    this.targets = d.id ? this.places(d.id) : this.job ? this.jobPlaces(this.job) : [d.at];
+    this.targets = d.id ? this.places(d.id) : this.job ? this.jobPlaces(this.job) : [d.at.clone?.() || new THREE.Vector3(d.at.x, d.at.y, d.at.z)];
+    for (const p of this.targets) if (p) this.above(p);
     this.target = null; this.t = 0;
     if (!this.targets.length) return this.clear();
     if (this.job) { const p = this.game.player.pos; d.at = this.targets.reduce((a, b) => (a && a.distanceToSquared(p) < b.distanceToSquared(p) ? a : b), null); }
@@ -93,7 +101,7 @@ export class Guide {
     const p = g.player.pos, cam = g.engine.camera;
     if ((this.t -= dt) <= 0 || !this.target) { // the nearest of its places, re-chosen now and then
       this.t = 0.5;
-      if (this.job) { const t = this.jobPlaces(this.job); if (t.length) this.targets = t; }
+      if (this.job) { const t = this.jobPlaces(this.job); if (t.length) this.targets = t.map((q) => this.above(q)); }
       this.target = this.targets.reduce((a, b) => (a && a.distanceToSquared(p) < b.distanceToSquared(p) ? a : b), null);
       if (this.job && this.target) this.dest.at = this.target; // (the map draws it where it leads now)
     }

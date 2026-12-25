@@ -36,7 +36,7 @@ const P = {
   jump: 'M12 19V6M6 11l6-6 6 6',
   crouch: 'M12 5v13M6 13l6 6 6-6',
   play: 'M8 5.5v13l11-6.5z',
-  gear: 'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1',
+  gear: 'M10.3 5.1L10.5 2.4L13.5 2.4L13.7 5.1L15.7 5.9L17.7 4.2L19.8 6.3L18.1 8.3L18.9 10.3L21.6 10.5L21.6 13.5L18.9 13.7L18.1 15.7L19.8 17.7L17.7 19.8L15.7 18.1L13.7 18.9L13.5 21.6L10.5 21.6L10.3 18.9L8.3 18.1L6.3 19.8L4.2 17.7L5.9 15.7L5.1 13.7L2.4 13.5L2.4 10.5L5.1 10.3L5.9 8.3L4.2 6.3L6.3 4.2L8.3 5.9zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
   keys: 'M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8',
   info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5v.01',
   exit: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9',
@@ -50,14 +50,21 @@ const P = {
   nav: 'M3.5 11L21 3l-8 17.5-2-7.5z', // the navigation arrow: be led there
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
+  post: 'M10 21V9.5M14 21V9.5M8.8 9.5h6.4M10.2 9.5L9.6 7h4.8l-.6 2.5M9.6 7a2.4 2.4 0 1 1 4.8 0M14 12c3 .6 4.4 2.6 4.4 6', // a hitching post with its rein
+  horse: 'M5 20c.4-5 1.6-8 4.6-10.4L9 5.5l3 1.8c4 .4 6 2.6 7.4 6.4l-2 2.3-4.2-1.7c-1 1.8-1 3.2.4 5.7M14 10.4v.01',
+  riddle: 'M6 3.5c4-1.2 8 1.2 12 0v17c-4 1.2-8-1.2-12 0zM9.7 9.6a2.4 2.4 0 1 1 3.4 2.3c-.8.4-1.1.9-1.1 1.7M12 16.4v.01',
+  rise: 'M3 18h18M7 18a5 5 0 0 1 10 0M12 9V4M9.5 6L12 3.5 14.5 6M4.5 11.5l1.6 1.4M19.5 11.5l-1.6 1.4',
+  day: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3L7 7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7',
+  dusk: 'M3 18h18M7 18a5 5 0 0 1 10 0M12 3.5v5M9.5 6L12 8.5 14.5 6M4.5 11.5l1.6 1.4M19.5 11.5l-1.6 1.4',
+  night: 'M3 17.5h18M6 21h12M13.5 4.2a5.4 5.4 0 1 0 5.6 7.6 4.6 4.6 0 0 1-5.6-7.6z',
   me: 'M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM12 9.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8zM12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22', // "my location"
   finger: 'M10 13V6.5a1.5 1.5 0 0 1 3 0V12l4.2.9a2 2 0 0 1 1.5 2.3L18 20h-7.5L7 15.5a1.4 1.4 0 0 1 2-2z',
-  look: 'M4 9a8.5 8.5 0 0 1 16 0M20 4.5V9h-4.5M20 15a8.5 8.5 0 0 1-16 0M4 19.5V15h4.5',
+  look: 'M2.5 12h19M6.5 8l-4 4 4 4M17.5 8l4 4-4 4M12 6.5v11',
   fovN: 'M12 20L8.5 4M12 20l3.5-16', fovW: 'M12 20L2.5 8M12 20l9.5-12',
   still: 'M3 12h18', wave: 'M2 12c2.5-7 5-7 7.5 0s5 7 7.5 0 2.5-3.5 5-3.5',
   zig: 'M3 16l4-8 4 8 4-8 4 8', curve: 'M3 16c5-10.5 13-10.5 18 0',
   vol0: 'M4 9.5h4l5-4v13l-5-4H4z', vol: 'M4 9.5h4l5-4v13l-5-4H4zM16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11',
-  battery: 'M3 8h15v8H3zM18 10.5h3v3h-3M6.5 10.5v3M9.5 10.5v3',
+  dial: 'M4 17a8.5 8.5 0 1 1 16 0M12 14.5l4-5M12 14.5v.01M4 17h2M18 17h2M12 5.5v2',
   sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5',
   flip: 'M8 4v16M4.5 7.5L8 4l3.5 3.5M16 20V4M12.5 16.5L16 20l3.5-3.5',
   quality: 'M3 17l5-7 4 4 3-5 6 8zM16.5 5.5a1.5 1.5 0 1 0 0 .01',
@@ -77,7 +84,7 @@ export const actIcon = (act) => (act ? act.icon || OF[act.id] || (/^hammer/.test
 
 // the mouse with one button lit, or moved (the prompt, the hints, the controls page)
 const mouse = (d) => `<svg class="mouse" viewBox="0 0 14 20" aria-hidden="true"><rect x="1" y="1" width="12" height="18" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="${d}" fill="currentColor"/></svg>`;
-export const MOUSE = { left: mouse('M7 1.2A5.8 5.8 0 0 0 1.2 7v2.2H7z'), right: mouse('M7 1.2A5.8 5.8 0 0 1 12.8 7v2.2H7z'), move: mouse('M6.3 3.5h1.4v3.4H6.3z') };
+export const MOUSE = { left: mouse('M7 1.2A5.8 5.8 0 0 0 1.2 7v2.2H7z'), right: mouse('M7 1.2A5.8 5.8 0 0 1 12.8 7v2.2H7z'), wheel: mouse('M5.6 4.2h2.8v5H5.6z'), move: mouse('M6.3 3.5h1.4v3.4H6.3z') };
 // a control as it is drawn: its keys, or the touch control that does it (`c`: a row of CONTROLS, src/ui/i18n.js)
 export function glyph(c, touch = false) {
   if (touch) {

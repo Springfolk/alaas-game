@@ -1,5 +1,5 @@
 // Runtime-compile check: loads the game, then walks a route round the homestead (yard, inside the houses,
-// the lake) turning the view, and reports every shader built and pipeline created during the walk.
+// the lake) turning the view, then rides, reads and rests through the times of the day, and reports every shader built and pipeline created during the walk.
 // node tools/walkcheck.mjs [chrome|webkit|phone] [query] — needs the dev server (PORT).
 // Default: the walk starts once the world is complete (game.complete): must be 0/0.
 // EARLY=1: it starts at "ready", while the loader still streams shaders; builds then are expected, but each
@@ -20,7 +20,7 @@ for (let attempt = 1; ; attempt++) try { // Vite reloads the page when files cha
   await page.goto(`http://127.0.0.1:${port}/?auto&${query}`, { waitUntil: 'domcontentloaded' });
   // (from `ready`: between `complete` and `ready` the loading view still draws, not game.frame)
   await page.waitForFunction((early) => window.game?.ready && (early || window.game.complete || !window.game.finish), !!process.env.EARLY, { timeout: 300000 });
-  res = await page.evaluate(async (ROUTE) => {
+  res = await page.evaluate(async ([ROUTE, early]) => {
     const g = window.game, r = g.engine.renderer, built = [], pipes = [];
     const cnb = r.backend.createNodeBuilder.bind(r.backend);
     const where = (o) => { const up = []; for (let p = o.parent; p && up.length < 3; p = p.parent) up.push(p.name || p.type); return up.join(' < '); }; // an unnamed mesh: its parents say which
@@ -37,8 +37,24 @@ for (let attempt = 1; ; attempt++) try { // Vite reloads the page when files cha
       g.player.place(x, z, yaw);
       for (let k = 0; k < 8; k++) { g.player.yaw = g.player.aimYaw = yaw + k * Math.PI / 4; await wait(120); }
     }
-    return { built, pipes, worst: Math.round(worst), over, complete: !!g.complete };
-  }, ROUTE);
+    // then the acts that change the world or its light: every time of the day, a post marked and ridden from, a riddle
+    // solved, the journal's leaves (not timed: the changes happen behind closed eyes)
+    const walked = { worst: Math.round(worst), over };
+    if (!early) {
+      const w = g.interact.ways, post = w.posts.get('home');
+      await g.run(w.actFor(post), post); await wait(900);
+      for (const t of ['map', 'finds', 'work', 'riddles']) { g.ui.showJournal(t); await wait(700); }
+      g.closeUI();
+      g.inspect(g.world.interactables.find((i) => i.entry === 'urasa')); await wait(1500); g.closeUI();
+      w.found.add('birch'); for (const it of w.posts.values()) w.dress(it);
+      await w.ride('birch'); await wait(600);
+      for (const t of ['morning', 'evening', 'night', 'day']) {
+        await g.interact.rest.until(t); await wait(500);
+        for (const [x, z, yaw] of [ROUTE[0], ROUTE[4], ROUTE[12], ROUTE[13]]) { g.player.place(x, z, yaw); await wait(350); }
+      }
+    }
+    return { built, pipes, ...walked, complete: !!g.complete };
+  }, [ROUTE, !!process.env.EARLY]);
   break;
 } catch (e) { if (attempt >= 4) throw e; console.log('retry: ' + e.message.split('\n')[0]); }
 const early = !!process.env.EARLY, pass = (early ? res.over === 0 : res.built.length + res.pipes.length === 0) && !stale.length;

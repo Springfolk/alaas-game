@@ -7,18 +7,18 @@
 //   dpr          max pixel ratio (capped by the display's) · resStart = the scale of it to start at (1) · resMin = pixel ratio dynamic resolution never
 //                goes under (none: 55% of the start ratio); high keeps at least CSS-pixel resolution
 //   grassDensity 1 = full blades (grass.js), forest = scale of the full/coarse tree ring radii (forest.js)
-//   ground       ground grid vertices per side · fps = frame cap (battery saver halves it)
+//   ground       ground grid vertices per side
 //   atlasMax     largest impostor atlas edge · pipelines = GPU pipeline compiles in flight while loading
 //   lazyShadows  sun shadow maps re-render on a move/turn only; 'watch': also when a caster moves (Engine.lazyShadows)
 //   release      drop each texture image's CPU/IOSurface copy once it is on the GPU (materials.js)
 const NATIVE = typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1;
 export const PRESETS = {
-  high: { quality: 'high', ao: true, shadows: 2048, shadowFar: 150, reflection: 0.35, dpr: 2, resMin: 1, texMax: 4096, grassDensity: 1, forest: 1, ground: 640, fps: 60 },
-  medium: { quality: 'medium', ao: false, shadows: 2048, shadowFar: 110, lazyShadows: 'watch', reflection: 0.25, dpr: 1.5, resMin: 0.7, texMax: 2048, grassDensity: 1, forest: 1, ground: 640, fps: 60 },
-  low: { quality: 'low', ao: false, shadows: 1024, shadowFar: 70, lazyShadows: 'watch', reflection: 0, leanEnv: true, dpr: 0.75, resMin: 0.5, texMax: 1024, grassDensity: 0.6, forest: 0.8, ground: 512, fps: 60 },
+  high: { quality: 'high', ao: true, shadows: 2048, shadowFar: 150, reflection: 0.35, dpr: 2, resMin: 1, texMax: 4096, grassDensity: 1, forest: 1, ground: 640 },
+  medium: { quality: 'medium', ao: false, shadows: 2048, shadowFar: 110, lazyShadows: 'watch', reflection: 0.25, dpr: 1.5, resMin: 0.7, texMax: 2048, grassDensity: 1, forest: 1, ground: 640 },
+  low: { quality: 'low', ao: false, shadows: 1024, shadowFar: 70, lazyShadows: 'watch', reflection: 0, leanEnv: true, dpr: 0.75, resMin: 0.5, texMax: 1024, grassDensity: 0.6, forest: 0.8, ground: 512 },
   // phones (lite too): 67–100% of the screen's own resolution — starts at 67% and climbs while frames keep pace
   // (dynamic resolution); below 67% read as mush (dpr = resMin: no dynamic resolution, only the knobs)
-  mobile: { quality: 'low', ao: false, shadows: 1024, shadowFar: 55, reflection: 0, leanEnv: true, dpr: NATIVE, resMin: NATIVE * 0.67, resStart: 0.67, lazyShadows: true, texMax: 512, aniso: 4, atlasMax: 1024, pipelines: 4, release: true, grassDensity: 0.45, forest: 0.7, ground: 320, fps: 60 },
+  mobile: { quality: 'low', ao: false, shadows: 1024, shadowFar: 55, reflection: 0, leanEnv: true, dpr: NATIVE, resMin: NATIVE * 0.67, resStart: 0.67, lazyShadows: true, texMax: 512, aniso: 4, atlasMax: 1024, pipelines: 4, release: true, grassDensity: 0.45, forest: 0.7, ground: 320 },
 };
 // A weak phone (≤3 GB, <4 cores, no WebGPU, under-default GPU limits) or one whose last load was killed:
 // mobile with these on top (TIER.lite). Memory can't be handed back at run time, so it is decided here.
@@ -92,6 +92,7 @@ export function bootStep(auto) {
   const now = Date.now();
   const unknown = !('step' in g) && isPhone() && !(typeof navigator !== 'undefined' && navigator.deviceMemory);
   let step = auto ? g.step ?? (unknown ? 1 : 0) : 0;
+  if (killed()) { told('closed by the browser (memory)'); if (auto && isPhone()) { step = 1; g.tryAt = now; } }
   if (auto && g.pending && now - g.pending < 600000) { step = 1; g.tryAt = now; }
   else if (auto && step > 0 && g.ok && (!isPhone() || !(now - (g.tryAt || 0) < DAY))) { step--; g.tryAt = now; }
   keep({ ...g, step, ok: false, pending: now });
@@ -112,9 +113,9 @@ export const bootFailed = () => { if (failed) return; failed = true; keep({ ...g
 const RESUME = 'alaas-resume', LOSSES = 'alaas-losses';
 const losses = () => { try { const now = Date.now(); return (JSON.parse(sessionStorage.getItem(LOSSES)) || []).filter((t) => now - t < 120000); } catch { return []; } };
 export const gpuBroken = () => losses().length >= 3;
-export function restoreLost(at = null) {
+export function restoreLost(at = null, why = 'device lost') {
   if (failed) return;
-  failed = true;
+  failed = true; told(why);
   try {
     if (at) sessionStorage.setItem(RESUME, JSON.stringify({ at, t: Date.now() }));
     sessionStorage.setItem(LOSSES, JSON.stringify([...losses(), Date.now()]));
@@ -126,5 +127,28 @@ export function restoreLost(at = null) {
 }
 // the spot to resume at after playLost's reload (once, within a minute), else null
 export function resumeSpot() {
-  try { const r = JSON.parse(sessionStorage.getItem(RESUME)); sessionStorage.removeItem(RESUME); return r && Date.now() - r.t < 60000 ? r.at : null; } catch { return null; }
+  try {
+    const r = JSON.parse(sessionStorage.getItem(RESUME)); sessionStorage.removeItem(RESUME);
+    if (r && Date.now() - r.t < 60000) return r.at;
+    const l = JSON.parse(sessionStorage.getItem(LIVE)); // the tab was closed by the browser, or reloaded: back to where the player stood
+    return l && Date.now() - l.t < 1800000 ? l.at : null;
+  } catch { return null; }
 }
+// Where the player stands, noted every few seconds of play (main.js). A phone's browser that runs out of memory closes the page
+// under the player and loads it again without a word: the note then still says `up`, and the next load is a lighter one.
+const LIVE = 'alaas-live', LAST = 'alaas-last';
+let live = null;
+const note = () => { try { sessionStorage.setItem(LIVE, JSON.stringify(live)); } catch { /* storage blocked */ } };
+export function noteLive(at) {
+  if (!live) {
+    live = { up: true };
+    addEventListener('pagehide', () => { live.up = false; note(); });
+    addEventListener('pageshow', () => { live.up = true; });
+    document.addEventListener('visibilitychange', () => { live.up = !document.hidden; note(); });
+  }
+  live.at = at; live.t = Date.now(); note();
+}
+function killed() { try { const l = JSON.parse(sessionStorage.getItem(LIVE)); return !!l?.up && Date.now() - l.t < 60000; } catch { return false; } }
+// why the game last started over (F3 shows it)
+const told = (why) => { try { localStorage.setItem(LAST, JSON.stringify({ why, t: Date.now(), tier: TIER.name, lite: !!TIER.lite })); } catch { /* storage blocked */ } };
+export const lastRestart = () => { try { const l = JSON.parse(localStorage.getItem(LAST)); return l ? `last restart: ${l.why}, ${l.tier}${l.lite ? ' lite' : ''}, ${new Date(l.t).toLocaleString()}` : ''; } catch { return ''; } };

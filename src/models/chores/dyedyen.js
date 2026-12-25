@@ -8,6 +8,7 @@ import { attribute, positionLocal, positionPrevious, cameraPosition, modelWorldM
 import { TIER } from '../../engine/tier.js';
 import { CULL_LAYER } from '../../engine/merge.js';
 import { mulberry32 } from '../../util.js';
+import { Instances } from '../../engine/instances.js';
 
 // colonies: [x, z, radius]. Round the yard off the paths and out of the smudge fire's smoke; the slope above the
 // homestead; the forest's edge (north).
@@ -123,7 +124,7 @@ export function buildDyedyen(T, { ground, forest }) {
       g.setAttribute('aC', new T.InstancedBufferAttribute(new Float32Array(centres), 3));
       geo = g;
     }
-    const im = new T.InstancedMesh(geo, mat, list.length);
+    const im = new Instances(geo, mat, list.length);
     list.forEach((m, i) => im.setMatrixAt(i, m));
     im.instanceMatrix.needsUpdate = true;
     im.computeBoundingSphere(); im.computeBoundingBox();
@@ -157,9 +158,9 @@ export function buildDyedyen(T, { ground, forest }) {
       g.setAttribute('aC', new T.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(T.DynamicDrawUsage));
       geo = g;
     }
-    const im = new T.InstancedMesh(geo, mat, n);
-    im.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    im.count = 0; im.frustumCulled = false; im.castShadow = false; im.name = name;
+    const im = new Instances(geo, mat, n);
+    
+    im.n = 0; im.frustumCulled = false; im.castShadow = false; im.name = name;
     im.userData.dynamic = im.userData.near = true;
     meshes.push(im);
     return im;
@@ -191,7 +192,7 @@ export function buildDyedyen(T, { ground, forest }) {
     }
     let r = 0;
     for (const C of nearC) for (const m of C.runners) NR.setMatrixAt(r++, m);
-    NL.count = l; NS.count = st; NB.count = b; NT.count = t; NR.count = r;
+    NL.n = l; NS.n = st; NB.n = b; NT.n = t; NR.n = r;
     NR.instanceMatrix.needsUpdate = true;
     for (const im of [NL, NS, NB, NT]) im.instanceMatrix.needsUpdate = true;
     bc.needsUpdate = tc.needsUpdate = true;

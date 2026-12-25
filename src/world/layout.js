@@ -3,6 +3,7 @@
 // the khoton is on the balagan's north wall; storage faces the house; the hay meadow lies downslope (south).
 // yaw: radians about +Y; 0 = the model's own front (+X, east) faces east.
 import { HOME } from './terrain.js';
+import { WAYS } from './ways.js';
 
 const H = (dx, dz) => ({ x: HOME.x + dx, z: HOME.z + dz });
 
@@ -25,6 +26,7 @@ export const PLACEMENTS = [
   { model: 'haybase', x: 257, z: -84, yaw: 0 },                // the hay crew's fire, forks and rakes, stack poles by the winter place's meadows
   { model: 'hayfield', x: 253.4, z: -83.2, yaw: 0 },           // the scythe on its post beside them (src/interact/work/hay.js)
   { model: 'hayfield', ...H(-6.5, 60), yaw: 0 },               // a second scythe on its post at the home meadow's edge
+  ...WAYS.map((w) => ({ model: 'waypost', x: w.x, z: w.z, yaw: Math.atan2(-(w.face[1] - w.z), w.face[0] - w.x), way: w.id })), // its slip faces the rider's way out
 ];
 
 // Where the walk starts: on the track coming in from the east, looking at the homestead.

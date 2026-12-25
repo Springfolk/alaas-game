@@ -22,7 +22,8 @@ export function releaseGeometry(game) {
   const cpu = (o) => o?.traverse((m) => { if (m.geometry) keep.add(m.geometry.attributes.position).add(m.geometry.index); });
   for (const q of world.placed) cpu(q.object);
   for (const it of world.interactables) cpu(it.target);
-  const onGpu = (a) => { const d = backend.get(a); return !!(d.buffer || d.bufferGPU); };
+  const onGpu = (a) => { const d = backend.has(a) && backend.get(a); // (`get` alone leaves an empty record: WebGL2 then takes the buffer for made and never uploads it)
+    return !!(d.buffer || d.bufferGPU); };
   const seen = new Set();
   let bytes = 0, n = 0;
   if (import.meta.env.DEV && !engine.render.unchecked) {

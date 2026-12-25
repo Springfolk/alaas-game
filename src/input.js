@@ -25,7 +25,7 @@ export class Input {
     });
     addEventListener('keyup', (e) => { this.keys.delete(e.code); if (e.code === 'KeyF') this.setDo(false); });
     addEventListener('mousemove', (e) => {
-      if (!this.locked) return;
+      if (!this.locked || this.windowed?.()) return; // (over an open window they move its cursor)
       this.mdx += e.movementX; this.mdy += e.movementY;
     });
     addEventListener('mousedown', (e) => {

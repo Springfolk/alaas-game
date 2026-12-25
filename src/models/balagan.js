@@ -37,7 +37,7 @@ export default async function build(ctx, placement) {
   M.interior.push(M.floorMat);
   const B = new Buckets();
   const hearth = buildHearth({ B, M, rng, winter, root, chTop: shell.chim.chTop });
-  const inside = buildInterior({ B, M, rng, winter, root });
+  const inside = await buildInterior({ B, M, rng, winter, root });
   const gear = winter ? buildWinterGear({ B, M, rng, root, ground: groundOf(ctx, placement) }) : null;
   M.interior.push(M.clayMat);
 
@@ -142,8 +142,11 @@ export default async function build(ctx, placement) {
       const land = corners.map((p) => {
         let yT = 0.53;
         let t = (yT - p.y) / L.y;
+        // a low sun's beam ends on the far wall, never past it
+        if (Math.abs(L.x) > 1e-3) t = Math.min(t, (Math.sign(L.x) * inner(FX, 1) - p.x) / L.x);
+        if (Math.abs(L.z) > 1e-3) t = Math.min(t, (Math.sign(L.z) * inner(FZ, 1) - p.z) / L.z);
         const q = p.clone().addScaledVector(L, t);
-        if (Math.abs(q.x) < 2.35 && Math.abs(q.z) < 1.85) { yT = 0.02; t = (yT - p.y) / L.y; }
+        if (q.y < yT + 0.01 && Math.abs(q.x) < 2.35 && Math.abs(q.z) < 1.85) { yT = 0.02; t = (yT - p.y) / L.y; }
         return p.clone().addScaledVector(L, t);
       });
       for (let f = 0; f < 4; f++) {
@@ -338,6 +341,8 @@ export default async function build(ctx, placement) {
       shaftClock = 0;
       root.getWorldQuaternion(qInv).invert();
       sunLocal.copy(eng.sun.position).normalize().applyQuaternion(qInv);
+      // as strong as the sun itself, and gone as it sinks: a fixed glow would blaze in the eye used to the dusk
+      M.beam.value.copy(eng.sun.color).multiplyScalar(eng.sun.intensity / 5 * THREE.MathUtils.smoothstep(sunLocal.y, 0.1, 0.3));
       if (sunLocal.distanceToSquared(lastSun) > 1e-6) { lastSun.copy(sunLocal); rebuildShafts(sunLocal); }
     }
   }

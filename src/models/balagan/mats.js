@@ -306,7 +306,7 @@ export function makeMats(maps, { winter = false } = {}) {
   // ---- flames: additive cards, rising noise inside a teardrop silhouette
   M.flare = uniform(0);
   M.flame = (() => {
-    const m = new THREE.MeshBasicNodeMaterial({ name: 'flame', transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    const m = new THREE.MeshBasicNodeMaterial({ name: 'flame', fog: false, transparent: true, depthWrite: false, forceSinglePass: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
     m.userData.noShadow = true;
     const u = uv();
     const seed = attribute('seed', 'float');
@@ -324,15 +324,16 @@ export function makeMats(maps, { winter = false } = {}) {
     return m;
   })();
 
-  // ---- sunbeams through the windows (additive, dusty)
+  // ---- sunbeams through the windows (additive, dusty; no haze: it would be added on top as a grey slab)
+  M.beam = uniform(new THREE.Color(1, 1, 1));
   M.shaft = (() => {
-    const m = new THREE.MeshBasicNodeMaterial({ name: 'shaft', transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    const m = new THREE.MeshBasicNodeMaterial({ name: 'shaft', fog: false, transparent: true, depthWrite: false, forceSinglePass: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
     m.userData.noShadow = true;
     const u = uv();
     const edge = smoothstep(0.0, 0.5, u.x).mul(smoothstep(1.0, 0.5, u.x)); // each face brightest down its middle: a round beam, no slab edges
     const along = smoothstep(0.0, 0.08, u.y).mul(smoothstep(1.0, 0.55, u.y));
     const dust = fz(positionLocal.mul(5).add(vec3(0, time.mul(0.05), time.mul(0.03))), 3).mul(0.7).add(0.5);
-    m.colorNode = vec4(vec3(1.0, 0.86, 0.66).mul(edge.mul(along).mul(dust).mul(0.03)), 1);
+    m.colorNode = vec4(vec3(1.0, 0.9, 0.74).mul(M.beam).mul(edge.mul(along).mul(dust).mul(0.03)), 1);
     return m;
   })();
 
@@ -356,7 +357,7 @@ export function makeMats(maps, { winter = false } = {}) {
     return m;
   })();
   M.mica = (() => {
-    const m = new S({ name: 'mica', transparent: true, roughness: 0.22, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false });
+    const m = new S({ name: 'mica', transparent: true, forceSinglePass: true, roughness: 0.22, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false });
     const cell = mx_worley_noise_float(uv().mul(6));
     m.colorNode = mix(vec3(0.28, 0.2, 0.1), vec3(0.5, 0.38, 0.2), smoothstep(0.1, 0.5, cell));
     m.opacityNode = float(0.9).add(smoothstep(0.05, 0.0, cell).mul(0.08));
@@ -480,7 +481,7 @@ export function makeMats(maps, { winter = false } = {}) {
     return m;
   })();
   M.web = (() => {
-    const m = new S({ name: 'web', transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.9, color: 0x6a6660 });
+    const m = new S({ name: 'web', transparent: true, depthWrite: false, forceSinglePass: true, side: THREE.DoubleSide, roughness: 0.9, color: 0x6a6660 });
     const u = uv();
     const r = length(u), a = u.y.atan(u.x);
     // hair-thin threads sagging between the spokes, grey with dust

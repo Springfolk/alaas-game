@@ -28,7 +28,7 @@ await browser.close();
 const tmp = mkdtempSync(join(tmpdir(), 'map-'));
 const png = join(tmp, 'map.png');
 writeFileSync(png, Buffer.from(url.split(',')[1], 'base64'));
-execFileSync('cwebp', ['-quiet', '-q', '84', '-m', '6', png, '-o', join(ROOT, 'public/assets/ui/journal/map.webp')]);
+execFileSync('cwebp', ['-quiet', '-q', '66', '-m', '6', png, '-o', join(ROOT, 'public/assets/ui/journal/map.webp')]);
 rmSync(tmp, { recursive: true, force: true });
 writeFileSync(join(ROOT, 'src/data/journal.json'), JSON.stringify({ map: MAP }) + '\n');
 console.log(`map: ${MAP.size} px for ${2 * MAP.half} m`);

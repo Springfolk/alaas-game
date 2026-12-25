@@ -2,22 +2,23 @@
 // (post chain: post.js; sky and clouds: sky.js; interior sky occlusion: interiors.js).
 import * as THREE from 'three/webgpu';
 import {
-  uniform, vec4, Fn, output, BasicShadowFilter, positionWorld, positionView, float, exp, max, cameraPosition, dot, smoothstep, texture, uv,
+  uniform, vec4, Fn, output, BasicShadowFilter, positionWorld, positionView, float, exp, max, min, cameraPosition, dot, smoothstep, texture, uv,
 } from 'three/tsl';
 import { buildPost } from './post.js';
 import { fastPMREM } from '../load/pmrem.js';
 import { leanEnvironment } from './leanenv.js';
 import { PRESETS, TIER, LITE, setTier, detectTier, bootStep, restoreLost, webgpuAdapter, gpuBroken, isPhone } from './tier.js';
 import { setTextureMax } from './materials.js';
-import { makeSky, updateSky, cloudField, cloudCover, CLOUD_Y } from './sky.js';
+import { makeSky, updateSky, cloudField, cloudCover, cloudClock, CLOUD_Y } from './sky.js';
+import { makeClouds } from './clouds.js';
 import { sunMask } from './master.js';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { SunLightNode } from 'three/addons/lights/SunLightNode.js';
 import { urlFlag, KEYART } from '../util.js';
-import { pace, govern, knob, frameDone } from './pacing.js';
+import { pace, govern, knob, frameDone, setRate } from './pacing.js';
 
 // exposure for a sunlit scene; METER_REF = its metered mean log2 luminance (post.js meter)
-const EXPOSURE = 0.75, METER_REF = -1.75;
+const EXPOSURE = 0.98, METER_REF = -1.75;
 const NOLAZY = urlFlag('nolazy'); // ?nolazy: every frame's shadow maps (A/B)
 const SUN_DAY = new THREE.Color(0xfff5ea), SUN_LOW = new THREE.Color(0xffa060);
 
@@ -32,6 +33,7 @@ export class Engine {
     this.fpsCap = 60; // frame pacing (pace())
     this.resScale = 1; // dynamic resolution: drops when frames run long, recovers when there is room
     this.sunElev = 40; this.sunAz = 215; // degrees; azimuth 0 = north (−Z), 90 = east (+X)
+    this.open = 1; // how far the eye opens to this time of the day (src/world/daytime.js)
     this.exposure = EXPOSURE; this.exposureTarget = 0.62; // houses raise the target (a hint: the meter decides)
   }
 
@@ -76,13 +78,10 @@ export class Engine {
     }
     this.tierAuto = TIER.auto;
     this.resScale = this.opts.resStart ?? 1; // phones start low and climb (dynamicResolution)
-    // battery saver (30 fps) by default on phones (at 60 an iPhone heated within a minute, dimmed its screen and
-    // throttled to ~10 fps) and on a battery running low (≤20%, unplugged) where the Battery Status API reports it
-    // (Chromium; Safari has none). The setting overrides it, except on a phone: 30 there whatever the tier or setting.
     this.phone = this.tier === 'mobile' || isPhone();
-    this.autoSaver = this.tier === 'mobile';
+    // a battery running low (≤20%, unplugged), where the browser tells (Chromium): the adaptive frame rate stays at 30
     navigator.getBattery?.().then((b) => {
-      const upd = () => { this.autoSaver = this.tier === 'mobile' || (!b.charging && b.level <= 0.2); };
+      const upd = () => { this.batteryLow = !b.charging && b.level <= 0.2; };
       upd(); b.addEventListener('chargingchange', upd); b.addEventListener('levelchange', upd);
     }).catch(() => {});
     setTextureMax(this.opts.texMax);
@@ -130,6 +129,7 @@ export class Engine {
 
     // sun radiance (colour × intensity) and the sky/cloud layer: src/engine/sky.js
     this.sunColor = uniform(new THREE.Color());
+    this.clouds = makeClouds(this); // (src/engine/clouds.js)
     const sky = this.sky = makeSky(this);
     scene.add(sky);
 
@@ -163,11 +163,20 @@ export class Engine {
       color: uniform(new THREE.Color()), sun: uniform(new THREE.Color()),
       density: uniform(0.00024), falloff: uniform(0.012), base: uniform(80),
     };
+    this.mist = uniform(0); this.lakeAt = uniform(new THREE.Vector2(15, 40)); // (src/world/daytime.js; terrain.js LAKE)
     const h = this.haze;
     scene.fogNode = Fn(() => {
       const d = positionView.length();
       const lift = exp(max(positionWorld.y.sub(h.base), 0).mul(h.falloff).negate());
-      const f = float(1).sub(exp(d.mul(h.density).mul(lift).negate())).clamp(0, 0.94);
+      const f0 = exp(d.mul(h.density).mul(lift).negate());
+      // the mist on the lake at dawn: a low bank round it, thinning upwards; the ray's mean height and its nearest
+      // point to the lake's middle say how much of it lies between
+      const from = cameraPosition.xz, along = positionWorld.xz.sub(from), k = dot(this.lakeAt.sub(from), along).div(dot(along, along).max(1)).clamp(0, 1);
+      const inBank = smoothstep(210, 70, from.add(along.mul(k)).sub(this.lakeAt).length());
+      const a = max(cameraPosition.y.sub(91), 0).mul(0.42), b = max(positionWorld.y.sub(91), 0).mul(0.42), low = min(a, b), rise = a.sub(b).abs().max(0.02);
+      const layer = exp(low.negate()).mul(float(1).sub(exp(rise.negate()))).div(rise);
+      const bank = exp(d.min(170).mul(layer).mul(inBank).mul(this.mist).mul(-0.017));
+      const f = float(1).sub(f0.mul(bank)).clamp(0, 0.94);
       const cosT = dot(positionWorld.sub(cameraPosition).div(d.max(1e-3)), this.sky.sunPosition);
       const hg = float(0.51).div(float(1.49).sub(cosT.mul(1.4)).pow(1.5)); // Henyey-Greenstein, g = 0.7
       const air = h.color.add(h.sun.mul(hg));
@@ -186,8 +195,15 @@ export class Engine {
 
   buildPost() { buildPost(this); }
 
-  // Sun from elevation/azimuth in degrees; sky, haze, sun colour and the environment map follow.
+  // Sun from elevation/azimuth in degrees; sky, haze, sun colour, clouds and the environment map follow.
   setSun(elev, az) {
+    this.moveSun(elev, az);
+    this.clouds.draw(this.renderer, this.camera);
+    this.bakeSky();
+  }
+  // The part cheap enough for every frame (the time-lapse: src/interact/passage.js). The clouds take the new light
+  // at their next redraw, the sky's light on things at the next `bakeSky`.
+  moveSun(elev, az) {
     this.sunElev = elev; this.sunAz = az;
     const phi = THREE.MathUtils.degToRad(90 - elev);
     const th = THREE.MathUtils.degToRad(az);
@@ -201,17 +217,22 @@ export class Engine {
     this.sunColor.value.copy(this.sun.color).multiplyScalar(this.sun.intensity);
     this.sky.sunPosition.value.copy(this.sun.position);
     // haze = the horizon sky at 90° from the sun, plus a forward-scattering lobe that matches the sky towards it
-    const { horizon, towardSun } = updateSky(this.sky, this.sun.position, this.sunColor.value);
+    const air = updateSky(this.sky, this.sun.position, this.sunColor.value), { horizon, towardSun } = air;
+    this.clouds.setLight(this.sun.position, this.sunColor.value, air, this.sky.ground.value);
     const cosS = Math.cos(THREE.MathUtils.degToRad(Math.max(elev, 0) - 2));
     const hg = (c) => 0.51 / Math.pow(1.49 - 1.4 * c, 1.5);
     const k = 0.6 / (hg(cosS) - hg(0)); // 0.6: near haze stays a little darker than the long sky path
     this.haze.sun.value.copy(towardSun).sub(horizon).multiplyScalar(k);
     this.haze.sun.value.r = Math.max(0, this.haze.sun.value.r); this.haze.sun.value.g = Math.max(0, this.haze.sun.value.g); this.haze.sun.value.b = Math.max(0, this.haze.sun.value.b);
     this.haze.color.value.copy(horizon).sub(this.haze.sun.value.clone().multiplyScalar(hg(0)));
-    this.envRT?.dispose();
+  }
+  // the sun has moved on a little (src/world/daytime.js Clock): the kept shadow maps are drawn anew with it
+  sunStep() { if (this._lazy) { if (this._lazy.watch) this._lazy.sun = true; else this._lazy.t = Math.max(this._lazy.t, 1.95); } }
+  // The sky into the environment map.
+  bakeSky() {
     this.sky.showSunDisc.value = 0;
     this.envScene.add(this.sky);
-    this.envRT = this.pmrem.fromScene(this.envScene);
+    this.envRT = this.pmrem.fromScene(this.envScene, 0, 0.1, 100, { renderTarget: this.envRT || null }); // into the same map: its pipelines stay
     this.scene.add(this.sky);
     this.sky.showSunDisc.value = 1;
     this.scene.environment = this.envRT.texture;
@@ -220,11 +241,15 @@ export class Engine {
     else (this.scene.environmentNode ||= fastPMREM(this.envRT.texture)).value = this.envRT.texture; // same light, cheaper shader builds (src/load/pmrem.js)
   }
 
+  pass = 1; // how fast the sky's time runs (the time-lapse: src/interact/passage.js)
   // Eye adaptation: the exposure follows the metered frame (post.js) — partly, as eyes do, faster
   // towards light than towards dark. Without the meter, the houses' exposureTarget hints drive it.
   update(dt) {
     this.dynamicResolution(dt);
     if ((this.opts.lazyShadows || this.lazyKnob) && !KEYART && !NOLAZY) this.lazyShadows(dt); // ?nolazy: A/B; lazyKnob: dynamic quality (pacing.js)
+    cloudClock.value += dt * this.pass;
+    this.clouds.update(dt, this.renderer, this.camera);
+    if (this.cloudMap) this.cloudMap.hurry = this.pass > 1;
     this.cloudMap?.render(this.renderer, this.camera, this.sky.sunPosition.value);
     this.syncInteriors?.();
     this.meterDt = dt;
@@ -232,9 +257,10 @@ export class Engine {
     const target = m != null
       ? EXPOSURE * Math.min(this.closeLook ? 24 : 6, Math.max(0.45, 2 ** ((METER_REF - m) * (this.closeLook ? 1 : 0.75)))) // closeLook: a thing held up to the eye is seen in full, however dark its corner (src/ui/stage.js)
       : EXPOSURE * this.exposureTarget / 0.62;
-    const rate = this.adaptFast > 0 ? 14 : target < this.exposure ? 2.2 : 0.9; // adaptFast (s): after a cut of the view (src/ui/stage.js)
+    const aim = target * (this.closeLook ? 1 : this.open);
+    const rate = this.adaptFast > 0 ? 14 : this.pass > 1 ? 3 : aim < this.exposure ? 2.2 : 0.9; // adaptFast (s): after a cut of the view (src/ui/stage.js)
     if (this.adaptFast > 0) this.adaptFast -= dt;
-    this.exposure += (target - this.exposure) * (1 - Math.exp(-rate * dt));
+    this.exposure += (aim - this.exposure) * (1 - Math.exp(-rate * dt));
     if (this.grade) this.grade.exposure.value = this.exposure;
     this.renderer.toneMappingExposure = this.exposure;
   }
@@ -249,7 +275,7 @@ export class Engine {
     s.t += dt;
     if ((s.watch = this.opts.lazyShadows === 'watch')) return; // (lazyKnob there: watchShadows)
     c.getWorldDirection(s.f);
-    if (s.t > 0.125 && (s.t > 2 || c.position.distanceToSquared(s.p) > 2.25 || s.f.dot(s.d) < 0.99)) {
+    if (s.t > 0.125 && (s.t > 2 || this.pass > 1 || c.position.distanceToSquared(s.p) > 2.25 || s.f.dot(s.d) < 0.99)) {
       sh.needsUpdate = true; s.t = 0; s.p.copy(c.position); s.d.copy(s.f); s.n++;
     }
   }
@@ -264,13 +290,13 @@ export class Engine {
     s.prev.set(c.matrixWorld.elements);
     const viewed = !s.list || moved(c.matrixWorld.elements, s.cam);
     if (this.lazyKnob && s.t < 0.125 && (moving || !viewed)) return; // dynamic quality (pacing.js): ≤8/s, a view come to rest at once
-    let dirty = s.t > 2 || viewed;
+    let dirty = s.t > 2 || viewed || s.sun || this.pass > 1;
     for (let i = 0; !dirty && i < s.list.length; i++) {
       const w = s.list[i], o = w.o;
       dirty = o.castShadow !== w.c || o.layers.mask !== w.l || shown(o) !== w.v || (w.c && (shape(o) !== w.g || moved(o.matrixWorld.elements, w.m)));
     }
     if (!dirty) return;
-    this.sun.shadow.needsUpdate = true; s.n++;
+    this.sun.shadow.needsUpdate = true; s.n++; s.sun = false;
     if (s.t > 2 || !s.list) {
       s.list = [];
       this.scene.traverse((o) => { if (o.isMesh && (o.castShadow || o.userData.shadowCulled)) s.list.push({ o, m: new Float64Array(16) }); });
@@ -282,6 +308,7 @@ export class Engine {
 
   // Frame pacing and dynamic quality: src/engine/pacing.js (tools override `pace` and `dynamicResolution`).
   pace(now, fps) { return pace(this, now, fps); }
+  setRate(rate) { setRate(this, rate); }
   dynamicResolution(dt) { if (!KEYART) govern(this, dt); } // ?keyart: full resolution however long a frame takes
   knob(dir, now) { knob(this, dir, now); }
 
@@ -390,7 +417,7 @@ function makeCloudMap() {
       const up = Math.max(L.y, 0.08), k = (CLOUD_Y - camera.position.y) / up;
       const x = Math.round((camera.position.x + L.x * k) / step) * step, z = Math.round((camera.position.z + L.z * k) / step) * step;
       const now = performance.now();
-      if (x === origin.value.x && z === origin.value.y && now - this.at < 250) return;
+      if (x === origin.value.x && z === origin.value.y && now - this.at < (this.hurry ? 60 : 250)) return;
       this.at = now;
       origin.value.set(x, z);
       const prev = renderer.getRenderTarget();

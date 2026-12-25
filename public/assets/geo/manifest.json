@@ -1,23 +1,24 @@
 {
  "version": 1,
  "keys": {
-  "jobs": "13bb061b2562",
-  "model:ampaar": "a81766e27c41",
-  "model:balagan": "fc4e6c2d51c1",
-  "model:barkwork": "2565f2df20a4",
-  "model:chores": "a2d8c0199e55",
-  "model:drywood": "a74c7f34b16a",
-  "model:fishery": "caf2b48b192e",
-  "model:haybase": "2c962bfe3f7a",
-  "model:hayfield": "c9a2fd5ae8f0",
-  "model:kuruo": "1de125ef24e6",
-  "model:lakeside": "c013a160e3a3",
-  "model:sacred-birch": "56b5cf43ba39",
-  "model:sele": "81399b06ce4b",
-  "model:serge": "5ad310dd22e9",
-  "model:urasa": "f4b7db5486c6",
-  "model:work": "d7b28476f977",
-  "model:yardlife": "8d43b0944871"
+  "jobs": "fce0e26c795e",
+  "model:ampaar": "1760ac8ab3e4",
+  "model:balagan": "9e0d76efea78",
+  "model:barkwork": "4ded1619cbbe",
+  "model:chores": "183da02d0adb",
+  "model:drywood": "bec9990dd80a",
+  "model:fishery": "b8d0dfced197",
+  "model:haybase": "5a151bb71bfc",
+  "model:hayfield": "033b33b321b1",
+  "model:kuruo": "2a2752133882",
+  "model:lakeside": "c0fccddd6a68",
+  "model:sacred-birch": "bb84cda3875b",
+  "model:sele": "591aa9953c35",
+  "model:serge": "d03ada58979b",
+  "model:urasa": "cb5d7ba2488c",
+  "model:waypost": "889bbb227b7d",
+  "model:work": "155835195f39",
+  "model:yardlife": "005d1e33fd64"
  },
  "packs": {
   "forest#c904aa13": {
@@ -32,7 +33,7 @@
   },
   "job:ground#228afa7a": {
    "group": "jobs",
-   "key": "13bb061b2562",
+   "key": "fce0e26c795e",
    "file": "job-ground-228afa7a.bin",
    "bytes": 310992,
    "raw": 1709068,
@@ -40,7 +41,7 @@
   },
   "job:ground#b8ec8743": {
    "group": "jobs",
-   "key": "13bb061b2562",
+   "key": "fce0e26c795e",
    "file": "job-ground-b8ec8743.bin",
    "bytes": 815382,
    "raw": 5395468,
@@ -48,145 +49,208 @@
   },
   "job:ground#cc676295": {
    "group": "jobs",
-   "key": "13bb061b2562",
+   "key": "fce0e26c795e",
    "file": "job-ground-cc676295.bin",
    "bytes": 585952,
    "raw": 3625996,
    "lazy": true
   },
-  "job:mask#2f7c7b30": {
+  "job:mask#1b44cf18": {
    "group": "jobs",
    "key": "*",
    "empty": true
   },
-  "job:mask#7b1460cd": {
+  "job:mask#f59b23d5": {
    "group": "jobs",
    "key": "*",
    "empty": true
   },
-  "job:scatter#d4398f10": {
+  "job:scatter#329a6427": {
    "group": "jobs",
    "key": "*",
    "empty": true
   },
   "model:ampaar#890beb7e": {
    "group": "model:ampaar",
-   "key": "a81766e27c41",
+   "key": "1760ac8ab3e4",
    "file": "ampaar-890beb7e.bin",
    "bytes": 141129,
    "raw": 738528
   },
   "model:balagan#782a55bb": {
    "group": "model:balagan",
-   "key": "fc4e6c2d51c1",
+   "key": "9e0d76efea78",
    "file": "balagan-782a55bb.bin",
    "bytes": 642964,
    "raw": 3200104
   },
   "model:balagan#c00f8976": {
    "group": "model:balagan",
-   "key": "fc4e6c2d51c1",
+   "key": "9e0d76efea78",
    "file": "balagan-c00f8976.bin",
-   "bytes": 663716,
-   "raw": 3534036
+   "bytes": 1057619,
+   "raw": 4381908
   },
   "model:barkwork#12dda7fb": {
    "group": "model:barkwork",
-   "key": "2565f2df20a4",
+   "key": "4ded1619cbbe",
    "empty": true
   },
   "model:chores#753cb87c": {
    "group": "model:chores",
-   "key": "a2d8c0199e55",
+   "key": "183da02d0adb",
    "file": "chores-753cb87c.bin",
    "bytes": 11650,
    "raw": 47444
   },
   "model:drywood#080c0846": {
    "group": "model:drywood",
-   "key": "a74c7f34b16a",
+   "key": "bec9990dd80a",
    "file": "drywood-080c0846.bin",
    "bytes": 18461,
    "raw": 57576
   },
   "model:fishery#cf8d7711": {
    "group": "model:fishery",
-   "key": "caf2b48b192e",
+   "key": "b8d0dfced197",
    "file": "fishery-cf8d7711.bin",
    "bytes": 55767,
    "raw": 217312
   },
   "model:haybase#8aab9ed9": {
    "group": "model:haybase",
-   "key": "2c962bfe3f7a",
+   "key": "5a151bb71bfc",
    "file": "haybase-8aab9ed9.bin",
    "bytes": 203887,
    "raw": 691000
   },
   "model:hayfield#cc1cc42c": {
    "group": "model:hayfield",
-   "key": "c9a2fd5ae8f0",
+   "key": "033b33b321b1",
    "file": "hayfield-cc1cc42c.bin",
    "bytes": 6255,
    "raw": 21164
   },
   "model:hayfield#feed2c58": {
    "group": "model:hayfield",
-   "key": "c9a2fd5ae8f0",
+   "key": "033b33b321b1",
    "file": "hayfield-feed2c58.bin",
    "bytes": 6198,
    "raw": 21156
   },
   "model:kuruo#9296aa7a": {
    "group": "model:kuruo",
-   "key": "1de125ef24e6",
+   "key": "2a2752133882",
    "file": "kuruo-9296aa7a.bin",
    "bytes": 213955,
    "raw": 1076544
   },
   "model:lakeside#6c7e420d": {
    "group": "model:lakeside",
-   "key": "c013a160e3a3",
+   "key": "c0fccddd6a68",
    "file": "lakeside-6c7e420d.bin",
    "bytes": 129382,
    "raw": 377104
   },
   "model:sacred-birch#f02b57e6": {
    "group": "model:sacred-birch",
-   "key": "56b5cf43ba39",
+   "key": "bb84cda3875b",
    "file": "sacred-birch-f02b57e6.bin",
    "bytes": 460348,
    "raw": 1668444
   },
   "model:sele#6f8bdbc0": {
    "group": "model:sele",
-   "key": "81399b06ce4b",
+   "key": "591aa9953c35",
    "empty": true
   },
   "model:serge#08963bf0": {
    "group": "model:serge",
-   "key": "5ad310dd22e9",
+   "key": "d03ada58979b",
    "file": "serge-08963bf0.bin",
    "bytes": 194213,
    "raw": 1645212
   },
   "model:urasa#c45c7fb1": {
    "group": "model:urasa",
-   "key": "f4b7db5486c6",
+   "key": "cb5d7ba2488c",
    "file": "urasa-c45c7fb1.bin",
    "bytes": 358479,
    "raw": 1712044
   },
+  "model:waypost#092c56ba": {
+   "group": "model:waypost",
+   "key": "889bbb227b7d",
+   "file": "waypost-092c56ba.bin",
+   "bytes": 42355,
+   "raw": 288528
+  },
+  "model:waypost#0d4ec301": {
+   "group": "model:waypost",
+   "key": "889bbb227b7d",
+   "file": "waypost-0d4ec301.bin",
+   "bytes": 42544,
+   "raw": 288532
+  },
+  "model:waypost#2372f3cd": {
+   "group": "model:waypost",
+   "key": "889bbb227b7d",
+   "file": "waypost-2372f3cd.bin",
+   "bytes": 42343,
+   "raw": 288528
+  },
+  "model:waypost#4f6f1343": {
+   "group": "model:waypost",
+   "key": "889bbb227b7d",
+   "file": "waypost-4f6f1343.bin",
+   "bytes": 41843,
+   "raw": 288528
+  },
+  "model:waypost#6d48d2d4": {
+   "group": "model:waypost",
+   "key": "889bbb227b7d",
+   "file": "waypost-6d48d2d4.bin",
+   "bytes": 42505,
+   "raw": 288524
+  },
+  "model:waypost#86e15da7": {
+   "group": "model:waypost",
+   "key": "889bbb227b7d",
+   "file": "waypost-86e15da7.bin",
+   "bytes": 42319,
+   "raw": 288532
+  },
+  "model:waypost#a757f488": {
+   "group": "model:waypost",
+   "key": "889bbb227b7d",
+   "file": "waypost-a757f488.bin",
+   "bytes": 42788,
+   "raw": 288528
+  },
+  "model:waypost#c995f419": {
+   "group": "model:waypost",
+   "key": "889bbb227b7d",
+   "file": "waypost-c995f419.bin",
+   "bytes": 42494,
+   "raw": 288524
+  },
+  "model:waypost#dcb6506e": {
+   "group": "model:waypost",
+   "key": "889bbb227b7d",
+   "file": "waypost-dcb6506e.bin",
+   "bytes": 42565,
+   "raw": 288524
+  },
   "model:work#9d148979": {
    "group": "model:work",
-   "key": "d7b28476f977",
+   "key": "155835195f39",
    "file": "work-9d148979.bin",
    "bytes": 24064,
    "raw": 83736
   },
   "model:yardlife#8f2bbc3c": {
    "group": "model:yardlife",
-   "key": "8d43b0944871",
+   "key": "005d1e33fd64",
    "file": "yardlife-8f2bbc3c.bin",
    "bytes": 1362943,
    "raw": 4607500

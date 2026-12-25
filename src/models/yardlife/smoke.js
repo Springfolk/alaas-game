@@ -4,11 +4,13 @@
 // the noise is two lookups of a baked texture, and a puff the eye is inside of thins out and is not drawn.
 import * as THREE from 'three/webgpu';
 import {
-  texture, uv, vec2, float, instancedBufferAttribute, time, color, mix,
+  texture, uv, vec2, float, instancedBufferAttribute, time, color, mix, dot, normalize, positionWorld, cameraPosition, pow,
 } from 'three/tsl';
 import { puffTexture } from './textures.js';
 import { TIER } from '../../engine/tier.js';
 import { mulberry32 } from '../../util.js';
+import { airSun, airSky, airDir } from '../../engine/sky.js';
+import { Instances } from '../../engine/instances.js';
 
 // Tileable gradient noise, three octaves (lattice 8, 24, 48 cells; weights as the procedural one had: 0.6, 0.3,
 // 0.12) in one 256² channel, stored as n × 0.5 + 0.5.
@@ -50,20 +52,22 @@ export function makeSmoke(origin, wind, opts = {}) {
   const fade = new Float32Array(count * 3); // alpha, seed, age 0..1
   const attr = new THREE.InstancedBufferAttribute(fade, 3).setUsage(THREE.DynamicDrawUsage);
   const a = instancedBufferAttribute(attr);
-  const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true });
+  const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, forceSinglePass: true, side: THREE.DoubleSide, fog: true });
   const tex = puffTexture();
   // rolling noise erodes each puff into wisps as it ages: two copies of the baked noise sliding through each other
   const q = uv().sub(0.5), nt = smokeNoise();
   const at = q.mul(2.2 / 8).add(vec2(a.y.mul(17.13), a.y.mul(7.31))), roll = time.mul(0.15 / 8);
   const n = texture(nt, at.add(vec2(roll, roll.mul(0.37)))).r.add(texture(nt, at.mul(1.13).add(vec2(0.37, 0.61)).sub(vec2(roll.mul(0.53), roll)))).r.sub(1).mul(1.4);
   const base = texture(tex, q.mul(float(1).add(n.mul(0.35))).add(0.5)).r;
-  const dens = base.mul(1.25).add(n.mul(0.85)).sub(a.z.mul(0.4)).smoothstep(0.12, 0.75);
+  const dens = base.mul(1.25).add(n.mul(0.85)).sub(a.z.mul(0.4)).smoothstep(0.08, 1.15);
   mat.opacityNode = dens.mul(a.x);
   // dense cores are darker and warmer, thin edges catch the light blue-white
   const lit = mix(color(shade), color(tint), float(1).sub(dens).mul(0.7).add(uv().y.mul(0.35)).clamp(0, 1));
-  mat.colorNode = lit;
+  // the sun through it (brightest looking towards the sun) and the sky round it
+  const c = dot(normalize(positionWorld.sub(cameraPosition)), airDir), fwd = float(0.36).div(pow(float(1.64).sub(c.mul(1.6)), 1.5));
+  mat.colorNode = lit.mul(airSun.mul(float(0.5).add(fwd.mul(0.3))).add(airSky.mul(0.9)));
   mat.name = 'smoke';
-  const mesh = new THREE.InstancedMesh(geo, mat, count);
+  const mesh = new Instances(geo, mat, count);
   mesh.castShadow = false; mesh.receiveShadow = false;
   mesh.frustumCulled = false;
   mesh.renderOrder = 5;

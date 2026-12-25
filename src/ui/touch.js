@@ -1,10 +1,10 @@
 // Phone / tablet controls, no pointer lock: a stick fixed bottom left (a touch that starts on or near it
 // walks; push to the rim = run); a drag that starts anywhere else on the open view looks, and does nothing else.
 // A lesson (src/ui/teach.js) rings the button it is about (`.tc-teach`).
-// Buttons (drawn glass, no blur): the hand, green (the do input: held while the thumb stays down, a drag that
-// starts on it looks, so a held tool can be aimed; it shows the tool of the act of the moment), the eye, blue
+// Buttons (drawn glass, no blur; a drag that starts on one looks and presses nothing): the hand, green (the do
+// input: held while the thumb stays down, and then aimed by moving it; it shows the tool of the act of the moment), the eye, blue
 // (inspect; shown when the thing in view has a card), put down (shown while carrying), jump, crouch, journal,
-// pause. The look prompt's own lens and plate (index.html `#prompt`) are the same two inputs, at the thing.
+// pause. The look prompt (index.html `#prompt`) is words only here: no touch target near the dot.
 // Windows, toasts and buttons keep their touches.
 // Auto-enabled on coarse-pointer devices; `?touch` forces it, `?notouch` disables it.
 // Self-contained: every class is `tc-` prefixed and the stylesheet is injected here.
@@ -12,42 +12,40 @@ import { icon, actIcon } from './icons.js';
 
 const CSS = `
 .tc-root{position:fixed;inset:0;z-index:15;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
-  font-family:"Segoe UI","Noto Sans",system-ui,sans-serif;--tc-glass:rgba(18,46,76,.6);--tc-edge:rgba(255,255,255,.6);--tc-glow:120,220,255}
+  font-family:"Open Sans","Segoe UI",system-ui,sans-serif;--tc-glass:rgba(9,14,18,.46);--tc-edge:rgba(244,240,228,.5);--tc-glow:255,236,190;color:#fff}
 .tc-root[data-mode=off]>*{display:none!important}
 .tc-root:not([data-mode=play]) .tc-play,.tc-root:not([data-mode=play]) .tc-stick{display:none}
 .tc-stick{position:absolute;left:calc(36px + env(safe-area-inset-left));bottom:calc(48px + env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;pointer-events:none;opacity:.6;transition:opacity .25s;
-  background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.04) 52%,rgba(var(--tc-glow),.12) 70%,rgba(255,255,255,.08) 71%);
-  border:1px solid var(--tc-edge);box-shadow:inset 0 0 0 1px rgba(0,30,60,.35),inset 0 10px 24px rgba(255,255,255,.12),0 2px 14px rgba(0,0,0,.35);}
+  background:rgba(9,14,18,.24);border:1.5px solid var(--tc-edge);box-shadow:0 0 0 1px rgba(9,14,18,.4),inset 0 0 0 1px rgba(9,14,18,.3);}
 .tc-stick.on{opacity:1}
-.tc-stick.run{box-shadow:inset 0 0 0 1px rgba(0,30,60,.35),inset 0 10px 24px rgba(255,255,255,.12),0 0 22px rgba(var(--tc-glow),.55)}
+.tc-stick.run{border-color:#ecd08c;box-shadow:0 0 18px rgba(var(--tc-glow),.55)}
 .tc-knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;
-  background:linear-gradient(180deg,rgba(255,255,255,.75) 0%,rgba(225,240,255,.35) 48%,rgba(120,170,220,.28) 52%,rgba(170,220,255,.5) 100%);
-  border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 0 0 1px rgba(20,60,110,.45),inset 0 -6px 12px rgba(var(--tc-glow),.45),0 2px 8px rgba(0,0,0,.4)}
+  background:rgba(244,240,228,.86);box-shadow:0 0 0 1px rgba(9,14,18,.4),0 2px 8px rgba(0,0,0,.35)}
 .tc-btn{position:absolute;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;border-radius:50%;
-  color:#fff;font-weight:600;font-size:15px;
-  background:linear-gradient(180deg,rgba(255,255,255,.42) 0%,rgba(255,255,255,.14) 49%,rgba(10,40,80,.12) 51%,rgba(160,200,240,.2) 100%),var(--tc-glass);
-  border:1px solid var(--tc-edge);box-shadow:inset 0 0 0 1px rgba(10,40,80,.45),0 2px 10px rgba(0,0,0,.35);transition:transform .08s,opacity .2s}
-.tc-btn.down{transform:scale(.92);box-shadow:inset 0 0 0 1px rgba(10,40,80,.6),inset 0 3px 10px rgba(0,20,50,.45),0 0 16px rgba(var(--tc-glow),.6)}
+  color:#fff;font-weight:600;font-size:15px;background:var(--tc-glass);
+  border:1.5px solid var(--tc-edge);box-shadow:0 0 0 1px rgba(9,14,18,.35);transition:transform .08s,opacity .2s}
+.tc-btn.down{transform:scale(.92);border-color:#ecd08c;box-shadow:0 0 16px rgba(var(--tc-glow),.6)}
 .tc-btn .ic{width:50%;height:50%;stroke-width:2.2;pointer-events:none}
 .tc-act{right:calc(18px + env(safe-area-inset-right));bottom:calc(112px + env(safe-area-inset-bottom));width:78px;height:78px;border-radius:22px;opacity:.5}
-.tc-act.ready{opacity:1;--tc-glass:rgb(58,156,28);box-shadow:inset 0 0 0 1px rgba(0,50,0,.5),0 0 0 3px rgba(190,255,160,.55),0 2px 12px rgba(0,0,0,.4)}
+.tc-act.ready{opacity:1;--tc-glass:rgba(92,136,50,.94);border-color:#fff}
 .tc-act.held.ready::after{content:'';position:absolute;left:22px;right:22px;bottom:8px;height:5px;border-radius:3px;background:#fff}
-.tc-eye{right:calc(108px + env(safe-area-inset-right));bottom:calc(124px + env(safe-area-inset-bottom));width:58px;height:58px;--tc-glass:rgb(48,132,216)}
+.tc-eye{right:calc(108px + env(safe-area-inset-right));bottom:calc(124px + env(safe-area-inset-bottom));width:58px;height:58px;--tc-glass:rgba(44,111,140,.92);border-color:#fff}
 .tc-put{right:calc(30px + env(safe-area-inset-right));bottom:calc(204px + env(safe-area-inset-bottom));width:54px;height:54px}
 .tc-eye:not(.ready),.tc-put:not(.ready){opacity:0;pointer-events:none}
 .tc-jump{right:calc(108px + env(safe-area-inset-right));bottom:calc(36px + env(safe-area-inset-bottom));width:52px;height:52px;opacity:.7}
 .tc-crouch{right:calc(30px + env(safe-area-inset-right));bottom:calc(32px + env(safe-area-inset-bottom));width:48px;height:48px;opacity:.7}
-.tc-crouch.on{box-shadow:inset 0 0 0 1px rgba(10,40,80,.45),0 0 0 3px rgba(var(--tc-glow),.6)}
+.tc-crouch.on{border-color:#ecd08c;box-shadow:0 0 0 2px rgba(236,208,140,.6)}
 .tc-top{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;gap:10px}
 .tc-top .tc-btn{position:relative;width:48px;height:48px;border-radius:12px}
-.tc-live #prompt .p-act,.tc-live #prompt .p-read{pointer-events:auto;touch-action:none}
-.tc-live #prompt .p-act *,.tc-live #prompt .p-read *{pointer-events:none}
+.tc-top .new::after{content:'';position:absolute;right:-4px;top:-4px;width:11px;height:11px;transform:rotate(45deg);background:#ecd08c;box-shadow:0 0 9px rgba(236,208,140,.95)}
 .tc-teach::before{content:'';position:absolute;inset:-7px;border-radius:inherit;border:3px solid #fff;animation:tc-ring 1.2s ease-out infinite;pointer-events:none}
 @keyframes tc-ring{from{transform:scale(.86);opacity:1}to{transform:scale(1.22);opacity:0}}
 @media (max-height:500px){.tc-stick{left:calc(32px + env(safe-area-inset-left));bottom:calc(26px + env(safe-area-inset-bottom))}
   .tc-act{bottom:calc(96px + env(safe-area-inset-bottom))}.tc-eye{bottom:calc(106px + env(safe-area-inset-bottom))}.tc-put{bottom:calc(184px + env(safe-area-inset-bottom))}
   .tc-jump{bottom:calc(24px + env(safe-area-inset-bottom))}.tc-crouch{bottom:calc(22px + env(safe-area-inset-bottom))}}
 `;
+
+const SLOP = 9, HOLD = 130; // px a finger may stray on a button, ms it rests before the hand starts
 
 export class TouchControls {
   static wanted() {
@@ -96,28 +94,34 @@ export class TouchControls {
     addEventListener('touchmove', (e) => this.touchMove(e), opt);
     addEventListener('touchend', (e) => this.touchEnd(e), opt);
     addEventListener('touchcancel', (e) => this.touchEnd(e), opt);
+    // A button works on a still finger: as it lifts, or (the hand, jump) once it has rested HOLD ms. A finger that
+    // moves off first was turning the view: it looks, and the button does nothing.
     for (const b of root.querySelectorAll('.tc-btn')) {
       b.addEventListener('touchstart', (e) => {
-        e.preventDefault(); b.classList.add('down'); navigator.vibrate?.(8);
-        if (b === this.act && this.actId === null) { const t = e.changedTouches[0]; this.actId = t.identifier; this.ax = t.clientX; this.ay = t.clientY; }
-        this.button(b.dataset.b);
+        e.preventDefault();
+        if (this.press) return;
+        const t = e.changedTouches[0], p = this.press = { id: t.identifier, b, x: t.clientX, y: t.clientY };
+        b.classList.add('down');
+        if (b.dataset.b === 'act' || b.dataset.b === 'jump') p.timer = setTimeout(() => this.fire(p, true), HOLD);
       }, opt);
-      const up = () => b.classList.remove('down');
-      b.addEventListener('touchend', up); b.addEventListener('touchcancel', up);
       b.addEventListener('click', () => { if (!this.recentTouch) { this.button(b.dataset.b); if (b === this.act) this.input.setDo(false); } }); // mouse, with ?touch
     }
-    const plate = document.querySelector('#prompt .p-act'), lens = document.querySelector('#prompt .p-read');
-    plate?.addEventListener('touchstart', (e) => {
-      e.preventDefault();
-      if (this.actId === null) { const t = e.changedTouches[0]; this.actId = t.identifier; this.ax = t.clientX; this.ay = t.clientY; }
-      this.input.setDo(true);
-    }, opt);
-    lens?.addEventListener('touchstart', (e) => { e.preventDefault(); this.game.inspect(this.game.focus); }, opt);
     addEventListener('touchstart', () => { this.recentTouch = true; clearTimeout(this.rt); this.rt = setTimeout(() => { this.recentTouch = false; }, 600); }, { passive: true, capture: true });
     const tick = () => { this.sync(); requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
   }
 
+  // the pressed button does its thing; `held`: the finger is still down (the hand: held until it lifts)
+  fire(p, held) {
+    if (this.press !== p) return;
+    clearTimeout(p.timer); this.press = null;
+    navigator.vibrate?.(8);
+    if (held && p.b === this.act && this.actId === null) { this.actId = p.id; this.ax = p.x; this.ay = p.y; this.actB = p.b; }
+    else setTimeout(() => p.b.classList.remove('down'), 90);
+    this.button(p.b.dataset.b);
+    if (!held && p.b === this.act) setTimeout(() => { if (this.actId === null) this.input.setDo(false); }, 70); // a tap
+  }
+  dropPress() { const p = this.press; if (p) { clearTimeout(p.timer); p.b.classList.remove('down'); this.press = null; } }
   key(code) { this.input.press(code); this.game.key?.({ code, preventDefault() {} }); }
   button(b) {
     const g = this.game, inp = this.input;
@@ -153,7 +157,6 @@ export class TouchControls {
       } else if (this.lookId === null) {
         this.lookId = t.identifier;
         this.lx = t.clientX; this.ly = t.clientY;
-        this.tap = { x: t.clientX, y: t.clientY, t: performance.now() };
       }
     }
   }
@@ -175,8 +178,16 @@ export class TouchControls {
     this.stick.classList.toggle('run', v > 0.92);
   }
   touchMove(e) {
-    if (this.moveId === null && this.lookId === null && this.actId === null) return;
+    if (this.moveId === null && this.lookId === null && this.actId === null && !this.press) return;
     for (const t of e.changedTouches) {
+      const p = this.press;
+      if (p && t.identifier === p.id) {
+        e.preventDefault();
+        if (Math.hypot(t.clientX - p.x, t.clientY - p.y) < SLOP) continue;
+        this.dropPress();
+        if (this.lookId !== null) continue;
+        this.lookId = p.id; this.lx = p.x; this.ly = p.y; // it was a drag: it looks from where it began
+      }
       if (t.identifier === this.moveId) {
         e.preventDefault();
         this.steer(t);
@@ -195,13 +206,13 @@ export class TouchControls {
   }
   touchEnd(e) {
     for (const t of e.changedTouches) {
+      if (this.press?.id === t.identifier) { if (e.type === 'touchcancel') this.dropPress(); else this.fire(this.press, false); continue; }
       if (t.identifier === this.moveId) {
         this.moveId = null; this.input.stickX = this.input.stickY = 0; this.stickHome();
       } else if (t.identifier === this.actId) {
-        this.actId = null; this.input.setDo(false);
+        this.actId = null; this.actB?.classList.remove('down'); this.input.setDo(false);
       } else if (t.identifier === this.lookId) {
         this.lookId = null;
-        this.tap = null;
       }
     }
   }
@@ -210,11 +221,11 @@ export class TouchControls {
   // play set.
   sync() {
     const g = this.game;
-    const mode = this.show ? this.show : !g.ready || g.title || (!this.input.touchLive && !g.ui?.open) ? 'off' // (show: src/ui/prewarm.js)
+    const mode = this.show ? this.show : !g.ready || g.title || g.paused || (!this.input.touchLive && !g.ui?.open) ? 'off' // (show: src/ui/prewarm.js)
       : g.ui?.open ? 'ui' : 'play';
     if (mode !== this.root.dataset.mode) {
       this.root.dataset.mode = mode;
-      if (mode !== 'play') { this.moveId = this.lookId = this.actId = null; this.input.setDo(false); this.input.stickX = this.input.stickY = 0; this.stickHome(); }
+      if (mode !== 'play') { this.moveId = this.lookId = this.actId = null; this.dropPress(); this.act.classList.remove('down'); this.input.setDo(false); this.input.stickX = this.input.stickY = 0; this.stickHome(); }
     }
     if (mode === 'off') return;
     this.act.classList.toggle('ready', !!(this.show || g.doReady));

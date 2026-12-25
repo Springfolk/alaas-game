@@ -28,7 +28,7 @@ const shoot = async (s) => {
     // ?keyart (src/util.js): high tier maxed, no LOD/impostors/size culling, fixed full resolution
     await page.goto(`http://127.0.0.1:${port}/?auto&keyart&cam=${s.cam}`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.game?.complete, null, { timeout: 600000, polling: 500 });
-    await page.addStyleTag({ content: '#hints, #dot, #prompt, #toasts, #title, #fps, #keyart { display: none !important; }' }); // no HUD
+    await page.addStyleTag({ content: '#hints, #dot, #prompt, #hud, #toasts, #title, #fps, #keyart { display: none !important; }' }); // no HUD
     const t0 = Date.now();
     await page.evaluate(async () => { // every texture at full size, then ≥150 frames and ≥5 s: TRAA history and exposure settle
       await (await import('/src/engine/materials.js')).texturesLoaded();

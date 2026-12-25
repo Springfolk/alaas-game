@@ -6,11 +6,10 @@ import { PRESETS } from './tier.js';
 
 const DPR = typeof devicePixelRatio !== 'undefined' ? devicePixelRatio : 1;
 const pct = (v) => Math.round(v * 100) + '%';
-// key → values (in order) · fmt / words: labels of the values (booleans: a switch) · desktop: not on phones · ok(base): offered on that preset
+// key → values (in order) · fmt / words: labels of the values (booleans: a switch) · ok(base): offered on that preset
 export const VIDEO = [
   { key: 'res', values: [0.5, 0.67, 0.75, 1], fmt: pct, live: true },
   { key: 'dynres', values: [true, false], live: true },
-  { key: 'fps', values: [30, 60], fmt: String, live: true, desktop: true },
   { key: 'shadow', values: [512, 1024, 2048], words: ['qLow', 'qMedium', 'qHigh'] },
   { key: 'shadowFar', values: [45, 55, 70, 110, 150], metres: true, live: true },
   { key: 'ao', values: [false, true], ok: (base) => !PRESETS[base]?.leanEnv }, // the lean sky light's maps + AO: over 16 textures in the ground's shader
@@ -27,27 +26,24 @@ export function fromOpts(o, tier) {
   return {
     res: snap(Math.min(DPR, o.dpr) / DPR, VIDEO[0].values),
     dynres: !(o.resMin >= Math.min(DPR, o.dpr)),
-    fps: o.fps ?? 60,
-    shadow: snap(o.shadows, VIDEO[3].values),
-    shadowFar: snap(o.shadowFar, VIDEO[4].values),
+    shadow: snap(o.shadows, VIDEO[2].values),
+    shadowFar: snap(o.shadowFar, VIDEO[3].values),
     ao: !!o.ao,
     aa: o.aa ?? (tier === 'mobile' ? 'fxaa' : 'taa'),
-    grass: snap(o.grassDensity ?? 1, VIDEO[7].values),
-    distance: snap(o.forest ?? 1, VIDEO[8].values),
+    grass: snap(o.grassDensity ?? 1, VIDEO[6].values),
+    distance: snap(o.forest ?? 1, VIDEO[7].values),
     glow: o.bloom ?? o.quality !== 'low',
-    mirror: snap(o.reflection ?? 0, VIDEO[10].values),
+    mirror: snap(o.reflection ?? 0, VIDEO[9].values),
   };
 }
 
 // The Engine overrides of custom options `v` on preset `base` (also into TIER: grass and forest are read there)
 export function toOpts(v, base) {
   const p = PRESETS[base] || PRESETS.medium, dpr = v.res * DPR;
-  const o = {
+  return {
     dpr, resMin: v.dynres ? Math.min(p.resMin ?? 0, dpr) : dpr, resStart: v.dynres ? p.resStart ?? 1 : 1,
     shadows: v.shadow, shadowFar: v.shadowFar, ao: v.ao && !p.leanEnv, aa: v.aa, grassDensity: v.grass, forest: v.distance, bloom: v.glow, reflection: v.mirror,
   };
-  if (base !== 'mobile') o.fps = v.fps; // phones keep their 30 fps cap
-  return o;
 }
 
 // Whether going from options `a` (what this load was built with) to `b` needs a reload
@@ -62,7 +58,6 @@ export function applyLive(e, v, base) {
   if (!v.dynres) e.resScale = 1;
   e.resScale = Math.max(e.resScale, e.resFloor());
   e.applyResolution();
-  if (o.fps) e.opts.fps = o.fps;
   const knob = (s) => e.knobs?.some((k) => k.name.startsWith(s));
   e.opts.shadowFar = o.shadowFar;
   e.sun.shadow.camera.far = o.shadowFar * (knob('shadow') ? 0.7 : 1);

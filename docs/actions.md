@@ -9,6 +9,9 @@ Every act is a tap of the do input and one tap plays the whole act; nothing is h
 | Мас ыаҕас | by the uraha door | takes it; put down anywhere dry. At water, looking down: a dip, full. With water, looking down: tipped until empty | the water stands as high as filled; the fuller pail hangs lower and trails more; a strand runs from the rim while it pours |
 | Firewood | woodpile, loose billets, nine dry branches under the north trees (`gather.js`, `save.work.drywood`) | on the pile: an armful (4), one after another; with billets on the pile, or put down by it: stacks them all; put down elsewhere drops one. On a hearth: leans every carried billet into the fire between its billets | each billet knocks; the view dips as the load comes on; a laid billet burns down over 60 s, the fire brighter (`fireplace.fuel()`); a branch lies again 5 min after use |
 | Sit / stand | every орон bench | on the bench; with nothing in view, a step or a jump stands up | the view turns to the room and lowers |
+| Rest | seated on a bench | choose morning, midday, evening or white night | the eyes close and open on that light; mist on the lake at dawn |
+| Mark a post | nine hitching posts (сэргэ) round the alaas | touch it | its bark slip (a riddle) comes to the eye; a white mane tuft stays on the post |
+| Ride on | a marked post, or its pin on the map | choose another marked post | dark, hooves on grass, set down beside it |
 | Дьэдьэн | the crowns of 24 colonies: yard margins, the slope above, the forest's edge | the whole crown, berry by berry | berries leave the plant (into a carried тордуйа); full again 4 min after the last |
 | Tar tub lid | ampaar | once | the lid stays aside |
 | Feed the fire | uraha hearth, summer balagan hearth (empty hands) | a pinch | rises from below the view, glides low and slowly to the fire and is set down in it (`offerPath`, src/models/yard/offer.js); it flares softly |

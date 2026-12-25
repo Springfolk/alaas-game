@@ -6,6 +6,7 @@ import { box, log, sheet, fbm2, xf, lathe, tube, Buckets } from './geo.js';
 import { FX, FZ, H, ZD, DW, inner } from './dims.js';
 import { buildCoat, buildHat, buildBoots } from './outfit.js';
 import { buildSilver, beltPlate } from './silver.js';
+import { blendParts } from '../blend.js';
 
 const BT = 0.5; // bench top height
 const POSTS_X = [-FX, 0, FX];   // the post frame's posts stand at these x on both long walls (shell.js)
@@ -19,7 +20,9 @@ function proxy(root, w, h, d, p, r = [0, 0, 0]) {
   return m;
 }
 
-export function buildInterior({ B, M, rng, winter, root }) {
+export async function buildInterior({ B, M, rng, winter, root }) {
+  const parts = winter ? null : await blendParts('balagan'); // the small things modelled in Blender (tools/blend/balagan.py)
+  const put = (to, mat, name, at) => { const g = parts[name](); if (g) to.add(mat, xf(g, at)); };
   const colliders = [], targets = {}, benches = [];
   const bz = inner(FZ, BT), bx = inner(FX, BT);  // wall at bench height
   const FRONT_Z = 1.9, FRONT_X = 2.4;
@@ -155,18 +158,8 @@ export function buildInterior({ B, M, rng, winter, root }) {
     const inDir = new THREE.Vector3(1, 0, -1).normalize();   // faces the room (NE)
     const fy = 1.74, fx = px + inDir.x * 0.2, fz = pz + inDir.z * 0.2;
     if (!winter) {
-      // carved horse head: neck block, head, muzzle, ears
-      const yaw = Math.atan2(-inDir.z, inDir.x);
-      // the head cut from a thick board, in profile: neck, jaw, muzzle, forehead, a pricked ear, the crest
-      const O = [[-0.1, -0.1], [-0.03, -0.1], [-0.008, -0.05], [0.03, -0.052], [0.085, -0.064], [0.116, -0.056], [0.126, -0.036], [0.117, -0.014], [0.064, 0.012],
-        [0.024, 0.034], [0.006, 0.042], [0.0, 0.088], [-0.03, 0.044], [-0.062, 0.03], [-0.09, -0.004], [-0.104, -0.05]];
-      const g = new THREE.ExtrudeGeometry(new THREE.Shape(O.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.036, bevelEnabled: true, bevelThickness: 0.009, bevelSize: 0.008, bevelSegments: 3, curveSegments: 1 });
-      g.translate(0, 0, -0.018);
-      g.setIndex([...Array(g.attributes.position.count).keys()]);
-      xf(g, { p: [0.03, 0, 0] });
-      xf(g, { r: [0, yaw - 0.8, 0] }); // turned along the south wall: the room sees it in profile
-      xf(g, { p: [fx, fy, fz] });
-      B.add(M.oiled, g, { color: [0.38, 0.3, 0.24] });
+      // the carved horse head, turned along the south wall: the room sees it in profile
+      put(B, M.oiled, 'horse', { p: [fx + 0.03 * Math.cos(Math.atan2(-inDir.z, inDir.x) - 0.8), fy, fz], r: [0, Math.atan2(-inDir.z, inDir.x) - 0.8, 0] });
       // horsehair tufts, white and black, tied below the head
       for (const [k, col] of [[-1, [0.88, 0.86, 0.8]], [1, [0.05, 0.045, 0.04]]]) {
         const side = new THREE.Vector3(-inDir.z, 0, inDir.x).multiplyScalar(k * 0.05);
@@ -382,29 +375,15 @@ export function buildInterior({ B, M, rng, winter, root }) {
       // its own group and bucket (it is taken from the peg and played: src/interact/rites.js), built about its middle
       const KB = new Buckets(), kh = new THREE.Group();
       kh.name = 'khomus'; kh.position.set(kx, ky, kz); kh.userData.dynamic = true;
-      // keyhole frame: ring + two parallel cheeks
-      const pts = [];
-      for (let k = 0; k <= 20; k++) { const a = -Math.PI / 2 + 0.35 + (k / 20) * (Math.PI * 2 - 0.7); pts.push([Math.cos(a) * 0.014, 0.035 + Math.sin(a) * -0.014, 0]); }
-      KB.add(M.iron, tube(pts, 0.002, 5, false, 30), { color: [1, 1, 1] });
-      for (const s of [-1, 1]) KB.add(M.iron, tube([[s * 0.004, 0.023, 0], [s * 0.0022, -0.01, 0], [s * 0.0026, -0.045, 0]], 0.0018, 4), { color: [1.3, 1.3, 1.3] });
-      KB.add(M.iron, box(0.0012, 0.08, 0.0006, { p: [0, -0.015, 0] }), { color: [0.8, 0.85, 0.95] });
-      KB.add(M.iron, box(0.0012, 0.0006, 0.018, { p: [0, -0.055, 0.009] }), { color: [0.8, 0.85, 0.95] });
+      put(KB, M.iron, 'khomus'); put(KB, M.iron, 'tongue');
       KB.build(kh, { cast: false });
       root.add(kh);
       targets.khomusObj = kh;
-      B.add(M.hair, tube([[px, py + 0.01, pz + 0.07], [kx, ky + 0.06, kz], [kx, ky + 0.05, kz]], 0.0012, 3), { color: [0.12, 0.1, 0.08] });
-      // its small birch-bark case on a horsehair cord
-      {
-        // a flat sheath of bark folded round and sewn down one edge, bound at mouth and foot, a wooden stopper
-        const C = [px + 0.06, py - 0.12, pz + 0.072], put = (g, m, c) => B.add(m, xf(xf(g, { r: [0, 0, 0.1] }), { p: C }), { color: c });
-        const body = lathe([[0.0, -0.06], [0.022, -0.06], [0.0245, -0.052], [0.025, 0.05], [0.0235, 0.058], [0.02, 0.06], [0, 0.06]], 14);
-        xf(body, { s: [1, 1, 0.42] });
-        put(body, M.birch, [0.95, 0.88, 0.75]);
-        for (const y of [-0.05, 0.048]) { const g = new THREE.TorusGeometry(0.0252, 0.0022, 4, 16).rotateX(Math.PI / 2); xf(g, { s: [1, 1, 0.44], p: [0, y, 0] }); put(g, M.leather, [0.35, 0.24, 0.16]); }
-        for (let k = 0; k < 11; k++) put(box(0.007, 0.0012, 0.0012, { p: [0.0235, -0.042 + k * 0.0085, 0.004], r: [0, 0, 0.5] }), M.hair, [0.08, 0.06, 0.05]);
-        put(new THREE.CylinderGeometry(0.012, 0.016, 0.014, 8).scale(1, 1, 0.45).translate(0, 0.066, 0), M.oiled, [0.8, 0.65, 0.5]);
-      }
-      B.add(M.hair, tube([[px + 0.01, py + 0.01, pz + 0.07], [px + 0.05, py - 0.04, pz + 0.075], [px + 0.06, py - 0.06, pz + 0.07]], 0.0012, 3), { color: [0.12, 0.1, 0.08] });
+      B.add(M.hair, tube([[px, py + 0.01, pz + 0.07], [kx, ky + 0.062, kz], [kx, ky + 0.054, kz]], 0.0012, 3), { color: [0.12, 0.1, 0.08] });
+      // its carved birch case, bound with sinew, on a horsehair cord
+      const C = { p: [px + 0.062, py - 0.128, pz + 0.076], r: [0, 0.12, 0.08] };
+      put(B, M.oiled, 'case', C); put(B, M.leather, 'ties', C);
+      B.add(M.hair, tube([[px + 0.01, py + 0.01, pz + 0.07], [px + 0.05, py - 0.04, pz + 0.075], [px + 0.057, py - 0.064, pz + 0.076]], 0.0012, 3), { color: [0.12, 0.1, 0.08] });
       targets.khomus = proxy(root, 0.16, 0.26, 0.12, [px + 0.03, py - 0.09, pz + 0.08]);
     }
   }
@@ -414,24 +393,10 @@ export function buildInterior({ B, M, rng, winter, root }) {
     const wx = 0.52, wz = 2.25, wy = BT + 0.005;   // east of the south middle post (x = 0)
     B.add(M.planks, box(0.5, 0.03, 0.26, { p: [wx, wy + 0.015, wz], r: [0, 0.12, 0] }), { color: [1.1, 1.0, 0.85] });
     const ty = wy + 0.032;
-    // blade: flat right face, convex left, slight drop point
-    const bs = new THREE.Shape();
-    bs.moveTo(0, 0); bs.lineTo(0.11, 0.0); bs.quadraticCurveTo(0.135, -0.002, 0.14, -0.012); bs.quadraticCurveTo(0.12, -0.026, 0.06, -0.028); bs.lineTo(0, -0.026); bs.lineTo(0, 0);
-    const blade = new THREE.ExtrudeGeometry(bs, { depth: 0.003, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 1, curveSegments: 6 });
-    xf(blade, { r: [-Math.PI / 2, 0, 0] });
-    xf(blade, { p: [wx - 0.02, ty, wz - 0.02], r: [0, 0.4, 0] });
-    B.add(M.iron, blade, { color: [1.4, 1.4, 1.45] });
-    const handle = lathe([[0, 0], [0.011, 0.004], [0.015, 0.05], [0.016, 0.09], [0.013, 0.13], [0, 0.135]], 10);
-    xf(handle, { s: [1, 1, 0.8] });
-    xf(handle, { r: [0, 0, Math.PI / 2] });
-    xf(handle, { p: [wx - 0.02, ty + 0.015, wz - 0.02], r: [0, 0.4, 0] });
-    B.add(M.oiled, handle, { color: [1.05, 0.85, 0.65] });
-    // sheath of bull-tail leather
-    const sht = lathe([[0, 0], [0.008, 0.01], [0.018, 0.08], [0.02, 0.17], [0.021, 0.23], [0.0, 0.23]], 10);
-    xf(sht, { s: [1, 1, 0.6], r: [0, 0, -Math.PI / 2] });
-    xf(sht, { p: [wx + 0.02, ty + 0.012, wz + 0.07], r: [0, -0.1, 0] });
-    B.add(M.leather, sht, { color: [0.6, 0.45, 0.35] });
-    B.add(M.leather, tube([[wx + 0.24, ty + 0.01, wz + 0.05], [wx + 0.3, ty + 0.005, wz + 0.1], [wx + 0.25, ty + 0.003, wz + 0.16], [wx + 0.15, ty + 0.003, wz + 0.15]], 0.004, 4), { color: [0.5, 0.38, 0.3] });
+    const K = { p: [wx - 0.02, ty + 0.0105, wz - 0.02], r: [0, 0.4, -0.06] };
+    put(B, M.iron, 'blade', K); put(B, M.oiled, 'handle', K);
+    put(B, M.leather, 'sheath', { p: [wx + 0.2, ty + 0.0125, wz + 0.06], r: [0, Math.PI - 0.1, 0] });
+    B.add(M.leather, tube([[wx + 0.19, ty + 0.02, wz + 0.05], [wx + 0.225, ty + 0.006, wz + 0.085], [wx + 0.21, ty + 0.003, wz + 0.16], [wx + 0.15, ty + 0.003, wz + 0.15]], 0.004, 4), { color: [0.5, 0.38, 0.3] });
     // shavings and the peg being whittled
     for (let k = 0; k < 14; k++) {
       const a0 = rng() * 6.28, cx = wx - 0.1 + rng() * 0.25, cz = wz - 0.12 + rng() * 0.12;
@@ -439,7 +404,7 @@ export function buildInterior({ B, M, rng, winter, root }) {
       for (let j = 0; j <= 10; j++) { const a = a0 + j * 0.55; pts.push([cx + Math.cos(a) * 0.012 + j * 0.003, ty + 0.012 + Math.sin(a) * 0.01, cz + j * 0.001]); }
       B.add(M.birch, tube(pts, 0.0025, 3, false, 10), { color: [1.0, 0.92, 0.8] });
     }
-    B.add(M.oiled, lathe([[0, 0], [0.012, 0.01], [0.013, 0.09], [0.011, 0.12], [0.003, 0.15], [0, 0.152]], 8).rotateZ(Math.PI / 2).translate(wx + 0.12, ty + 0.013, wz - 0.06), { color: [1.25, 1.15, 0.95] });
+    B.add(M.oiled, lathe([[0, 0], [0.012, 0.01], [0.013, 0.09], [0.011, 0.12], [0.003, 0.15], [0, 0.152]], 8).rotateZ(Math.PI / 2).translate(wx - 0.05, ty + 0.013, wz + 0.075), { color: [1.25, 1.15, 0.95] });
     targets.knife = proxy(root, 0.4, 0.08, 0.25, [wx, ty + 0.02, wz]);
   }
 

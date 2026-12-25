@@ -26,7 +26,7 @@ export async function perfTest(game) {
   const count = () => new Promise((ok) => {
     const orig = r._renderObjectDirect.bind(r); let tris = 0, draws = 0;
     r._renderObjectDirect = (o, ...a) => { const g = o.geometry, n = g.index ? g.index.count : g.attributes.position?.count || 0;
-      tris += (n / 3) * (g.isInstancedBufferGeometry ? g.instanceCount : o.isInstancedMesh ? o.count : 1); draws++; return orig(o, ...a); };
+      tris += (n / 3) * (g.isInstancedBufferGeometry ? g.instanceCount : o.isInstances ? o.n : 1); draws++; return orig(o, ...a); };
     requestAnimationFrame(() => requestAnimationFrame(() => { r._renderObjectDirect = orig; ok([tris, draws]); }));
   });
   for (const [spot, [x, z, yaw]] of Object.entries(SPOTS)) {

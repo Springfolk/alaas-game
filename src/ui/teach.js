@@ -18,7 +18,7 @@ const ART = {
   do: (g) => { const k = actIcon(g.doAct); return [`<span class="t-press">${MOUSE.left}</span>${btn(k, 'do sq')}`, btn(k, 'do sq tap')]; },
   put: (g) => { const k = actIcon(g.putAct || { id: 'down' }); return [`<span class="t-press">${MOUSE.right}</span>${icon(k)}`, btn(k, 'tap')]; },
   back: () => [`<span class="t-wasd">${key('W', 'lit')}${key('A')}${key('S')}${key('D')}</span><span class="t-press">${MOUSE.right}</span>${icon('back')}`, btn('back', 'tap')],
-  journal: () => [`${key('J', 'lit')}${icon('book')}`, btn('book', 'sq tap')],
+  journal: () => [`${key('Tab', 'lit')}${icon('book')}`, btn('book', 'sq tap')],
   pause: () => [`${key('P', 'lit')}${icon('pause')}`, btn('pause', 'sq tap')],
 };
 // the phone button a lesson is about (src/ui/touch.js `data-b`)
@@ -49,7 +49,7 @@ export class Teach {
     this.off = this.done.all || (q.has('auto') && !q.has('teach')); // (tools walk with ?auto: no lessons unless asked for)
     this.el = document.createElement('div');
     this.el.id = 'teach';
-    this.el.className = 'pane';
+    this.el.className = 'sys';
     this.el.innerHTML = '<div class="t-art"></div><div class="t-say"></div>';
     this.ghost = document.createElement('div');
     this.ghost.id = 'teach-ghost';
@@ -75,7 +75,7 @@ export class Teach {
     this.key = key;
     if (this.ring) { this.ring.classList.remove('tc-teach'); this.ring = null; }
     this.cur = L; this.shown = 0;
-    this.el.className = `pane${L ? ` on t-${L.id}` : ''}${this.touch ? ' touch' : ''}`;
+    this.el.className = `sys${L ? ` on t-${L.id}` : ''}${this.touch ? ' touch' : ''}`;
     this.ghost.className = L && this.touch && GHOST[L.id] ? `on g-${L.id}` : '';
     if (!L) return;
     this.art.innerHTML = ART[L.id](this.game)[this.touch ? 1 : 0];

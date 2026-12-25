@@ -6,6 +6,7 @@ import { Bucket, addLog, lathe, mtx, tube, TAU } from './yardlife/kit.js';
 import { grainAlong } from './yardlife/forged.js';
 import { yardMats } from './yardlife/mats.js';
 import { LAKE } from '../world/terrain.js';
+import { Instances } from '../engine/instances.js';
 
 export const TUU = { len: 1.15, r: 0.21 }; // along +Y: the mouth at y 0, the clamped tail at `len`
 const GAP = [3.7, 4.35]; // the weir's opening, metres out from the edge
@@ -112,11 +113,11 @@ export default async function build(ctx, placement) {
   const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), s = new T.Vector3(), p = new T.Vector3();
   const zero = new T.Matrix4().makeScale(0, 0, 0);
   const shoal = (n, place) => {
-    const im = new T.InstancedMesh(fishGeo, fishMat, n);
+    const im = new Instances(fishGeo, fishMat, n);
     im.castShadow = false; im.frustumCulled = false; im.name = 'mundu';
     const full = [];
     for (let i = 0; i < n; i++) { place(i); full.push(m4.compose(p, q.setFromEuler(e), s).clone()); im.setMatrixAt(i, zero); }
-    im.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    
     let shown = 0;
     im.userData.show = (k) => { shown = k; for (let i = 0; i < n; i++) im.setMatrixAt(i, i < k ? full[i] : zero); im.instanceMatrix.needsUpdate = true; };
     // out of the water they flap: each shown fish bends to and fro about its own middle (`k`: how hard, 0 = still)

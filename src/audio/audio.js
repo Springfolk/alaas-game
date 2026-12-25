@@ -4,6 +4,7 @@
 import { ALAAS, LAKE } from '../world/terrain.js';
 import { smooth, rand, pick as pickWith } from '../util.js';
 import { versioned } from '../load/assetv.js';
+import { TIER } from '../engine/tier.js';
 
 const BASE = (import.meta.env?.BASE_URL || '/') + 'audio/';
 const pick = (arr) => pickWith(Math.random, arr);
@@ -16,8 +17,9 @@ const CALLS = {
   thrush: { clips: ['thrush', 'thrush-2'], gap: [14, 38], at: 'edge', gain: 0.4, ref: 25 },
   crow: { clips: ['crow', 'crow-2'], gap: [35, 90], at: 'far', gain: 0.45, ref: 50 },
   woodpecker: { clips: ['woodpecker'], gap: [60, 140], at: 'forest', gain: 0.4, ref: 40 },
-  lark: { clips: ['lark'], gap: [40, 90], at: 'sky', gain: 0.3, ref: 30 },
+  lark: { clips: ['lark'], gap: [40, 90], at: 'sky', gain: 0.3, ref: 30, dusk: 0 },
   horse: { clips: ['horse', 'horse-2'], gap: [70, 160], at: 'pasture', gain: 0.6, ref: 60 },
+  snipe: { clips: ['snipe', 'snipe-2'], gap: [18, 45], at: 'sky', gain: 0.32, ref: 35, dusk: 1 }, // its spring song, low sun only
   cow: { clips: ['cow'], gap: [80, 180], at: 'pasture', gain: 0.5, ref: 60 },
 };
 const HOUSES = ['urasa', 'balagan', 'mogol-urasa'];
@@ -25,6 +27,7 @@ const FIRE_ENTRIES = ['ohokh', 'uot-ichchite'];
 // Interaction shots: playback gain (default 0.75) and whether to jitter pitch (music stays in tune).
 const SHOTS = {
   discover: { gain: 0.5, tune: true }, khomus: { gain: 0.8, tune: true }, 'khomus-pluck': { gain: 0.7, tune: true },
+  page: { gain: 0.7 }, 'book-open': { gain: 0.8 }, 'book-shut': { gain: 0.7 }, ride: { gain: 0.9 }, quench: { gain: 0.7 },
   bench: { gain: 0.55 }, 'wood-take': { gain: 0.6 }, 'wood-lay': { gain: 0.65 }, ribbon: { gain: 0.65 },
   'fire-feed': { gain: 0.45 }, chop: { gain: 0.9 }, 'chop-stuck': { gain: 0.8 }, anvil: { gain: 0.85 }, bellows: { gain: 0.6 },
 };
@@ -68,6 +71,14 @@ export class AudioScape {
     for (const [k, v] of Object.entries(CALLS)) this.timers[k] = rand(4, v.gap[0]);
   }
 
+  // Decoded at its own rate, not the device's (96 kHz screens and headsets doubled 140 MB of clips); a phone at 32 kHz:
+  // its browser counts them against the tab.
+  decode(data) {
+    const rate = Math.min(this.ctx.sampleRate, TIER.name === 'mobile' ? 32000 : 48000);
+    if (rate === this.ctx.sampleRate) return this.ctx.decodeAudioData(data);
+    this.decoder ||= new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, rate);
+    return this.decoder.decodeAudioData(data);
+  }
   // the clips (4.5 MB) download from ready on (Game.boot): before it they would share the link with the world
   fetchClips() { return (this.ready ||= this.load()); }
 
@@ -76,12 +87,13 @@ export class AudioScape {
     await Promise.all(this.manifest.files.map(async (name) => {
       try {
         const data = await (await fetch(versioned(`${BASE}${name}.ogg`))).arrayBuffer();
-        this.buffers[name] = await this.ctx.decodeAudioData(data);
+        this.buffers[name] = await this.decode(data);
       } catch (e) { console.warn(`audio: ${name} failed`, e); }
     }));
     if (this.started) this.startBeds();
   }
 
+  aloft = 0;
   start() {
     this.started = true;
     this.ctx.resume?.();
@@ -176,11 +188,13 @@ export class AudioScape {
 
     const pos = player?.pos || { x: px, y: py, z: pz };
     const house = this.houseAt(pos.x, pos.z);
-    const inside = (game.engine?.exposureTarget ?? 0) > 0.7 || !!house;
-    this.indoor += ((inside ? 1 : 0) - this.indoor) * (1 - Math.exp(-dt / 0.35));
+    const up = this.aloft; // 0–1: the view is away over the land (the time-lapse: src/interact/passage.js)
+    const inside = up < 0.3 && ((game.engine?.exposureTarget ?? 0) > 0.7 || !!house);
+    this.indoor += ((inside ? 1 : 0) - this.indoor) * (1 - Math.exp(-dt / (up > 0 ? 0.8 : 0.35)));
     const k = this.indoor;
     this.muffle.frequency.setTargetAtTime(20000 * Math.pow(650 / 20000, k), t, 0.08);
     this.outside.gain.setTargetAtTime(1 - 0.55 * k, t, 0.08);
+    for (const [name, b] of Object.entries(this.beds)) if (name !== 'room' && b.rate !== up) { b.rate = up; b.src.playbackRate.setTargetAtTime(1 + 0.22 * up, t, 0.4); }
 
     // wind gusts: slow random walk
     this.gustT -= dt;
@@ -196,15 +210,15 @@ export class AudioScape {
     const nearWater = 1 - smooth(5, 70, shore);
     let sacred = 0;
     for (const p of game.world?.placed || []) if (p.model === 'sacred-birch') sacred = Math.max(sacred, 1 - smooth(6, 45, Math.hypot(pos.x - p.x, pos.z - p.z)));
-    const g = this.gust;
+    const g = this.gust, dusk = 1 - smooth(4, 26, game.engine?.sunElev ?? 40); // a low sun: still air, insects down, cuckoo and snipe
     const mix = {
-      'wind-larch': (0.12 + 0.75 * forest) * (0.55 + 0.45 * g),
+      'wind-larch': (0.12 + 0.75 * forest) * (0.55 + 0.45 * g) + 0.3 * up,
       birch: (0.12 + 0.35 * edge + 0.45 * sacred + 0.12 * (1 - forest)) * (0.5 + 0.5 * g),
-      breeze: 0.42 * (1 - forest) * (0.45 + 0.55 * g),
-      insects: 0.32 * (1 - forest) * (1 - 0.5 * nearWater) + 0.06,
+      breeze: (0.42 - 0.16 * dusk) * (1 - forest) * (0.45 + 0.55 * g) + 0.45 * up,
+      insects: (0.32 - 0.2 * dusk) * (1 - forest) * (1 - 0.5 * nearWater) + 0.06,
       lake: 0.9, // distance done by its panner
-      mosquito: 0.12 * nearWater + 0.06 * forest,
-      birds: 0.22 + 0.25 * forest + 0.1 * edge,
+      mosquito: (0.12 + 0.05 * dusk) * nearWater + 0.06 * forest + 0.03 * dusk,
+      birds: 0.22 - 0.06 * dusk + 0.25 * forest + 0.1 * edge,
     };
     for (const [name, gain] of Object.entries(mix)) {
       const b = this.beds[name];
@@ -225,11 +239,12 @@ export class AudioScape {
 
     // ambient calls
     for (const [kind, def] of Object.entries(CALLS)) {
-      this.timers[kind] -= dt;
+      this.timers[kind] -= dt * (1 + 5 * up); // hours pass: the calls crowd together
       if (this.timers[kind] > 0) continue;
       this.timers[kind] = rand(...def.gap);
       if (kind === 'cuckoo' && Math.random() < 0.25) this.timers[kind] = rand(4, 9); // cuckoos call in bouts
-      const p = this.where(def.at, pos);
+      if (def.dusk !== undefined && Math.random() > (def.dusk ? dusk : 1 - dusk)) continue;
+      const p = this.where(def.at, up > 0.3 ? { x: px, y: py, z: pz } : pos);
       this.shot(pick(def.clips), p, def.gain * rand(0.75, 1.1), def.ref, this.outside, rand(0.96, 1.04));
     }
   }

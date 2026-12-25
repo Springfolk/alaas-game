@@ -1,12 +1,14 @@
 {
   "homestead": {
-    "key": "5e45e219",
+    "key": "eb2536c4",
     "width": 2048,
-    "height": 896
+    "height": 896,
+    "cover": 0.1105
   },
   "forest": {
-    "key": "7aa6a7ed",
+    "key": "e4e3a48",
     "width": 2048,
-    "height": 2816
+    "height": 2816,
+    "cover": 0.124
   }
 }

@@ -114,7 +114,7 @@ function mainPost(rng, gy) {
   return g;
 }
 
-function smallPost(rng, gy, H) {
+export function smallPost(rng, gy, H) {
   const ys = new Set();
   for (let y = -0.3; y < H - 0.12; y += 0.07) ys.add(+y.toFixed(3));
   for (let y = H - 0.27; y <= H - 0.13; y += 0.006) ys.add(+y.toFixed(4));

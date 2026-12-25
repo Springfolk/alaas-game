@@ -11,6 +11,8 @@ three builds one shader per distinct node graph, keyed by **node identity**: mat
 ## Writing factories that share
 - Hoist `Fn`s to module level with their varying inputs as parameters (a per-call `Fn(...)` is its own graph: `yard/mat.js` `bumpFn`, `trees/materials.js` `windFns`).
 - Express features as weights, not `if`s (`barkMaterial`: one graph for every species but birch).
+- Additive materials (beams, flames, dust, glints): `fog: false`; the haze would be added on top as a grey slab.
+- Leaves, blades and petals: `LeafMaterial` (`src/nature/leaflight.js`): sun reflected on the near face, let through on the far one (`through`), both under the same shadow; no unshadowed emission.
 - Per-material numbers go in `_`-prefixed properties (`grass.js` flowers `_f*` via `sourceRef`; kit `pmat` `_p*`): three keys builds by every other own number as zero/non-zero, so values in ordinary fields split builds.
 - Don't merge unrelated graphs into one shader with branches on a per-material index: build time barely falls and 8+ branches double GPU time.
 - Procedural detail can't be baked to textures: most model graphs work in `positionLocal` or world space on tiling metre-UVs (no unique unwraps).

@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import { clamp, damp, lerp, smooth, angleDiff, fwdX, fwdZ, rightX, rightZ } from './util.js';
 
 const EYE = 1.62, CROUCH_EYE = 1.05, RADIUS = 0.28;
-const WALK = 1.67, RUN = 3.03, CROUCH = WALK * 0.8, BACK = 0.72;   // m/s (walk 10:00, run 5:30 min/km)
+const WALK = 1.67, RUN = 3.03, BACK = 0.72;   // m/s (walk 10:00, run 5:30 min/km)
 const WALK_SPM = 130, RUN_SPM = 180;                          // steps per minute: a brisk walk, a real run's cadence
 const GRAVITY = 15, JUMP_V = 3.5, STEP_DOWN = 0.42;          // m/s², m/s (≈0.4 m hop), m
 const LOOK = 0.0022, TOUCH_LOOK = 0.0058;                     // rad per mouse / touch pixel at sens 1
@@ -82,9 +82,9 @@ export class Player {
       }
     }
     const mag = Math.min(1, Math.hypot(mx, mz));
-    const run = wantRun && !this.crouch && mz > 0.35 && this.grounded;
+    const run = wantRun && mz > 0.35 && this.grounded;
     this.runK = damp(this.runK, run ? 1 : 0, run ? 2.4 : 5, dt); // a run builds up, eases off quicker
-    const top = this.crouch ? CROUCH : lerp(WALK, RUN, this.runK);
+    const top = lerp(WALK, RUN, this.runK); // (as fast crouched as upright)
     const speed = top * (mz < -0.1 ? BACK : 1) * (mag > 0.05 ? Math.max(0.3, mag) : 0);
     const dl = Math.hypot(mx, mz) || 1;
     const tx = (fwdX(this.yaw) * mz + rightX(this.yaw) * mx) / dl * speed;
@@ -130,7 +130,7 @@ export class Player {
     this.eye = damp(this.eye, eyeTo, eyeTo < this.eye ? 12 : 7, dt);
 
     // footfalls: the stride lengthens with speed; the camera is lowest at heel strike (phase 0)
-    const stride = this.crouch ? 0.52 : lerp(WALK / WALK_SPM, RUN / RUN_SPM, smooth(WALK, RUN, sp)) * 60;
+    const stride = lerp(WALK / WALK_SPM, RUN / RUN_SPM, smooth(WALK, RUN, sp)) * (this.crouch ? 50 : 60); // (crouched: shorter, quicker steps)
     const prev = this.stepPhase;
     if (this.grounded && !this.vault) this.stepPhase += sp * dt / stride;
     if (Math.floor(this.stepPhase) !== Math.floor(prev) && sp > 0.35) {
@@ -139,7 +139,7 @@ export class Player {
     } else if (this.grounded && sp < 0.25) {
       this.stepPhase = damp(this.stepPhase, Math.round(this.stepPhase), 5, dt); // settle onto both feet
     }
-    const amp = (this.crouch ? 0.012 : lerp(0.016, 0.042, smooth(WALK * 0.6, RUN, sp))) * clamp(sp / 0.8, 0, 1) * (this.grounded ? 1 : 0);
+    const amp = lerp(0.016, 0.042, smooth(WALK * 0.6, RUN, sp)) * (this.crouch ? 0.7 : 1) * clamp(sp / 0.8, 0, 1) * (this.grounded ? 1 : 0);
     this.bob = damp(this.bob, amp * M, 7, dt);
     const ph = this.stepPhase;
     const bobY = -this.bob * Math.pow(0.5 + 0.5 * Math.cos(ph * Math.PI * 2), 1.6) + this.bob * 0.35;
@@ -170,7 +170,8 @@ export class Player {
     );
     const vaultRoll = this.vault ? this.vault.roll * M : 0;
     cam.rotation.set(this.pitch + this.nod, this.yaw + this.lead, this.roll - sway * 0.12 + vaultRoll, 'YXZ');
-    const fov = (S.fov || 72) + this.fovKick;
+    this.gaze = damp(this.gaze || 0, (this.gazeTo || 0) * M, 1.6, dt); // the eyes narrow on something far (src/nature/life/kytalyk.js)
+    const fov = (S.fov || 72) * (1 - 0.5 * this.gaze) + this.fovKick;
     if (Math.abs(cam.fov - fov) > 0.01) { cam.fov = fov; cam.updateProjectionMatrix(); }
     if (this.view) { // ?cam=x,y,z,yaw°,pitch°,fov° (key art)
       const [x, y, z, yaw = 0, pitch = 0, f = fov] = this.view, d = Math.PI / 180;
@@ -286,8 +287,8 @@ export class Player {
       const mat = Array.isArray(m.material) ? m.material[0] : m.material;
       if (/grass|tuft|flower|leaf|leaves|lashing|rope/i.test(m.name) || mat?.alphaTest > 0 || mat?.transparent) return;
       if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
-      if (m.isInstancedMesh && !m.boundingSphere) m.computeBoundingSphere();
-      const s = (m.isInstancedMesh ? m.boundingSphere : m.geometry.boundingSphere).clone().applyMatrix4(m.matrixWorld);
+      if (m.isInstances && !m.boundingSphere) m.computeBoundingSphere();
+      const s = (m.isInstances ? m.boundingSphere : m.geometry.boundingSphere).clone().applyMatrix4(m.matrixWorld);
       list.push({ m, s });
     });
     this._solids = { n: this.world.placed.length, list };

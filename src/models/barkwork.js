@@ -7,6 +7,7 @@ import { pmat } from './yardlife/kit.js';
 import { yardMats } from './yardlife/mats.js';
 import { drawnBy } from '../world/ground-data.js';
 import { TIER } from '../engine/tier.js';
+import { Instances } from '../engine/instances.js';
 
 const BASE = [0.2, 0.12], WALL = 0.07, UP = 1.36; // base (x, z), wall height, how far a wall is raised (rad)
 const AT = [0.75, -7.81, 0.25]; // on the craft spot's hide, clear of the pail and the coil (yardlife PLACES.craft + its yaw)
@@ -68,14 +69,14 @@ export default async function build(ctx, placement) {
   // berries gathered into it (дьэдьэн)
   const berryMat = new T.MeshStandardNodeMaterial({ color: 0x8a0a12, roughness: 0.35 });
   berryMat.name = 'berries';
-  const berries = new T.InstancedMesh(new T.SphereGeometry(0.0065, 6, 5).scale(1, 1.25, 1), berryMat, BERRIES);
+  const berries = new Instances(new T.SphereGeometry(0.0065, 6, 5).scale(1, 1.25, 1), berryMat, BERRIES);
   berries.castShadow = false; berries.frustumCulled = false; berries.name = 'dyedyen-picked';
   const full = [], m4 = new T.Matrix4(), zero = new T.Matrix4().makeScale(0, 0, 0);
   for (let i = 0; i < BERRIES; i++) {
     full.push(m4.clone().makeTranslation((rng() - 0.5) * (BASE[0] - 0.03), 0.008 + Math.floor(i / 20) * 0.009 + rng() * 0.004, (rng() - 0.5) * (BASE[1] - 0.03)));
     berries.setMatrixAt(i, zero);
   }
-  berries.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  
   berries.userData.show = (n) => { for (let i = 0; i < BERRIES; i++) berries.setMatrixAt(i, i < n ? full[i] : zero); berries.instanceMatrix.needsUpdate = true; };
   vessel.add(berries);
 

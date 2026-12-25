@@ -1,7 +1,7 @@
 # Content: explainer entries
 
-- `src/data/entries.json`: 58 entries, one per thing or idea the player can look at.
-- `src/data/images.json`: reference images for 47 entries (78 images): `src` (`public/assets/ref/<id>-<n>.webp`, ≤1200 px), `w`, `h`, `caption{sah,en,ru}`, `credit`, `license`, `url`; credits in `docs/credits.md`. None yet: baay-bayanay, mas-yagas, mogol-urasa, munkha, muus-tunnuk, ottuk-mas, sacred-birch, salama, syarga, tupte, tuu.
+- `src/data/entries.json`: 59 entries, one per thing or idea the player can look at.
+- `src/data/images.json`: reference images for 47 entries (78 images): `src` (`public/assets/ref/<id>-<n>.webp`, ≤1200 px), `w`, `h`, `caption{sah,en,ru}`, `credit`, `license`, `url`; credits in `docs/credits.md`. None yet: baay-bayanay, mas-yagas, mogol-urasa, munkha, muus-tunnuk, ottuk-mas, sacred-birch, salama, syarga, tupte, tuu, kytalyk.
 - An entry's saying on the stage: `say` in `src/data/views.json` (`docs/ui.md`).
 
 | Field | What |
@@ -15,12 +15,15 @@
 
 ## Names (`src/ui/names.js`)
 - A thing's name in a language: the head of `title.<lang>` (up to " — "), else `name`; a label's: its own text less a bracketed Sakha word.
-- English: the English name, else the Sakha word in Latin (`translit`); never Cyrillic.
+- English: the English name, else the Sakha word in Latin (`translit`); never Cyrillic: Sakha shown beside English (names, riddles, answers) goes through `sakha(s, lang)`.
 - English text has no Cyrillic: every Sakha word in it, quoted ones included, in a phonetic Latin: ө ö, ү ü (үө üö), ыа ïa (Ыаҕас Ïaghas, Ыһыах Yhïakh), иэ ie, уо uo, ҥ ng, ҕ gh, һ h, дь dj, нь ny (ni before ы: Anniyy), х kh, ч ch, ы y, й y, э e, the rest as usual, long vowels doubled; proper names capitalised (Ürüng Aar Toyon).
 - Places in Sakha land: the Sakha form in every language, as the Sakha text names it (Мүрү / Mürü, Үс Хатыҥ / Üs Khatyng, Мэҥэ Хаҥалас / Menge Khangalas, Сунтаар / Suntaar); Russian adds Russian endings («в Сунтааре»). English and Russian keep the official names of Yakutsk, the Lena and Nikolsky.
 - Russian: the Russian name, else the Sakha word as written («Балаҕан», not «Балаган»).
 - Sakha words in Russian text, everywhere, keep Sakha spelling with Russian endings («в балаҕане», «ураһы», «чороона»); real Russian words stay (кумыс, амбар, камелёк).
 - Shown Sakha first, then fading into the chosen language; with Sakha chosen, Sakha only.
+
+## Riddles (`src/data/riddles.json`)
+- Attested таабырын only, wording as in the source (`source`); `answers`: entry ids that solve it; `answer`: the source's own, in Sakha; en/ru by hand.
 
 ## Language and voice
 - Sakha and Russian are written by hand (no machine translation); terms checked in sakhatyla.ru and sah.wikipedia.org (`docs/terms.md`). Russian is written from the EN.

@@ -31,6 +31,9 @@ Every drawn ornament, its source and how faithful it is. Rule: an ornament is tr
 - Turned vessels (`tools/make-carving.mjs`): silhouette → radius per row; surface unwrapped to (angle, height) with the camera elevation fitted so grooves run straight.
 - Proof sheets: source | refit over the median | comparison; deviation = distance between the refit and the source's edge by the same rule; overlays re-project the texture onto the unwrapped photo.
 
+## By eye (not traced)
+- Khomus case (`tools/blend/balagan.py` `case`): a compass rosette and rows of lozenges, knife-cut, after the wooden cases in the Khomus Museum's photographs; proportions are the model's own.
+
 ## Plain (no traceable source)
 - Urasa lower hoop: sources say it was carved like the posts (ru.wikipedia «Ураса»; the Uran reconstruction shows an arcade frieze); no free image to trace.
 - Balagan and urasa bench beams: Jochelson's «kardis oyu» (Fig. 93w) is a notched line on kumys vessels, not on beams.

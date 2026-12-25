@@ -60,7 +60,7 @@ export function probe() {
     const b = performance.now();
     if (e.resScale !== res) { res = e.resScale; flags |= 4; }
     if (S.rows && lastFrame) {
-      const row = [now, now - lastFrame, b - a, e.paceIv || 1000 / 60, performance.memory?.usedJSHeapSize || 0, flags | (lazy ? 1 : 0), first ? b - first : -1, -1, first ? b - newest : -1, g.player.aimYaw, g.player.yaw, e.paceN || 1];
+      const row = [now, now - lastFrame, b - a, (e.paceIv || 1000 / 60) * (e.paceN / e.paceR || 1), performance.memory?.usedJSHeapSize || 0, flags | (lazy ? 1 : 0), first ? b - first : -1, -1, first ? b - newest : -1, g.player.aimYaw, g.player.yaw, e.paceN || 1];
       S.rows.push(row);
       gpuDone((ms) => { row[7] = ms; }, b);
     }

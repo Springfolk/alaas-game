@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import {
   Fn, uniform, texture, instanceIndex, hash, vec2, vec3, vec4, float, floor, length, normalize, cross, mix, smoothstep, max,
   min, clamp, select, positionLocal, positionWorld, cameraPosition, cameraViewMatrix, varyingProperty, attribute, dot, pow,
-  sqrt, sin, cos, PI2, specularColor, specularColorBlended, specularF90, positionPrevious, normalView, diffuseContribution, BRDF_Lambert,
+  sqrt, sin, cos, PI2, positionPrevious,
 } from 'three/tsl';
 import { LAKE } from '../world/terrain.js';
 import { PLACEMENTS } from '../world/layout.js';
@@ -14,6 +14,7 @@ import { smooth, mulberry32, KEYART } from '../util.js';
 import { FIELD, FLOOR, fieldTexels, maskTexels } from './grass/field.js';
 import { job } from '../load/workers.js';
 import { sourceRef } from '../engine/master.js';
+import { LeafMaterial } from './leaflight.js';
 
 const { res: RES, x0: X0, size: SIZE, hbase: HBASE } = FIELD; // field: 2.25 m texels over the alaas and its rim
 const SPOTS = () => PLACEMENTS.filter((p) => ['kuruo', 'sele', 'serge', 'yardlife', 'lakeside'].includes(p.model)).map(({ x, z }) => ({ x, z }));
@@ -223,29 +224,6 @@ export function natureWind(world) {
   return w;
 }
 
-// Leaves are matte, waxy only faintly: a weak specular with almost no grazing Fresnel, so blades seen
-// edge-on against the sun or sky don't light up as hard silver lines.
-// Thin leaves let light through: a blade with the sun behind it (looking towards the sun) shows what passes
-// through it (about half its lit-side diffuse, greener), shadowed and cloud-dimmed like the sun itself.
-const LEAF_T = vec3(0.42, 0.56, 0.22);
-class LeafLighting extends THREE.PhysicalLightingModel {
-  direct(inputs, builder) {
-    super.direct(inputs, builder);
-    const { lightDirection, lightColor, reflectedLight } = inputs;
-    const through = normalView.dot(lightDirection).negate().clamp();
-    reflectedLight.directDiffuse.addAssign(through.mul(lightColor).mul(BRDF_Lambert({ diffuseColor: diffuseContribution })).mul(LEAF_T));
-  }
-}
-class BladeMaterial extends THREE.MeshStandardNodeMaterial {
-  static get type() { return 'BladeMaterial'; }
-  setupLightingModel() { return new LeafLighting(); }
-  setupSpecular() {
-    specularColor.assign(vec3(0.025));
-    specularColorBlended.assign(vec3(0.025));
-    specularF90.assign(0.3);
-  }
-}
-
 // ---------- geometry ----------
 
 // A tuft of `nb` blades: pairs of verts at t = k/segs plus a tip. attribute `blade` = (side −½..½, t 0..1, blade #).
@@ -349,7 +327,7 @@ function grassMesh(world, F, W, lod) {
   const { C, S, segs, rIn, rOut, wMul, upBlend, minPx } = lod;
   const geo = bladeGeometry(segs, lod.nb);
   const uOrigin = originUniform();
-  const mat = new BladeMaterial({ side: THREE.DoubleSide, roughness: 0.9, metalness: 0 });
+  const mat = new LeafMaterial({ side: THREE.DoubleSide, roughness: 0.9, metalness: 0 });
   const vN = varyingProperty('vec3', 'gN'), vC = varyingProperty('vec3', 'gC'), vT = varyingProperty('float', 'gT');
   const vF = varyingProperty('float', 'gF'); // 0 near → 1 far: how much a blade is averaged into the sward
   const blade = attribute('blade', 'vec3');
@@ -387,8 +365,10 @@ function grassMesh(world, F, W, lod) {
     // the two rings cross-fade over the same 11–16.5 m band so the meadow has no seam
     const ring = lod.near
       ? float(1).sub(smoothstep(rIn, rOut, d))
-      : smoothstep(rIn, rIn + 5.5, d);
-    const alive = r(3).lessThan(dens.mul(ring)).and(d.lessThan(rOut));
+      : smoothstep(rIn, rIn + (lod.fadeIn ?? 5.5), d);
+    // a tuft grows out of the ground as the ring reaches it (its turn: where its hash stands in the cover), never pops
+    const turn = r(3).div(dens.max(0.001));
+    const grown = clamp(ring.mul(1.4).sub(turn).div(0.4), 0, 1).mul(select(turn.lessThan(1).and(d.lessThan(rOut)), float(1), float(0)));
 
     // size: meadow 25–65 cm (hay not yet mown), sedge 55–95 cm, grazed 6–14 cm
     const patch = texture(W.noise, xz.mul(0.011)).level(0).z.mul(0.7).add(0.65);
@@ -399,14 +379,14 @@ function grassMesh(world, F, W, lod) {
     H = mix(H, mix(rb(4).mul(0.09).add(0.03), rb(4).mul(0.15).add(0.2), rank), grazed);
     H = mix(H, rb(4).mul(0.07).add(0.03), smoothstep(0.25, 0.85, path));   // trodden: 3–10 cm
     H = H.mul(mix(1, 0.8, dry)).mul(mix(1, 0.55, forest));
-    if (!lod.near) H = H.mul(float(1).sub(smoothstep(rOut - 12, rOut, d)));   // sink away at the far edge
+    if (!lod.near) H = H.mul(float(1).sub(smoothstep(rOut - (lod.sink ?? 12), rOut, d)));   // sink away at the far edge
     // never thinner than ~minPx screen pixels (sub-pixel blades alias into a shimmering carpet):
     // widen with distance and thin the blades out by the same factor, so the sward keeps its cover
     const W0 = rb(5).mul(0.01).add(0.014).mul(mix(1, 1.6, shore)).mul(wMul(d));
     const Wd = max(W0, d.mul(W.px).mul(minPx));
     const keep = W0.div(Wd).max(0.2);
     H = H.mul(clamp(keep.sub(rb(18)).mul(8).add(1), 0, 1));              // thinned blades shrink, never pop
-    H = H.mul(select(alive, float(1), float(0)));
+    H = H.mul(grown);
     const far = smoothstep(4, 22, d);
     vF.assign(far);
 
@@ -436,7 +416,7 @@ function grassMesh(world, F, W, lod) {
     n = normalize(n.add(vec3(wdir.x, 0, wdir.y).mul(side.mul(mix(0.9, 0.3, far)))));
     // two-sided: a face turned from the sun (seen looking towards it) is mirrored across the sun's
     // vertical plane and lights like its sunward side, so the sward reads the same both ways round
-    // (the near ring went dark and too green against the ground; LeafLighting transmission was all it got)
+    // (the near ring went dark and too green against the ground; the light let through was all it got)
     const sH = normalize(vec3(W.sunDir.x, 0, W.sunDir.z).add(vec3(0.0001, 0, 0)));
     const ns = dot(n, sH);
     n = n.sub(sH.mul(min(ns, 0).mul(2)));
@@ -537,6 +517,7 @@ function flowerGeometry(kind) {
 
 // One master for every species (one shader build): the species' numbers are material properties read per
 // draw (src/engine/master.js); where it grows = meadow·mix(dry) + grazed sward + the forest-edge band, weighted.
+const PETAL = vec3(0.6);
 let flowerMaster = null;
 function flowerNodes(F, W) {
   if (flowerMaster) return flowerMaster;
@@ -587,7 +568,7 @@ function flowerNodes(F, W) {
 }
 function flowerMesh(world, F, W, sp) {
   const geo = flowerGeometry(sp.kind);
-  const mat = new BladeMaterial({ side: THREE.DoubleSide, roughness: sp.kind === 'buttercup' ? 0.45 : 0.8, metalness: 0 });
+  const mat = new LeafMaterial({ side: THREE.DoubleSide, roughness: 0.8, metalness: 0, through: PETAL });
   const n = flowerNodes(F, W);
   mat.positionNode = n.position; mat.colorNode = n.color; mat.normalNode = n.normal;
   const [dry0, dry1] = sp.dry || [1, 1];
@@ -629,7 +610,7 @@ function shoreMeshes(world, F, W, rng) {
     const a = Math.atan2(stems[i * 6 + 1] - LAKE.z, stems[i * 6] - LAKE.x);
     buckets[Math.floor((a / (Math.PI * 2) + 0.5) * SECT) % SECT].push(i);
   }
-  const mat = new BladeMaterial({ side: THREE.DoubleSide, roughness: 0.6, metalness: 0 });
+  const mat = new LeafMaterial({ side: THREE.DoubleSide, roughness: 0.6, metalness: 0 });
   const vN = varyingProperty('vec3', 'sN'), vC = varyingProperty('vec3', 'sC'), vT = varyingProperty('float', 'sT');
   const blade = attribute('blade', 'vec3'), st = attribute('stemA', 'vec3'), sb = attribute('stemB', 'vec3');
   mat.positionNode = Fn(() => {
@@ -705,19 +686,22 @@ export default async function build(ctx, world) {
   const eng = world.engine, tier = eng.tier ?? eng.opts?.tier ?? eng.opts?.quality ?? 'medium';
   const low = tier === 'low' || tier === 'mobile' || tier === 'phone' || (eng.opts?.dpr ?? 1) < 1;
   // phones: the frame rate a warm iPhone sustains follows the frame's total GPU work (iPhone 14 Pro, tools/iphone.mjs),
-  // so no mid ring (the ground's meadow tint carries on from 11 m; with the sparser near ring ~+45% sustained fps),
-  // the near ring at about half the blades (wider), coarse from 6 m, about half the flowers
+  // so the near ring has about half the blades (wider), coarse from 6 m, and thins out from 7 m; the mid ring is a
+  // sparse one of broad tufts, sinking into the ground's own meadow tint by 36 m; about half the flowers
   const phone = !KEYART && (tier === 'mobile' || tier === 'phone');
   // liteAt: coarser blades from there (bladeGeometry); near from 11 m, where it cross-fades to the mid ring (from 7 m the meadow read thinner)
   const near = grassMesh(world, F, W, {
-    name: 'near', near: true, liteAt: KEYART ? Infinity : phone ? 6 : 11, C: phone ? 28 : low ? 40 : 56, K: 7, S: phone ? 0.2 : low ? 0.14 : 0.1, segs: 3, nb: 3, tuft: 0.1, rIn: 11, rOut: 16.5, salt: 11, upBlend: 0.25, minPx: 1.3,
+    name: 'near', near: true, liteAt: KEYART ? Infinity : phone ? 6 : 11, C: phone ? 28 : low ? 40 : 56, K: 7, S: phone ? 0.2 : low ? 0.14 : 0.1, segs: 3, nb: 3, tuft: 0.1, rIn: phone ? 7 : 11, rOut: 16.5, salt: 11, upBlend: 0.25, minPx: 1.3,
     wMul: () => float(phone ? 1.3 : 1),
   });
   near.traverse((o) => o.layers.set(1)); // layer 1 only: the lake reflector's camera skips it
   world.engine.camera.layers.enable(1);
   world.scene.add(near);
-  if (!phone) {
-    const mid = grassMesh(world, F, W, {
+  {
+    const mid = grassMesh(world, F, W, phone ? {
+      name: 'mid', near: false, liteAt: 0, C: 28, K: 5, S: 0.52, segs: 2, nb: 3, tuft: 0.55, rIn: 6, fadeIn: 9, rOut: 36, sink: 22, salt: 23, upBlend: 0.3, minPx: 1.6,
+      wMul: (d) => d.mul(0.09).add(1.8),
+    } : {
       // ?keyart: the mid ring reaches over the whole alaas (90 m chunks); beyond 60 m the px rule alone widens blades
       name: 'mid', near: false, liteAt: KEYART ? Infinity : 30, C: KEYART ? 252 : 84, K: KEYART ? 17 : 5, S: 0.36, segs: 2, nb: low ? 2 : 3, tuft: 0.35, rIn: 11, rOut: KEYART ? 700 : 60, salt: 23, upBlend: 0.3, minPx: 1.6,
       wMul: (d) => (KEYART ? d.min(60) : d).mul(0.065).add(1.3).mul(low ? 1.4 : 1),

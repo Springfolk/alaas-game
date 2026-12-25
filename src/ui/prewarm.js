@@ -1,4 +1,4 @@
-// A browser compiles the 2D shaders for each kind of paint (a glass panel's gradient in a rounded clip, a picture in
+// A browser compiles the 2D shaders for each kind of paint (a picture sliced in nine, a picture in
 // a rounded frame, a blurred shadow, a layer drawn through a rounded clip…) the first time it draws one, in the GPU
 // process the game's frames go through too: the first prompt, toast, card, menu or gauge held them up 80–420 ms
 // (headless Chrome, a fresh profile). So every interface surface is drawn once while loading, in each of its states,
@@ -34,6 +34,7 @@ export async function prewarmUI(game) {
     if (touch) touch.show = 'play';
     ui.setPrompt(BY_ID[id], { act: { id: 'strike', label: { en: 'Alaas' } }, read: true, put: { id: 'down' } }); // with every part it can have
     ui.toast('<b>Алаас</b><small>Алаас</small>', 1e9);
+    ui.murmur({ en: 'Алаас' });
     ui.discovered(id);
     await frames(3);
     on('#dot', 'on'); on('.tc-btn', 'down'); on('.tc-stick', 'on');
@@ -54,7 +55,7 @@ export async function prewarmUI(game) {
     pictures(ui.card);
     await frames(3);
     ui.showEntry(id, { mode: 'full', kind: 'near' });
-    pictures(ui.card); // (its photographs)
+    pictures(ui.card); // (the book open on it, with its photographs)
     on('#card .sel', 'open');
     await frames(3);
     ui.showEntry(id, { mode: 'peek', kind: 'photo' });
@@ -66,8 +67,13 @@ export async function prewarmUI(game) {
     ui.showJournal('map'); // the journal: its map with a marker of every kind, then its two lists
     ui.j.demo();
     await frames(3);
-    for (const tab of ['finds', 'work']) { ui.showJournal(tab); pictures(ui.journal.querySelector('.j-leaf.on')); await frames(3); }
+    for (const tab of ['finds', 'work', 'riddles']) { ui.showJournal(tab); await frames(3); } // (a leaf turns to each)
+    pictures(ui.journal.querySelector('.jw .j-leaf.on')); await frames(3);
     ui.j.reset();
+    ui.close();
+    on('#flip', 'on'); await frames(2); // the journal opening
+    ui.openRest();
+    await frames();
     ui.close();
     for (const L of LESSONS) { game.teach.show(L); on('.tc-btn, .tc-stick', 'tc-teach'); on('#teach-ghost', 'on'); await frames(2); } // each lesson's drawing, the ring on a button
     game.teach.show(null);
@@ -75,10 +81,11 @@ export async function prewarmUI(game) {
     await frames();
     on('#pause .sel', 'open'); // the selects' lists
     await frames();
-    for (const tab of document.querySelectorAll('#pause .tab')) { on('#pause .menu', 'paged'); on(`#${tab.id}`, 'on'); await frames(); }
+    for (const tab of document.querySelectorAll('#pause .tab')) { on(`#${tab.id}`, 'on'); await frames(); }
     document.getElementById('pause').classList.remove('show');
-    // what is made once the world is built: the journal's finder marker
-    for (const t = performance.now(); !game.guide && performance.now() - t < 60000;) await frames(6);
+    // what is made once the world is built: the small map and the hour, the journal's finder marker
+    for (const t = performance.now(); !(game.guide && game.clock) && performance.now() - t < 60000;) await frames(6);
+    if (game.clock) { game.hud.show = true; on('.h-k', 'new'); on('.h-dest', 'on'); game.hud.update(0); }
     on('#guide', 'on'); on('#gshimmer', 'on');
     await frames(14);
     on('#guide', 'edge');
@@ -87,7 +94,8 @@ export async function prewarmUI(game) {
     for (const u of undo.reverse()) u();
     ui.state.lang = lang; root.style.removeProperty('--nm');
     if (touch) touch.show = null;
-    ui.close(); ui.setPrompt(null); ui.toasts.replaceChildren();
+    if (game.hud) game.hud.show = false;
+    ui.close(); ui.setPrompt(null); ui.murmur(null); ui.toasts.replaceChildren();
     ui.card.innerHTML = ui.lightbox.innerHTML = '';
     ui.current = undefined; ui.kind = undefined; ui.marks = null;
     root.classList.remove('prewarm', 'bare');

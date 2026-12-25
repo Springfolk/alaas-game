@@ -6,6 +6,7 @@
 // behind them (the grass field once stayed empty, so the grass floated at height 0).
 import { cachedJob } from './geocache.js';
 import { span, event } from './prof.js';
+import { note } from './note.js';
 
 // phones (coarse pointer) or ≤4 GB: ≤3 workers — each is a JS heap, and each decode holds a full-size image
 const SMALL = (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches) || (navigator.deviceMemory || 8) <= 4;
@@ -36,11 +37,13 @@ function dispatch() {
   if (!pool?.length) return;
   for (let i = 0; i < queue.length;) {
     const j = queue[i], net = NET.has(j.type);
+    const name = j.type === 'bitmap' ? 'texture' : j.type === 'geo' ? 'geometry' : 'worker';
     const w = pool.reduce((a, b) => ((net ? b.net < a.net : b.jobs < a.jobs) ? b : a)); // the least busy
     if (net && w.net >= PER) { i++; continue; } // download slots full: later generation jobs still go
     queue.splice(i, 1);
     w.jobs++; if (net) w.net++;
     waiting.set(j.id, { ...j, w, net });
+    note(name, j.args.url ? j.args.url.split('?')[0].split('/').slice(-2).join('/').replace(/(@\d+)?\.\w+$/, '') : j.type);
     w.postMessage({ id: j.id, type: j.type, ...j.args });
   }
 }

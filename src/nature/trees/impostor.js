@@ -9,9 +9,12 @@ import {
   screenCoordinate, positionPrevious, Fn, hash, normalViewGeometry, varying, sin, smoothstep, mx_noise_float,
 } from 'three/tsl';
 import { barkMaterial, leafMaterial, U, foliageTexture, gust } from './materials.js';
-import { maps } from '../../engine/materials.js';
-import { shippedAtlas, atlasKey, exposeBake } from '../../load/atlas.js';
+import { maps, texturesLoaded } from '../../engine/materials.js';
+import { LeafMaterial } from '../leaflight.js';
+import { shippedAtlas, atlasKey, exposeBake, baking } from '../../load/atlas.js';
 
+// no shadow map reaches the far trees: the far side of a crown gets less of the light through it
+const FAR_THROUGH = vec3(0.2, 0.27, 0.1), FAR_SKY = vec3(1.2, 1.25, 1.1);
 const FRAMES = 8, CW = 128, CH = 256; // frame cell in pixels (1 × 2 world units in the bake)
 
 function bakeMats(species, part) {
@@ -46,7 +49,7 @@ export async function buildImpostors(world, variants, trees, { R1, BAND }) {
     return k;
   });
   // the shipped atlas (src/load/atlas.js) when it was baked for these variants; bump `v` when the bake changes
-  const key = atlasKey('v1|' + variants.map((v, vi) => `${v.species}/${scale[vi].toFixed(5)}/` + ['bark', 'leaves'].map((p) => v.lod0[p]?.attributes.position.count ?? 0).join('/')).join('|'));
+  const key = atlasKey('v2|' + variants.map((v, vi) => `${v.species}/${scale[vi].toFixed(5)}/` + ['bark', 'leaves'].map((p) => v.lod0[p]?.attributes.position.count ?? 0).join('/')).join('|'));
   const shipped = await shippedAtlas('forest', key);
   let atlasA, atlasN;
   if (shipped) [atlasA, atlasN] = shipped;
@@ -56,6 +59,7 @@ export async function buildImpostors(world, variants, trees, { R1, BAND }) {
     for (const sp of ['larch', 'birch', 'pine', 'shrub']) texs.push(foliageTexture(sp));
     for (const id of ['pine_bark', 'birch_bark', 'bark_brown_02']) { const m = maps(id); texs.push(m.diff, m.nor, m.arm); }
     await texturesReady(texs);
+    await texturesLoaded();
 
     // ---- bake scene: each variant scaled into a 1×2 cell, 8 rotated copies per row ----
     const scene = new THREE.Scene();
@@ -87,7 +91,8 @@ export async function buildImpostors(world, variants, trees, { R1, BAND }) {
     const rtA = new THREE.RenderTarget(COLS * CW, ROWS * CH, opts);
     const rtN = new THREE.RenderTarget(COLS * CW, ROWS * CH, opts);
     // the bake's shaders built ahead in time slices (the loading stream, src/load/stream.js): the bake is then quick
-    if (world.prewarm) {
+    // (the tool's bake builds them in place: a shader still on its way is a tree left out of the picture)
+    if (world.prewarm && !baking) {
       await world.prewarm(scene, cam, rtA);
       for (const m of copies) m.material = getMats(...m.userData.part).normal;
       await world.prewarm(scene, cam, rtN);
@@ -149,7 +154,7 @@ export async function buildImpostors(world, variants, trees, { R1, BAND }) {
   const sway = uv().y.mul(uv().y).mul(gust(center)).mul(U.wind).mul(sin(U.time.mul(0.8).add(center.x.mul(0.05))).mul(0.15).add(0.25));
   const wpos = center.add(right.mul(positionLocal.x.sub(0.5).mul(Z4.x))).add(vec3(0, positionLocal.y.mul(Z4.y), 0))
     .add(vec3(U.windDir.x, 0, U.windDir.y).mul(sway));
-  const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.85, metalness: 0, side: THREE.DoubleSide });
+  const mat = new LeafMaterial({ roughness: 0.85, metalness: 0, side: THREE.DoubleSide, through: FAR_THROUGH, sky: FAR_SKY });
   mat.positionNode = Fn(() => {
     const p = hidden.select(center, wpos).toVar();
     positionPrevious.assign(p); // TRAA velocity from the billboard, not the unit quad

@@ -11,7 +11,7 @@ export function hullOf(obj, n = 220) {
   _inv.copy(obj.matrixWorld).invert();
   const all = [];
   obj.traverse((m) => {
-    if (!m.isMesh || m.isInstancedMesh || m.material?.visible === false) return;
+    if (!m.isMesh || m.isInstances || m.material?.visible === false) return;
     const p = m.geometry.attributes.position;
     _m.multiplyMatrices(_inv, m.matrixWorld);
     for (let i = 0; i < p.count; i++) all.push(new THREE.Vector3(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(_m));
