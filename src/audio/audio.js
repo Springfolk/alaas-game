@@ -27,7 +27,7 @@ const FIRE_ENTRIES = ['ohokh', 'uot-ichchite'];
 // Interaction shots: playback gain (default 0.75) and whether to jitter pitch (music stays in tune).
 const SHOTS = {
   discover: { gain: 0.5, tune: true }, khomus: { gain: 0.8, tune: true }, 'khomus-pluck': { gain: 0.7, tune: true },
-  page: { gain: 0.7 }, ride: { gain: 0.9 }, quench: { gain: 0.7 },
+  page: { gain: 0.7 }, 'book-open': { gain: 0.8 }, 'book-shut': { gain: 0.7 }, ride: { gain: 0.9 }, quench: { gain: 0.7 },
   bench: { gain: 0.55 }, 'wood-take': { gain: 0.6 }, 'wood-lay': { gain: 0.65 }, ribbon: { gain: 0.65 },
   'fire-feed': { gain: 0.45 }, chop: { gain: 0.9 }, 'chop-stuck': { gain: 0.8 }, anvil: { gain: 0.85 }, bellows: { gain: 0.6 },
 };

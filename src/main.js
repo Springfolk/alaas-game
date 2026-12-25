@@ -176,7 +176,7 @@ class Game {
     this.ui.onAction = (a, id, it, back) => { // window buttons, journal tiles, card links, the names on the stage
       if (a === 'learn') this.discover(id, true);
       else if (a === 'more') this.inspect(null);
-      else if (a === 'open') { if (back) this.ui.close(); this.read(id, it, back); }
+      else if (a === 'open') { if (back) this.ui.close(true); this.read(id, it, back); }
       else this.closeUI();
     };
     watchSelects((name, v) => {
@@ -462,12 +462,14 @@ class Game {
     // a card or the journal is up: E goes on (the thing → its text → closed), Esc / J / a step away close; the
     // pointer lock is kept throughout
     if (ui.modal) {
+      if (e.code === 'KeyM' && ui.open === 'journal') { if (ui.j.tab === 'map') this.closeUI(); else ui.j.show('map', true); return; }
       if (e.code === 'KeyE' && ui.open === 'card') this.inspect(null);
       else if (e.code === 'Escape' || e.code === 'KeyE' || e.code === 'KeyJ' || e.code === 'Tab' || (ui.open === 'card' && /^Key[WASD]$/.test(e.code))) this.closeUI();
       return;
     }
     if (!this.input.active) return;
     if (e.code === 'KeyJ' || e.code === 'Tab') { ui.showJournal(undefined, true); this.teach.note('journal'); }
+    if (e.code === 'KeyM') ui.showJournal('map', true);
     if (e.code === 'KeyE') this.inspect(this.focus);
   }
 

@@ -63,7 +63,7 @@ class Nodes:
         self.bsdf.inputs['Specular IOR Level'].default_value = spec
         return self.mat
 
-def bark_inner(seed):  # the side that was against the wood: buff, smooth, fine lines: what is written on
+def bark_inner(seed, calm=1.0):  # the side that was against the wood: buff, smooth, fine lines: what is written on
     n = Nodes('inner'); o = (seed, seed * 1.7, 0)
     c = n.mix(n.ramp(n.noise((0.16, 0.42, 1), o, 3), 0.3, 0.7), lin('#d7ae7a'), lin('#ecd0a2'))
     c = n.mix(n.math('MULTIPLY', n.ramp(n.noise((0.35, 0.9, 1), (seed + 4, 9, 0), 4), 0.56, 0.78), 0.5), c, lin('#cf9468'))
@@ -71,7 +71,7 @@ def bark_inner(seed):  # the side that was against the wood: buff, smooth, fine 
     c = n.mix(n.ramp(fib, 0.36, 0.68, 0.17, 0.0), c, lin('#9a6a3c'))
     d = n.dashes((0.95, 11, 1), 0.72, 0.4, o)
     d2 = n.dashes((2.6, 26, 1), 0.8, 0.42, (seed + 7, 3, 0))
-    c = n.mix(n.math('MULTIPLY', d, 0.34), c, lin('#7d5231')); c = n.mix(n.math('MULTIPLY', d2, 0.26), c, lin('#87592f'))
+    c = n.mix(n.math('MULTIPLY', d, 0.34 * calm), c, lin('#7d5231')); c = n.mix(n.math('MULTIPLY', d2, 0.26 * calm), c, lin('#87592f'))
     h = n.math('ADD', n.math('MULTIPLY', fib, 0.55), n.math('MULTIPLY', d, 0.55)); h = n.math('ADD', h, n.math('MULTIPLY', n.noise((9, 14, 1), o, 5), 0.3))
     return n.done(c, h, 0.016, 0.62, 0.22)
 
@@ -147,7 +147,7 @@ def cord(pts, r, mat):
     o = bpy.data.objects.new('cord', c); bpy.context.collection.objects.link(o); c.materials.append(mat); return o
 
 # a whipped edge: two-ply hair cord over the rim, a hole at each stitch
-def stitch(rng, o, w, h, inset, mats, step=0.3, r=0.022, sides='tblr', cx=0, cy=0, lean=0.12):
+def stitch(rng, o, w, h, inset, mats, step=0.3, r=0.022, sides='tblr', cx=0, cy=0, lean=0.12, under=0):
     hole = plain('hole', '#1c100a')
     runs = {'t': ((-1, 0), (0, 1), w, h), 'b': ((1, 0), (0, -1), w, h), 'l': ((0, -1), (-1, 0), h, w), 'r': ((0, 1), (1, 0), h, w)}
     for s in sides:
@@ -159,7 +159,7 @@ def stitch(rng, o, w, h, inset, mats, step=0.3, r=0.022, sides='tblr', cx=0, cy=
             z = top(o, x0, y0); xm, ym = at(t + lean * 0.5, i * 0.45); zm = top(o, xm, ym)
             for q, m in enumerate(mats):
                 a = q * math.pi / len(mats) * 2; off = r * 0.75
-                cord([(x0 + off * math.cos(a), y0 + off * math.sin(a), z - 0.05), (x0 + (x1 - x0) * 0.12, y0 + (y1 - y0) * 0.12, z + r * 1.5), (xm + off * math.cos(a + 2), ym + off * math.sin(a + 2), max(zm, z) + r * 1.7), (x1 + off * math.cos(a + 3.5), y1 + off * math.sin(a + 3.5), zm + 0.0), (x1 - nx * 0.02, y1 - ny * 0.02, -0.02)], r * (0.8 if len(mats) > 1 else 1), m)
+                cord([(x0 + off * math.cos(a), y0 + off * math.sin(a), z - 0.05), (x0 + (x1 - x0) * 0.12, y0 + (y1 - y0) * 0.12, z + r * 1.5), (xm + off * math.cos(a + 2), ym + off * math.sin(a + 2), max(zm, z) + r * 1.7), (x1 + off * math.cos(a + 3.5), y1 + off * math.sin(a + 3.5), zm + 0.0), (x1 - nx * 0.02, y1 - ny * 0.02, under - 0.02)], r * (0.8 if len(mats) > 1 else 1), m)
             bpy.ops.mesh.primitive_cylinder_add(radius=r * 1.7, depth=0.004, location=(x0, y0, z + 0.004)); bpy.context.object.data.materials.append(hole)
 
 def slab(w, h, z0, z1, rad, mat, bevel=0.06, cx=0, cy=0):
@@ -179,16 +179,44 @@ def book(rng, W, H):
     stitch(rng, cover, cw, ch, 0.14, [hair[0]], 0.21, 0.014, lean=0.05)
     pw, ph = cw / 2 - 0.3, ch - 0.6
     for k in range(4):  # the leaves underneath
-        for g in (-1, 1): sheet(rng, bark_inner(20 + k * 3 + g), pw - 0.02 * k + rng.uniform(-0.02, 0.05), ph + rng.uniform(-0.03, 0.05), -g * (pw / 2 + 0.01 - 0.012 * (3 - k)), rng.uniform(-0.02, 0.02), 0.2 + 0.045 * k, 0.03, 0.02, g, 0.03)
-    for g in (-1, 1): sheet(rng, bark_inner(3 + g), pw - 0.05, ph - 0.03, -g * (pw / 2 + 0.005), 0, 0.42, 0.07, 0.03, g)
+        for g in (-1, 1): sheet(rng, bark_inner(20 + k * 3 + g, calm=0.45), pw - 0.02 * k + rng.uniform(-0.02, 0.05), ph + rng.uniform(-0.03, 0.05), -g * (pw / 2 + 0.01 - 0.012 * (3 - k)), rng.uniform(-0.02, 0.02), 0.2 + 0.045 * k, 0.03, 0.02, g, 0.03)
+    for g in (-1, 1): sheet(rng, bark_inner(3 + g, calm=0.45), pw - 0.05, ph - 0.03, -g * (pw / 2 + 0.005), 0, 0.42, 0.07, 0.03, g)
     for k in range(5):  # sewn through the fold
         y = (k / 4 - 0.5) * (ph - 1.4)
         cord([(0, y - 0.24, 0.3), (0.012, y - 0.2, 0.5), (-0.01, y, 0.53), (0.012, y + 0.2, 0.5), (0, y + 0.24, 0.3)], 0.022, hair[0])
 
+def chart(rng, W, H):  # the map: one plain sheet, whole, laid in the open cover: no fold, few marks
+    cw, ch = W - 0.76, H - 0.76
+    cover = slab(cw, ch, 0, 0.16, 0.22, leather(), 0.07)
+    stitch(rng, cover, cw, ch, 0.14, [plain('hair', '#e8dcc2')], 0.21, 0.014, lean=0.05)
+    sheet(rng, bark_inner(31, 0.35), cw - 0.62, ch - 0.62, 0, 0, 0.24, 0.06, 0.03, thick=0.03)
+
+# the journal opening, as stills (src/ui/leaf.js `flip`): shut, its cover lifting, its cover going over. The spine is
+# the picture's middle, so the last one lies where the open book does
+def cover_turned(rng, W, H, deg):
+    hair = plain('hair', '#e8dcc2'); cw, ch = W - 0.76, H - 0.76; w = cw / 2
+    slab(w, ch, 0, 0.16, 0.22, leather(), 0.07, w / 2)
+    for k in range(6): sheet(rng, bark_inner(20 + k, calm=0.45), w - 0.34 + rng.uniform(-0.02, 0.04), ch - 0.6 + rng.uniform(-0.03, 0.05), w / 2 - 0.04, rng.uniform(-0.02, 0.02), 0.2 + 0.05 * k, 0.03, 0.02, thick=0.03)
+    before = set(bpy.data.objects)
+    lid = slab(w, ch, 0.5, 0.64, 0.22, leather(), 0.06, w / 2)
+    if deg < 90:  # its face: a sewn rim, a strip of white bark, the thong round a bone peg
+        stitch(rng, lid, w, ch, 0.14, [hair], 0.21, 0.014, lean=0.05, cx=w / 2, under=0.52)
+        sheet(rng, bark_outer(5, 0, 0.5), 3.6, 1.15, w / 2, 1.5, 0.67, 0.02, 0.03, thick=0.03, tear=0.012)
+        for x, y in ((w / 2 - 1.62, 1.92), (w / 2 + 1.62, 1.92), (w / 2 - 1.62, 1.08), (w / 2 + 1.62, 1.08)): cord([(x - 0.09, y - 0.07, 0.66), (x, y, 0.8), (x + 0.09, y + 0.07, 0.66)], 0.022, hair)
+        cord([(w + 0.02, -0.5, 0.2), (w - 0.1, -0.5, 0.72), (w - 0.75, -0.46, 0.74), (w - 1.0, -0.3, 0.78), (w - 1.22, -0.5, 0.76), (w - 1.0, -0.7, 0.78), (w - 0.75, -0.54, 0.74), (w - 0.1, -0.5, 0.72)], 0.045, plain('thong', '#c99a62'))
+        cord([(w - 1.0, -0.16, 0.74), (w - 1.0, -0.5, 0.83), (w - 1.0, -0.84, 0.74)], 0.07, plain('bone', '#eadfc6', 0.4))
+    else:
+        for g in range(3): sheet(rng, bark_inner(40 + g, calm=0.45), w - 0.4, ch - 0.6, w / 2 - 0.04, 0, 0.46 - 0.05 * g, 0.03, 0.02, thick=0.03)
+    if deg:
+        import mathutils
+        turn = mathutils.Matrix.Translation((0, 0, 0.45)) @ mathutils.Matrix.Rotation(-math.radians(deg), 4, 'Y') @ mathutils.Matrix.Translation((0, 0, -0.45))
+        bpy.context.view_layer.update()
+        for o in set(bpy.data.objects) - before: o.matrix_world = turn @ o.matrix_world
+
 def leaf(rng, W, H):
     w, h = W - 0.6, H - 0.6
     sheet(rng, bark_outer(9, 0.25), w + 0.02, h + 0.02, 0.02, -0.03, 0.03, 0.03, 0.03)
-    o = sheet(rng, bark_inner(11), w, h, 0, 0, 0.11, 0.05, 0.028)
+    o = sheet(rng, bark_inner(11, calm=0.45), w, h, 0, 0, 0.11, 0.05, 0.028)
     stitch(rng, o, w, h, 0.17, [plain('hair', '#e8dcc2'), plain('hair2', '#231711')], 0.27, 0.02)
 
 def slip(rng, W, H):  # a strip of the white side, bare edges
@@ -203,7 +231,7 @@ def plate(rng, W, H, tone=('#4a2c17', '#7d5130')):  # a planed larch plate, its 
 def tag(rng, W, H):  # a tab of leather
     o = slab(W - 0.4, H - 0.4, 0, 0.08, 0.12, leather(), 0.05); stitch(rng, o, W - 0.4, H - 0.4, 0.1, [plain('hair', '#e8dcc2')], 0.17, 0.011, lean=0.04)
 
-PIECES = {'book': (book, 17.6, 10.8), 'leaf': (leaf, 7.2, 9.6), 'slip': (slip, 6.4, 2.0), 'strip': (strip, 13.4, 1.4), 'plate': (plate, 4.0, 1.2), 'tag': (tag, 3.6, 1.0)}
+PIECES = {'chart': (chart, 17.6, 10.8), **{f'open{k}': (lambda rng, W, H, d=d: cover_turned(rng, W, H, d), 17.6, 10.8) for k, d in enumerate((0, 52, 128))}, 'book': (book, 17.6, 10.8), 'leaf': (leaf, 7.2, 9.6), 'slip': (slip, 6.4, 2.0), 'strip': (strip, 13.4, 1.4), 'plate': (plate, 4.0, 1.2), 'tag': (tag, 3.6, 1.0)}
 
 def render(name):
     fn, W, H = PIECES[name]
@@ -212,7 +240,10 @@ def render(name):
     fn(rng, W, H)
     bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, -0.02)); bpy.context.object.is_shadow_catcher = True
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
-    cam.data.type = 'ORTHO'; cam.data.ortho_scale = max(W, H); cam.location = (0, 0, 20)
+    cam.location = (0, 0, 20)
+    if name.startswith('open'):  # a cover that stands up needs its depth (the frame is the open book's at the table's height)
+        cam.location = (0, 0, 80); cam.data.clip_end = 200; cam.data.lens = 36 * 80 / W; cam.data.sensor_width = 36
+    else: cam.data.type = 'ORTHO'; cam.data.ortho_scale = max(W, H)
     def area(loc, size, watts, col):
         l = bpy.data.lights.new('a', 'AREA'); l.size = size; l.energy = watts; l.color = col; o = bpy.data.objects.new('a', l); sc.collection.objects.link(o); o.location = loc
         o.rotation_euler = (-__import__('mathutils').Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
@@ -224,7 +255,7 @@ def render(name):
     except Exception as e: print('cpu', e)
     sc.cycles.samples = 48 if draft else 140; sc.cycles.use_denoising = True
     sc.render.film_transparent = True; sc.view_settings.view_transform = 'Standard'
-    k = 50 if draft else 150
+    k = 50 if draft else 75 if name.startswith('open') else 150
     sc.render.resolution_x, sc.render.resolution_y = round(W * k), round(H * k)
     sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'; sc.render.filepath = f'{out}/{name}.png'
     bpy.ops.render.render(write_still=True)

@@ -2,19 +2,18 @@
 // translucent), shared wind (trunk sway, branch bob, leaf flutter) and dithered LOD cross-fades.
 import * as THREE from 'three/webgpu';
 import {
-  attribute, uniform, texture, uv, vec2, vec3, float, mix, normalMap, positionLocal, positionWorld, cameraPosition,
-  normalViewGeometry, normalLocal, positionPrevious, mx_noise_float, screenCoordinate, hash, sin, max, smoothstep, Fn,
+  attribute, uniform, texture, uv, vec2, vec3, float, mix, normalMap, positionLocal, positionWorld,
+  normalViewGeometry, normalLocal, positionPrevious, mx_noise_float, screenCoordinate, hash, sin, smoothstep, Fn,
   normalWorld, varying,
 } from 'three/tsl';
 import { maps, tex } from '../../engine/materials.js';
+import { LeafMaterial } from '../leaflight.js';
 
 // shared uniforms, ticked by forest.js
 export const U = {
   time: uniform(0),
   windDir: uniform(new THREE.Vector2(0.8, 0.6).normalize()),
   wind: uniform(1),                       // overall strength (breeze ≈ 1)
-  sunDir: uniform(new THREE.Vector3(0, 1, 0)),
-  sunCol: uniform(new THREE.Color(1, 1, 1)),
   eye: uniform(new THREE.Vector3()),      // the player's camera (not the shadow camera) for LOD fades
 };
 
@@ -150,10 +149,13 @@ const shadeIn = (inst, k) => (inst ? float(1).sub(attribute('isc', 'vec3').z.mul
 
 const FOLIAGE = {
   larch: { tex: 'larch', tint: new THREE.Color(1.0, 1.0, 0.95), rough: 0.7 },
-  birch: { tex: 'birch', tint: new THREE.Color(1.04, 1.06, 0.95), rough: 0.6, trans: 1.0 },
+  birch: { tex: 'birch', tint: new THREE.Color(1.04, 1.06, 0.95), rough: 0.6 },
   pine: { tex: 'pine', tint: new THREE.Color(0.9, 0.95, 0.95), rough: 0.7 },
   shrub: { tex: 'shrub', tint: new THREE.Color(1, 1, 1), rough: 0.65 },
 };
+
+// light through a leaf (src/nature/leaflight.js): about as much as it reflects, yellow-green; the far face's share of the sky
+export const THROUGH = vec3(0.5, 0.64, 0.24), SKY = vec3(1.25, 1.3, 1.15);
 
 export function foliageTexture(species) {
   return tex(`${import.meta.env.BASE_URL}assets/tex/foliage/${FOLIAGE[species].tex}.webp`, { srgb: true });
@@ -161,14 +163,13 @@ export function foliageTexture(species) {
 
 export function leafMaterial(species, { wind = true, lod = true, inst = lod, alphaTest = 0.42 } = {}) {
   const f = FOLIAGE[species];
-  // weak specular: thin waxy needles/leaves seen against the bright sky otherwise go milky-beige at grazing angles
-  const mat = new THREE.MeshPhysicalNodeMaterial({ side: THREE.DoubleSide, roughness: f.rough, metalness: 0, specularIntensity: 0.3 });
+  const mat = new LeafMaterial({ side: THREE.DoubleSide, roughness: f.rough, metalness: 0, through: THROUGH, sky: SKY });
   const t = texture(foliageTexture(species), uv());
   // tree-to-tree and within-crown colour variation
   // (per vertex: noise per fragment is costly under heavy foliage overdraw and in the shadow passes)
   const v1 = varying(mx_noise_float(positionWorld.xz.mul(0.07))), v2 = varying(mx_noise_float(positionWorld.mul(0.8)));
   const tint = vec3(f.tint.r, f.tint.g, f.tint.b).mul(vec3(v1.mul(0.08).add(1), v1.mul(0.05).add(1), v1.mul(-0.06).add(1))).mul(v2.mul(0.1).add(1));
-  const ao = info.x.pow(1.6); // deeper self-shading inside the crowns
+  const ao = info.x.pow(1.25); // deeper self-shading inside the crowns
   const albedo = t.rgb.mul(tint).mul(0.88).mul(shadeIn(inst, 0.4));
   mat.colorNode = albedo;
   mat.aoNode = ao;
@@ -177,12 +178,6 @@ export function leafMaterial(species, { wind = true, lod = true, inst = lod, alp
   mat.opacityNode = t.a.mul(lodLevel.mul(lodLevel).mul(0.3).add(1)).min(1);
   mat.alphaTest = alphaTest;
   mat.normalNode = normalViewGeometry;
-  // light through the leaves when looking towards the sun
-  const view = positionWorld.sub(cameraPosition).normalize();
-  // a narrow lobe, strongest on the thin outer cards (high crown AO = outer shell), tinted yellow-green;
-  // no constant term — under the physically scaled sun (sky.js) it washed whole crowns beige
-  const back = max(view.dot(U.sunDir), 0).pow(8).mul(f.trans ?? 0.55).mul(0.45);
-  mat.emissiveNode = albedo.mul(vec3(0.85, 1.0, 0.4)).mul(U.sunCol).mul(back).mul(ao.mul(ao)).mul(U.sunDir.y.max(0).mul(1.5).min(1));
   if (inst || wind) mat.positionNode = windPosition({ inst, wind });
   if (lod) mat.maskNode = lodMask();
   mat.name = `leaves-${species}`;

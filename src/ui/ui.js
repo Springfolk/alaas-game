@@ -10,6 +10,7 @@ import { VirtualCursor } from './cursor.js';
 import { VIEWS } from './stage.js';
 import { Journal } from './journal.js';
 import { names, nameHTML, fade } from './names.js';
+import { flip } from './leaf.js';
 
 export const BY_ID = Object.fromEntries(ENTRIES.map((e) => [e.id, e]));
 // { entryId: [{ src, w, h, caption: {sah,en,ru}, credit, license, url }] } — optional (src/data/images.json)
@@ -191,7 +192,7 @@ export class UI {
         <div class="rd-in"><div class="rd-l"><div class="cat">${cat}</div><h2>${nameHTML(e, lang)}</h2>
           <figure class="rd-pic">${imgs.length ? '' : `<div class="hero own"><img src="${esc(imgSrc(`assets/ui/journal/${id}.webp`))}" alt=""></div>`}</figure><div class="rd-cap"></div>
           ${imgs.length > 1 ? `<div class="rd-gal">${imgs.map((m, k) => `<button data-img="${k}"><img src="${esc(imgSrc(m.src))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
-        </div><i class="j-fold"></i><div class="rd-r client">
+        </div><div class="rd-r client">
           ${title === nameHTML(e, lang) ? '' : `<h3>${title}</h3>`}
           <p class="lead">${esc(this.t(e.short))}</p>
           ${say ? `<p class="say">${esc(this.t(say))}</p>` : ''}
@@ -305,9 +306,11 @@ export class UI {
     this.card.classList.remove('show');
     this.journal.classList.add('show');
     this.hud?.seen(); this.quiet();
-    if (this.open !== 'journal') fade(this.journal);
+    const opens = this.open !== 'journal';
+    if (opens) fade(this.journal);
     this.open = 'journal';
     this.j.show(tab, here, sel);
+    if (opens) { this.j.game?.audio?.play('book-open'); flip(this.journal, true); }
     this.cursor.sync();
   }
 
@@ -318,8 +321,9 @@ export class UI {
   quiet() { for (const t of this.toasts.querySelectorAll('.found')) t.remove(); }
   setMenu(on) { this.menu = on; this.cursor.sync(); }
 
-  close() {
-    if (this.open === 'journal') this.j.closed();
+  // (`on`: something else comes up in its place: the journal is not shut first)
+  close(on = false) {
+    if (this.open === 'journal') { if (!on) { this.j.game?.audio?.play('book-shut'); flip(this.journal, false); } this.j.closed(); }
     this.card.classList.remove('show');
     this.journal.classList.remove('show');
     this.lightbox.classList.remove('show');

@@ -6,7 +6,7 @@ import * as THREE from 'three/webgpu';
 import {
   Fn, uniform, texture, instanceIndex, hash, vec2, vec3, vec4, float, floor, length, normalize, cross, mix, smoothstep, max,
   min, clamp, select, positionLocal, positionWorld, cameraPosition, cameraViewMatrix, varyingProperty, attribute, dot, pow,
-  sqrt, sin, cos, PI2, specularColor, specularColorBlended, specularF90, positionPrevious, normalView, diffuseContribution, BRDF_Lambert,
+  sqrt, sin, cos, PI2, positionPrevious,
 } from 'three/tsl';
 import { LAKE } from '../world/terrain.js';
 import { PLACEMENTS } from '../world/layout.js';
@@ -14,6 +14,7 @@ import { smooth, mulberry32, KEYART } from '../util.js';
 import { FIELD, FLOOR, fieldTexels, maskTexels } from './grass/field.js';
 import { job } from '../load/workers.js';
 import { sourceRef } from '../engine/master.js';
+import { LeafMaterial } from './leaflight.js';
 
 const { res: RES, x0: X0, size: SIZE, hbase: HBASE } = FIELD; // field: 2.25 m texels over the alaas and its rim
 const SPOTS = () => PLACEMENTS.filter((p) => ['kuruo', 'sele', 'serge', 'yardlife', 'lakeside'].includes(p.model)).map(({ x, z }) => ({ x, z }));
@@ -223,29 +224,6 @@ export function natureWind(world) {
   return w;
 }
 
-// Leaves are matte, waxy only faintly: a weak specular with almost no grazing Fresnel, so blades seen
-// edge-on against the sun or sky don't light up as hard silver lines.
-// Thin leaves let light through: a blade with the sun behind it (looking towards the sun) shows what passes
-// through it (about half its lit-side diffuse, greener), shadowed and cloud-dimmed like the sun itself.
-const LEAF_T = vec3(0.42, 0.56, 0.22);
-class LeafLighting extends THREE.PhysicalLightingModel {
-  direct(inputs, builder) {
-    super.direct(inputs, builder);
-    const { lightDirection, lightColor, reflectedLight } = inputs;
-    const through = normalView.dot(lightDirection).negate().clamp();
-    reflectedLight.directDiffuse.addAssign(through.mul(lightColor).mul(BRDF_Lambert({ diffuseColor: diffuseContribution })).mul(LEAF_T));
-  }
-}
-class BladeMaterial extends THREE.MeshStandardNodeMaterial {
-  static get type() { return 'BladeMaterial'; }
-  setupLightingModel() { return new LeafLighting(); }
-  setupSpecular() {
-    specularColor.assign(vec3(0.025));
-    specularColorBlended.assign(vec3(0.025));
-    specularF90.assign(0.3);
-  }
-}
-
 // ---------- geometry ----------
 
 // A tuft of `nb` blades: pairs of verts at t = k/segs plus a tip. attribute `blade` = (side −½..½, t 0..1, blade #).
@@ -349,7 +327,7 @@ function grassMesh(world, F, W, lod) {
   const { C, S, segs, rIn, rOut, wMul, upBlend, minPx } = lod;
   const geo = bladeGeometry(segs, lod.nb);
   const uOrigin = originUniform();
-  const mat = new BladeMaterial({ side: THREE.DoubleSide, roughness: 0.9, metalness: 0 });
+  const mat = new LeafMaterial({ side: THREE.DoubleSide, roughness: 0.9, metalness: 0 });
   const vN = varyingProperty('vec3', 'gN'), vC = varyingProperty('vec3', 'gC'), vT = varyingProperty('float', 'gT');
   const vF = varyingProperty('float', 'gF'); // 0 near → 1 far: how much a blade is averaged into the sward
   const blade = attribute('blade', 'vec3');
@@ -438,7 +416,7 @@ function grassMesh(world, F, W, lod) {
     n = normalize(n.add(vec3(wdir.x, 0, wdir.y).mul(side.mul(mix(0.9, 0.3, far)))));
     // two-sided: a face turned from the sun (seen looking towards it) is mirrored across the sun's
     // vertical plane and lights like its sunward side, so the sward reads the same both ways round
-    // (the near ring went dark and too green against the ground; LeafLighting transmission was all it got)
+    // (the near ring went dark and too green against the ground; the light let through was all it got)
     const sH = normalize(vec3(W.sunDir.x, 0, W.sunDir.z).add(vec3(0.0001, 0, 0)));
     const ns = dot(n, sH);
     n = n.sub(sH.mul(min(ns, 0).mul(2)));
@@ -539,6 +517,7 @@ function flowerGeometry(kind) {
 
 // One master for every species (one shader build): the species' numbers are material properties read per
 // draw (src/engine/master.js); where it grows = meadow·mix(dry) + grazed sward + the forest-edge band, weighted.
+const PETAL = vec3(0.6);
 let flowerMaster = null;
 function flowerNodes(F, W) {
   if (flowerMaster) return flowerMaster;
@@ -589,7 +568,7 @@ function flowerNodes(F, W) {
 }
 function flowerMesh(world, F, W, sp) {
   const geo = flowerGeometry(sp.kind);
-  const mat = new BladeMaterial({ side: THREE.DoubleSide, roughness: sp.kind === 'buttercup' ? 0.45 : 0.8, metalness: 0 });
+  const mat = new LeafMaterial({ side: THREE.DoubleSide, roughness: 0.8, metalness: 0, through: PETAL });
   const n = flowerNodes(F, W);
   mat.positionNode = n.position; mat.colorNode = n.color; mat.normalNode = n.normal;
   const [dry0, dry1] = sp.dry || [1, 1];
@@ -631,7 +610,7 @@ function shoreMeshes(world, F, W, rng) {
     const a = Math.atan2(stems[i * 6 + 1] - LAKE.z, stems[i * 6] - LAKE.x);
     buckets[Math.floor((a / (Math.PI * 2) + 0.5) * SECT) % SECT].push(i);
   }
-  const mat = new BladeMaterial({ side: THREE.DoubleSide, roughness: 0.6, metalness: 0 });
+  const mat = new LeafMaterial({ side: THREE.DoubleSide, roughness: 0.6, metalness: 0 });
   const vN = varyingProperty('vec3', 'sN'), vC = varyingProperty('vec3', 'sC'), vT = varyingProperty('float', 'sT');
   const blade = attribute('blade', 'vec3'), st = attribute('stemA', 'vec3'), sb = attribute('stemB', 'vec3');
   mat.positionNode = Fn(() => {

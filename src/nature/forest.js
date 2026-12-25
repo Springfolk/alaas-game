@@ -196,8 +196,6 @@ export default async function forest(ctx, world) {
   world.updaters.push((dt, { camera }) => {
     U.time.value += dt;
     if (sun) {
-      U.sunDir.value.copy(sun.position).normalize();
-      U.sunCol.value.copy(sun.color).multiplyScalar(sun.intensity / 5.0); // 5.0 = the engine's midday peak
     }
     const e = camera.position;
     U.eye.value.copy(e);

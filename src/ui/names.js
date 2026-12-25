@@ -17,6 +17,9 @@ export const translit = (s) => String(s || '').replace(/ыа|[дн]ь|[Ѐ-ӿ]/gi
   return c[0] === l[0] ? t : cap(t);
 });
 
+// Sakha words as `lang` shows them: in Latin letters in English
+export const sakha = (s, lang) => (lang === 'en' ? translit(s) : s);
+
 // { sah, en, ru } of an entry or a label
 export function names(x) {
   let n = cache.get(x);
@@ -29,14 +32,14 @@ export function names(x) {
 }
 // the name as it ends up in `lang` (plain text: titles, aria labels)
 export const nameIn = (x, lang) => (x ? names(x)[lang] || names(x).en : '');
-// markup: the Sakha name, and over it the chosen language's (shown as the surface's fade goes); one when they agree
+// markup: the Sakha name (in Latin letters in English), and over it the chosen language's (shown as the surface's fade goes); one when they agree
 export function nameHTML(x, lang) {
   if (!x) return '';
-  const n = names(x), s = n.sah, l = n[lang] || n.en;
+  const n = names(x), s = sakha(n.sah, lang), l = n[lang] || n.en;
   return lang === 'sah' || l === s ? esc(s) : `<span class="nm"><span class="nm-s">${esc(s)}</span><span class="nm-l">${esc(l)}</span></span>`;
 }
 // Does `lang` show this name as a fade (the surface then runs one)?
-export const fades = (x, lang) => !!x && lang !== 'sah' && (names(x)[lang] || names(x).en) !== names(x).sah;
+export const fades = (x, lang) => !!x && lang !== 'sah' && (names(x)[lang] || names(x).en) !== sakha(names(x).sah, lang);
 
 // Run the fade on a surface: 0.9 s of Sakha, then out and the other in over 0.5 s.
 const KEYS = [{ '--nm': 0 }, { '--nm': 0, offset: 0.64 }, { '--nm': 1 }];

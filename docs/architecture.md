@@ -3,7 +3,7 @@
 | Path | Role |
 |---|---|
 | `src/main.js` | `Game`: boot, title, frame loop, focus (raycast ≤3.4 m, else a zone), do → act, put down, E → inspect (`docs/interactions.md`), save |
-| `src/input.js` · `src/player.js` | keys, mouse, touch (`active` = locked or touch live) · body: walk 10:00 / run 5:30 min/km, crouch, jump, vault over 0.3–1.3 m, wall sliding, footfall-synced bob/sway/roll, run FOV kick |
+| `src/input.js` · `src/player.js` | keys, mouse, touch (`active` = locked or touch live) · body: walk 10:00 / run 5:30 min/km, both as fast crouched, crouch, jump, vault over 0.3–1.3 m, wall sliding, footfall-synced bob/sway/roll, run FOV kick |
 | `src/util.js` | seeded random (`mulberry32`, `hash2`), value noise/`fbm`, `clamp`/`lerp`/`smooth`/`ease`/`damp`, yaw vectors, `urlFlag` |
 | `src/engine/engine.js` | `Engine`: WebGPURenderer, `SunLight` cascades with cloud shadows (512² `cloudMap`, re-rendered 4×/s or on a texel move), sun by air mass, PMREM sky light, aerial haze (`scene.fogNode`), metered eye adaptation |
 | `src/engine/sky.js` | Perez/Preetham clear sky (turbidity 1.9), `cloudField` = where the cumulus stand (also the cloud shadows), `updateSky` haze colours, `airSun`/`airSky`/`airDir` for smoke |
@@ -20,7 +20,7 @@
 | `src/nature/*.js` | after the models: `forest.js` + `trees/` (larch/birch/pine, impostors, canopy, deadwood; `?trees`, `?noforest`), `grass.js` (blades, flowers, shore plants; `natureField`/`natureWind`), `lake.js` (planar mirror), `life.js` + `life/` (far birds `birds.js`, crows, kites and ducks `flock.js`, the white cranes `kytalyk.js`, insects, motes, lake ripples) |
 | `src/load/*` | loading (`docs/loading.md`); `offline.js` + `public/sw.js`, `desktop/` (`docs/offline.md`) |
 | `src/interact/*` | hitching posts and riddles (`ways.js`), resting (`rest-until.js`, its time-lapse `passage.js`), carrying, sitting, berries, rites, world hints for the next step (`hints.js`); `work/` jobs (`docs/interactions.md`, `docs/actions.md`) |
-| `src/ui/*` | HUD, stage, prompt, card, journal and its turning leaf, toasts, title, cursor, finder, lessons, phone controls, prewarm; `i18n.js` strings and controls list (`docs/ui.md`) |
+| `src/ui/*` | HUD, stage, prompt, card, journal, its turning leaf and cover, map marks, toasts, title, cursor, finder, lessons, phone controls, prewarm; `i18n.js` strings and controls list (`docs/ui.md`) |
 | `src/audio/audio.js` | `AudioScape` (`docs/audio.md`) |
 | `index.html` · `public/assets/ui/` | all interface styles · key art, logo, self-hosted Open Sans + Noto Serif (`fonts.css`), journal pictures, bark pictures (`docs/ui.md`) |
 | `src/data/` | `entries`, `hints`, `images`, `riddles` (`docs/content.md`) · `views`, `journal` (`docs/ui.md`) · `tex-sizes` |

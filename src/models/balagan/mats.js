@@ -306,7 +306,7 @@ export function makeMats(maps, { winter = false } = {}) {
   // ---- flames: additive cards, rising noise inside a teardrop silhouette
   M.flare = uniform(0);
   M.flame = (() => {
-    const m = new THREE.MeshBasicNodeMaterial({ name: 'flame', transparent: true, depthWrite: false, forceSinglePass: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    const m = new THREE.MeshBasicNodeMaterial({ name: 'flame', fog: false, transparent: true, depthWrite: false, forceSinglePass: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
     m.userData.noShadow = true;
     const u = uv();
     const seed = attribute('seed', 'float');
@@ -324,15 +324,16 @@ export function makeMats(maps, { winter = false } = {}) {
     return m;
   })();
 
-  // ---- sunbeams through the windows (additive, dusty)
+  // ---- sunbeams through the windows (additive, dusty; no haze: it would be added on top as a grey slab)
+  M.beam = uniform(new THREE.Color(1, 1, 1));
   M.shaft = (() => {
-    const m = new THREE.MeshBasicNodeMaterial({ name: 'shaft', transparent: true, depthWrite: false, forceSinglePass: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    const m = new THREE.MeshBasicNodeMaterial({ name: 'shaft', fog: false, transparent: true, depthWrite: false, forceSinglePass: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
     m.userData.noShadow = true;
     const u = uv();
     const edge = smoothstep(0.0, 0.5, u.x).mul(smoothstep(1.0, 0.5, u.x)); // each face brightest down its middle: a round beam, no slab edges
     const along = smoothstep(0.0, 0.08, u.y).mul(smoothstep(1.0, 0.55, u.y));
     const dust = fz(positionLocal.mul(5).add(vec3(0, time.mul(0.05), time.mul(0.03))), 3).mul(0.7).add(0.5);
-    m.colorNode = vec4(vec3(1.0, 0.86, 0.66).mul(edge.mul(along).mul(dust).mul(0.03)), 1);
+    m.colorNode = vec4(vec3(1.0, 0.9, 0.74).mul(M.beam).mul(edge.mul(along).mul(dust).mul(0.03)), 1);
     return m;
   })();
 
