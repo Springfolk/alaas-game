@@ -1,0 +1,14 @@
+{
+  "source": "https://iknigi.net/avtor-narodnoe-tvorchestvo/287333-saha-taabyrynnara-yakutskie-zagadki-narodnoe-tvorchestvo-folklor/read/page-3.html",
+  "riddles": [
+    { "id": "gull", "way": "home", "answers": ["urasa"], "answer": "туос ураһа", "sah": "Хонуу ортотугар маҥан хопто олорор.", "en": "In the middle of the meadow sits a white gull.", "ru": "Посреди луга сидит белая чайка." },
+    { "id": "thief", "way": "north", "answers": ["munkha"], "answer": "муҥха", "sah": "Сири аннынан нэлэмэн уоруйах сылдьар үһү.", "en": "They say a broad thief goes about beneath the ground.", "ru": "Говорят, под землёй бродит широкий вор." },
+    { "id": "siblings", "way": "lake", "answers": ["tupte", "uot-ichchite", "ohokh"], "answer": "уот, буруо", "sah": "Уола – кылгас, кыыһа – уһун.", "en": "The son is short, the daughter is tall.", "ru": "Сын короткий, дочь длинная." },
+    { "id": "child", "way": "birch", "answers": ["choron"], "answer": "кымыстаах чороон", "sah": "Биир оҕону элбэх киһи илиилэригэр кэриччи ылаллар, баһыттан уурууллар.", "en": "One child is taken into many hands in turn, and all kiss it on the head.", "ru": "Одно дитя по очереди берут на руки и целуют в темя." },
+    { "id": "seat", "way": "winter", "answers": ["saddle"], "answer": "ыҥыыр", "sah": "Олордоххо – олоҕо үчүгэй.", "en": "Sit on it, and the sitting is good.", "ru": "Сядешь — сидеть хорошо." },
+    { "id": "eater", "way": "south", "answers": ["ohokh"], "answer": "оһох", "sah": "Супту аһыыр да, хаһан даҕаны тот буолбат.", "en": "It eats without stopping and is never full.", "ru": "Ест без остановки, а сыт не бывает." },
+    { "id": "lord", "way": "west", "answers": ["sacred-birch", "aal-luuk-mas", "birch-bark"], "answer": "хатыҥ", "sah": "Маҥан таҥастаах, маҥан эттээх, барыга туттуллар Майбары тойон баар үһү.", "en": "They say there is a lord Maibary in white clothes, white of flesh, of use for everything.", "ru": "Говорят, есть господин Майбары: одет в белое, телом бел и на всё годен." },
+    { "id": "bow", "way": "east", "answers": ["hay-making"], "answer": "хотуур", "sah": "Дуга курдук токуркайбын, сайын ходуһаҕа дьаарбайабын, кыһын көхөҕө ыйанабын диир баар үһү.", "en": "“I am bent like a bow; in summer I stroll the hay meadow, in winter I hang on a peg,” it says.", "ru": "«Согнута я дугой, летом гуляю по покосу, зимой вишу на крюке», — говорит она." },
+    { "id": "sir", "way": "edge", "answers": ["serge"], "answer": "сэргэ", "sah": "Тойон киһи турар үһү.", "en": "They say a lordly man stands there.", "ru": "Говорят, стоит важный господин." }
+  ]
+}

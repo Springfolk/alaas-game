@@ -24,7 +24,7 @@ function assetVersions() {
   return out;
 }
 const ASSET_V = assetVersions();
-const uiVersioned = (html) => html.replace(/\/assets\/ui\/[\w.-]+(?![\w.?-])/g, (u) => `${u}?v=${ASSET_V['assets/ui']}`);
+const uiVersioned = (html) => html.replace(/\/(assets\/ui(?:\/[\w-]+)*)\/[\w-]+\.\w+(?![\w.?-])/g, (u, dir) => `${u}?v=${ASSET_V[dir]}`);
 
 // The service worker's lists (public/sw.js, docs/offline.md): offline.json = { shell: the built scripts, files: every
 // file, `?v=` as the game asks for it }; sw.js gets a build id, so each deploy installs a new worker.

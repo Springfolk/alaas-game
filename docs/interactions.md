@@ -40,6 +40,12 @@ Code: input flow in `src/main.js` (`act`, `put`, `run`, `inspect`, `read`, `actO
 - Tools are carried things: `hands.addKind(kind, hold, lie)`, `hands.addThing({ kind, obj, it, name })`, `it.thing`, `thing.put()`; `hands.pose(dt, cam)` → `{ p, q, world? }` drives a held tool. Carried things have weight: they trail the turning view, sit nearer the middle on a narrow screen, and `weigh()` dips the view.
 - A job's movable parts are scene children marked `userData.dynamic`; after moving one, clear its `userData.sphere` (the look-at cache).
 
+## Hitching posts, riddles, rest
+- Nine posts (`WAYS`, `src/world/ways.js`; model `waypost.js`): the act marks one (`save.ways`): its bark slip comes to the eye and the journal opens on its riddle; the post then wears a white mane tuft.
+- A marked post is ridden to from the map (`Ways.ride`, `src/interact/ways.js`): dark on the hooves, 2.1 s, set down beside it; from anywhere, nothing carried is lost.
+- Riddles (`src/data/riddles.json`, `docs/content.md`): solved by inspecting an answering thing in the world (`Ways.looked`; not from the journal); `save.riddles` { id: 0 in hand, 1 solved }.
+- Rest (`src/interact/rest-until.js`): seated, the do input opens the four times of the day (`src/world/daytime.js`); put down = stand up; `save.time`.
+
 ## Hints (`src/interact/hints.js` `next()`, `game.hints`)
 No sentence and no mark says the next step: light catches the thing, as in a photograph. One rule table, read from the jobs' own state; nothing for work not begun (empty hands, no job under way), nor while acting, sitting, mowing or in a framed view; it stops once the step is done. Sound only accompanies.
 

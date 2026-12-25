@@ -148,11 +148,15 @@ export default async function build(ctx, world) {
     if (refl) {
       // reflection: planar, nudged by the ripple slope
       refl.uvNode = refl.uvNode.add(g.mul(0.35).div(dist.mul(0.02).add(1)));
-      R = refl.rgb;
+      // rippled water draws a reflection out up and down: five taps along the column, further apart where it is rougher
+      const at = refl.uvNode, up = strength.mul(0.05).add(0.0035);
+      R = [-2, -1, 1, 2].reduce((sum, k) => sum.add(refl.sample(at.add(vec2(a.x.mul(up).mul(k), up.mul(k)))).rgb.mul(Math.abs(k) === 1 ? 0.24 : 0.12)), refl.rgb.mul(0.28));
     } else {
       // the sky's environment map along the reflected ray; a dark band at the horizon stands in for the treeline
       const sky = engine.lakeSky = pmremTexture(engine.envRT.texture, Rv, float(0.05)); // Engine.setSun swaps the map
-      R = mix(mix(engine.sky.ground.mul(0.45), engine.haze.color, 0.15), sky.rgb, smoothstep(0.07, 0.15, Rv.y));
+      // its crowns broken by the ripple map, as uneven as the forest's own top
+      const crown = texture(ripples, Rv.xz.mul(1.7)).x.sub(0.5).mul(0.05).add(texture(ripples, Rv.xz.mul(6.1)).y.sub(0.5).mul(0.03));
+      R = mix(mix(engine.sky.ground.mul(0.42), engine.haze.color, 0.12), sky.rgb, smoothstep(0.075, 0.125, Rv.y.add(crown)));
     }
     R = R.mul(0.9); // a little light is lost even on still water
     const cosT = clamp(dot(N, V), 0, 1);

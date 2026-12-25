@@ -58,6 +58,10 @@ export const SOURCES = {
   swoosh: { url: FS('60/60026_71257'), page: 'https://freesound.org/s/60026/', title: 'Swosh swoosh whoosh air sound' },
   bushcut: { url: FS('327/327894_4336114'), page: 'https://freesound.org/s/327894/', title: 'Bush Cut.wav' },
   smithhammer: { url: FS('521/521972_311243'), page: 'https://freesound.org/s/521972/', title: 'Blacksmith Hammer' },
+  pageturn: { url: FS('856/856497_13504080'), page: 'https://freesound.org/s/856497/', title: 'Turning page (heavy paper)' },
+  trotgrass: { url: FS('479/479739_2524442'), page: 'https://freesound.org/s/479739/', title: 'R14-02-Slow Trot on Grass.wav' },
+  hotmetal: { url: FS('395/395864_2808036'), page: 'https://freesound.org/s/395864/', title: 'Hot metal in water.wav' },
+  snipe: { url: 'https://upload.wikimedia.org/wikipedia/commons/8/88/Common_Snipe_%28Gallinago_gallinago%29_%28W_GALLINAGO_GALLINAGO_R3_C5%29.ogg', ext: 'ogg', licence: 'CC BY 4.0', page: 'https://commons.wikimedia.org/wiki/File:Common_Snipe_(Gallinago_gallinago)_(W_GALLINAGO_GALLINAGO_R3_C5).ogg', title: 'Common Snipe (Gallinago gallinago)' },
   woodcut: { url: FS('614/614449_3397935'), page: 'https://freesound.org/s/614449/', title: 'woodcutfx-001.WAV' },
   khomus2: { url: 'https://upload.wikimedia.org/wikipedia/commons/b/be/Klangdemonstration_einer_jakutischen_Maultrommel.wav', ext: 'wav', licence: 'CC BY-SA 4.0', page: 'https://commons.wikimedia.org/wiki/File:Klangdemonstration_einer_jakutischen_Maultrommel.wav' },
 };
@@ -90,6 +94,8 @@ export const OUT = {
   cow: { src: 'cow', kind: 'shot', ss: 0, t: 8, db: -20, mono: true, hp: 80 },
   crane: { src: 'crane1', kind: 'shot', ss: 0, t: 1.43, db: -20, mono: true, hp: 250, fade: [0.005, 0.25] },
   'crane-2': { src: 'crane2', kind: 'shot', ss: 20.6, t: 3.4, db: -20, mono: true, hp: 250, fade: [0.02, 0.6] },
+  snipe: { src: 'snipe', kind: 'shot', ss: 12.2, t: 5.1, db: -24, mono: true, hp: 500, fade: [0.05, 0.4] },
+  'snipe-2': { src: 'snipe', kind: 'shot', ss: 7.7, t: 4.2, db: -24, mono: true, hp: 500, fade: [0.05, 0.4] },
   // footsteps
   'steps-grass': { src: 'st-grass', kind: 'steps', n: 10, slot: 0.5, db: -20 },
   'steps-dirt': { src: 'st-dirt', kind: 'steps', n: 10, slot: 0.5, db: -20 },
@@ -129,6 +135,11 @@ export const OUT = {
   // single strokes left to ring (a tap on the khomus: src/interact/rites.js)
   'khomus-pluck': { src: 'khomus2', kind: 'shot', ss: 4.8, t: 1.15, db: -24, mono: true, fade: [0.003, 0.5] },
   'khomus-pluck-2': { src: 'khomus2', kind: 'shot', ss: 7.04, t: 1.35, db: -24, mono: true, fade: [0.003, 0.6] },
+  // the journal's leaves, the ride between the hitching posts, the hot blank in the tub
+  page: { src: 'pageturn', kind: 'shot', ss: 1.75, t: 1.3, db: -30, mono: true, hp: 120, fade: [0.02, 0.35] },
+  'page-2': { src: 'pageturn', kind: 'shot', ss: 0.15, t: 0.75, db: -30, mono: true, hp: 120, fade: [0.02, 0.3] },
+  ride: { src: 'trotgrass', kind: 'shot', ss: 11.2, t: 3.3, db: -22, mono: true, hp: 60, fade: [0.25, 1.1] },
+  quench: { src: 'hotmetal', kind: 'shot', ss: 12, t: 3.4, db: -25, mono: true, hp: 350, fade: [0.005, 1] },
   khomus: { src: 'khomus2', kind: 'shot', ss: 0, t: 18, db: -20, mono: true, fade: [0.05, 2.5], hp: 60 },
 };
 

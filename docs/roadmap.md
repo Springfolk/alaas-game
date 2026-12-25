@@ -46,13 +46,11 @@ Planned, not built. No people, no hunting, sacred acts explained never played (`
 - Wash hands / splash at the edge.
 
 ## Lake — atmosphere
-- ★ Morning mist burning off.
 - ★ Swaying reeds and water lilies, pads moving in your wake.
-- ★ Wind ripples and a better reflection (the lake reads flat).
-- Lapping, reed rustle, distant loons.
+- Lapping, reed rustle, distant loons (no free recording found).
+- Evening frogs and owl.
 
 ## Both
-- Day–night cycle or a chosen time of day: dawn mist and cuckoo, midday buzz, evening frogs and owl, white night.
 - ★ Animal sightings logged as journal "seen" entries, found through the finder.
 
 ## Work (`docs/actions.md`)
@@ -61,7 +59,7 @@ Planned, not built. No people, no hunting, sacred acts explained never played (`
 - Milk the mares at the сэлэ (foals tethered) before the kymys is churned.
 - Sew a тууйас or ыаҕас with the awl and horsehair (the тордуйа needs no sewing).
 - Кии (dry dung) gathered for the түптэ.
-- Own sounds for the quench and bark folding (they borrow `water-pour` and `ribbon`).
+- An own sound for bark folding (it borrows `ribbon`).
 
 ## Open items
 - Loading: shader builds dominate; untried levers: building hidden things after the fade, smaller graphs, node-builder patches.

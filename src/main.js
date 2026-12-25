@@ -8,6 +8,8 @@ import { releaseGeometry } from './load/release.js';
 import { offline } from './load/offline.js';
 import { World } from './world/world.js';
 import { START } from './world/layout.js';
+import { setTime, timeOf } from './world/daytime.js';
+import { KEYART } from './util.js';
 import { Input } from './input.js';
 import { Player } from './player.js';
 import { TouchControls } from './ui/touch.js';
@@ -120,6 +122,8 @@ class Game {
     this.framed = new Framed(this); // a job's framed work view (src/interact/framed.js)
     this.ui.placed = new Set(this.world.interactables.map((i) => i.entry).filter(Boolean));
     this.ui.j.init(this); // the journal's map: where everything is
+    // the time of the day last rested to (for day too: a second sky builds the pipeline every later change draws with)
+    if (!params.has('sun') && !KEYART) setTime(this.engine, timeOf(this.save));
     if (params.has('sun')) { const [e, a] = params.get('sun').split(',').map(Number); this.engine.setSun(e, a ?? this.engine.sunAz); }
     await this.warmUp();
     await painted;
@@ -494,6 +498,7 @@ class Game {
     const kind = this.stage.open(id, it);
     this.ui.showEntry(id, { mode: 'peek', kind, fresh });
     this.reading = { id, it, mode: 'peek', back: back || r?.back };
+    this.interact?.ways.looked(id, it); // the answer to a riddle in hand?
   }
   // The act the hands do on `it` now (what you carry can change it), or null.
   actOf(it) {

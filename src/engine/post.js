@@ -98,8 +98,9 @@ export function buildPost(engine) {
 
   // exposure (set by Engine.update), look and grade
   engine.grade = {
-    exposure: uniform(1), sharpen: uniform(taa ? 0.8 : 0), // no TRAA softness to undo
-    power: uniform(1.12), saturation: uniform(1.18), vignette: uniform(0.16), grain: uniform(tier === 'low' ? 0 : 0.01),
+    exposure: uniform(1), tint: uniform(new THREE.Vector3(1, 1, 1)), // (tint: src/world/daytime.js)
+    sharpen: uniform(taa ? 0.8 : 0), // no TRAA softness to undo
+    power: uniform(1.24), saturation: uniform(1.22), vignette: uniform(0.16), grain: uniform(tier === 'low' ? 0 : 0.01),
   };
   const g = engine.grade;
   pipe.outputColorTransform = false;
@@ -116,7 +117,7 @@ export function buildPost(engine) {
       col = clamp(c.add(c.mul(4).sub(n).sub(s).sub(e).sub(w).mul(g.sharpen.mul(0.25))), lo, hi);
     }
     if (useBloom) col = col.add(glow.rgb);
-    let o = agx(col.mul(g.exposure), g.power, g.saturation);
+    let o = agx(col.mul(g.exposure).mul(g.tint), g.power, g.saturation);
     const v = screenUV.sub(0.5).mul(vec2(1.25, 1));
     o = o.mul(float(1).sub(dot(v, v).mul(g.vignette)));
     // to sRGB, then fine luminance grain in display space

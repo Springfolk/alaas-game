@@ -1,4 +1,4 @@
-// A browser compiles the 2D shaders for each kind of paint (a glass panel's gradient in a rounded clip, a picture in
+// A browser compiles the 2D shaders for each kind of paint (a picture sliced in nine, a picture in
 // a rounded frame, a blurred shadow, a layer drawn through a rounded clip…) the first time it draws one, in the GPU
 // process the game's frames go through too: the first prompt, toast, card, menu or gauge held them up 80–420 ms
 // (headless Chrome, a fresh profile). So every interface surface is drawn once while loading, in each of its states,
@@ -66,8 +66,11 @@ export async function prewarmUI(game) {
     ui.showJournal('map'); // the journal: its map with a marker of every kind, then its two lists
     ui.j.demo();
     await frames(3);
-    for (const tab of ['finds', 'work']) { ui.showJournal(tab); pictures(ui.journal.querySelector('.j-leaf.on')); await frames(3); }
+    for (const tab of ['finds', 'work', 'riddles']) { ui.showJournal(tab); pictures(ui.journal.querySelector('.j-leaf.on')); await frames(3); }
     ui.j.reset();
+    ui.close();
+    ui.openRest();
+    await frames();
     ui.close();
     for (const L of LESSONS) { game.teach.show(L); on('.tc-btn, .tc-stick', 'tc-teach'); on('#teach-ghost', 'on'); await frames(2); } // each lesson's drawing, the ring on a button
     game.teach.show(null);

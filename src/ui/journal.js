@@ -1,4 +1,4 @@
-// The journal (docs/ui.md): a glass window with three leaves. The map: the alaas drawn from above (baked by
+// The journal (docs/ui.md): a book of birch bark open on one of four leaves, turned by its leather tabs. The map: the alaas drawn from above (baked by
 // tools/bake-map.mjs), dragged and zoomed (finger, pinch, wheel, the drawn cursor), with the buildings, the player's
 // place and facing, a blue dot where a found thing is, a gold ring where one waits, a green square at each place of
 // a job, the names of the found houses and places; choosing a marker shows what it is, with a button to look at it
@@ -12,6 +12,8 @@ import { VIEWS } from './stage.js';
 import { icon } from './icons.js';
 import { nameHTML } from './names.js';
 import { MapTiles } from './maptiles.js';
+import RIDDLES from '../data/riddles.json';
+import { WAYS } from '../world/ways.js';
 
 const BY_ID = Object.fromEntries(ENTRIES.map((e) => [e.id, e]));
 const M = JOURNAL.map; // { size, cx, cz, half }: the world square the picture covers
@@ -23,6 +25,7 @@ const TABS = [
   ['map', 'map', { sah: 'Хаарта', en: 'Map', ru: 'Карта' }],
   ['finds', 'book', { sah: 'Булумньу', en: 'Finds', ru: 'Находки' }],
   ['work', 'hand', { sah: 'Үлэ', en: 'Work', ru: 'Работа' }],
+  ['riddles', 'riddle', { sah: 'Таабырын', en: 'Riddles', ru: 'Загадки' }],
 ];
 const JOB_PICS = { split: 'work-split', hay: 'work-hay', tuos: 'work-tuos', gather: 'work-gather' }; // a job's own picture; the others show their entry's
 // open shelters drawn round the thing they cover: half width and depth along it, m
@@ -40,7 +43,7 @@ export class Journal {
     this.view = null; // { sc, tx, ty }: the map layer's scale and shift
     this.sel = null;  // the chosen marker
     this.pins = [];
-    this.el.innerHTML = `<div class="jw glass win">
+    this.el.innerHTML = `<div class="jw book win">
       <div class="win-head"><span class="orb"></span><h2></h2><div class="j-count"><div class="bar"><i></i></div><span></span></div><span class="j-lang"></span></div>
       <button class="win-close" data-act="close"></button>
       <nav class="j-tabs">${TABS.map(([id, ic]) => `<button data-tab="${id}">${icon(ic)}<span></span></button>`).join('')}</nav>
@@ -51,7 +54,9 @@ export class Journal {
           <div class="j-sel pane"></div>
         </div>
         <div class="j-leaf j-list client" data-leaf="finds"></div>
-        <div class="j-leaf j-list client" data-leaf="work"></div>
+        <div class="j-leaf j-list client work" data-leaf="work"></div>
+        <div class="j-leaf j-list client riddles" data-leaf="riddles"></div>
+        <i class="j-fold"></i><i class="j-turn"></i>
       </div>
     </div>`;
     const $ = (s) => this.el.querySelector(s);
@@ -104,8 +109,10 @@ export class Journal {
 
   // ── the window ──
   // `here`: the map comes up round the player (at the scale it was left at)
-  show(tab = this.tab, here = false) {
+  show(tab = this.tab, here = false, sel) {
     const ui = this.ui, found = ui.state.found, n = found.size;
+    if (this.shown && tab !== this.tab) this.turn(tab);
+    this.shown = true;
     this.tab = tab; this.sz = this.rt = null;
     if (here && this.view && this.game) { this.sel = null; this.centre(this.game.player.pos, null); }
     const $ = (s) => this.el.querySelector(s);
@@ -118,7 +125,36 @@ export class Journal {
     if (tab !== 'map') this.tiles.clear();
     if (tab === 'map') this.drawMap();
     else if (tab === 'finds') this.drawFinds($('[data-leaf=finds]'));
-    else this.drawWork($('[data-leaf=work]'));
+    else if (tab === 'work') this.drawWork($('[data-leaf=work]'));
+    else this.drawRiddles($('[data-leaf=riddles]'), sel);
+  }
+  // a leaf of the book turns over its middle, forwards or back
+  turn(to) {
+    const el = this.el.querySelector('.j-turn'), k = (id) => TABS.findIndex((t) => t[0] === id);
+    el.className = 'j-turn'; void el.offsetWidth;
+    el.classList.add(k(to) > k(this.tab) ? 'fwd' : 'back');
+    this.game?.audio?.play('page');
+  }
+  // The riddles (src/interact/ways.js): each on its slip of bark; not found yet: a bare slip that shows its post on
+  // the map; in hand: the riddle; solved: with the thing that answers it. `sel`: the slip just found.
+  drawRiddles(box, sel) {
+    const have = this.game?.save.riddles || {}, lang = this.ui.state.lang;
+    box.innerHTML = `<div class="rg">${RIDDLES.riddles.map((r) => {
+      const s = have[r.id];
+      if (s === undefined) return `<button class="rs blank" data-way="${r.way}" aria-label="?">${icon('post')}<i>?</i></button>`;
+      const own = lang === 'sah' ? '' : `<small>${esc(r[lang])}</small>`, e = BY_ID[r.answers[0]];
+      return `<${s ? `button data-entry="${e.id}"` : 'div'} class="rs${s ? ' solved' : ''}${sel === r.id ? ' new' : ''}"><p>${esc(r.sah)}${own}</p>${s ? `<span class="ra">${this.thumb(e.id, true)}<b>${esc(r.answer)}</b></span>` : `<span class="ra">${icon('eye')}<b>?</b></span>`}</${s ? 'button' : 'div'}>`;
+    }).join('')}</div>`;
+    box.scrollTop = 0;
+    if (sel) box.querySelector('.new')?.scrollIntoView({ block: 'center' });
+  }
+  // the whole alaas with its hitching posts, one chosen (none: the nearest found other than `but`)
+  ways(but) {
+    this.sel = null;
+    this.centre({ x: 40, z: -70 }, 760);
+    this.apply(true);
+    const m = this.pins.find((x) => x.kind === 'way' && x.known && x.id !== but) || this.pins.find((x) => x.kind === 'way' && !x.known);
+    if (m) this.select(m);
   }
   thumb(id, known) {
     const v = VIEWS[id] || {}, im = this.ui.images[id]?.[0];
@@ -131,7 +167,7 @@ export class Journal {
     const tile = (e) => (found.has(e.id) ? `<button class="jt" data-entry="${e.id}">${this.thumb(e.id, true)}<b>${nameHTML(e, this.ui.state.lang)}</b></button>`
       : `<button class="jt q" data-entry="${e.id}" aria-label="?">${this.thumb(e.id, false)}<i>?</i></button>`);
     const top = box.scrollTop;
-    box.innerHTML = Object.keys(this.cats).filter((c) => groups[c]).map((c) => `<h4>${esc(this.t(this.cats[c]))}</h4><div class="jg">${groups[c].map(tile).join('')}</div>`).join('');
+    box.innerHTML = `<div class="j-cols">${Object.keys(this.cats).filter((c) => groups[c]).map((c) => `<section class="jgrp"><h4>${esc(this.t(this.cats[c]))}</h4><div class="jg">${groups[c].map(tile).join('')}</div></section>`).join('')}</div>`;
     box.scrollTop = top;
   }
   drawWork(box) {
@@ -147,6 +183,8 @@ export class Journal {
   // every marker: { key, kind: 'found' | 'q' | 'job', id, p (world), rank }
   collect() {
     const found = this.ui.state.found, out = [];
+    const ways = this.game?.interact?.ways;
+    if (ways) for (const w of WAYS) { const known = ways.found.has(w.id); out.push({ key: 'way:' + w.id, kind: 'way', id: w.id, known, name: w.name, p: { x: w.x, y: 0, z: w.z }, rank: known ? 0.5 : 0.8 }); }
     for (const j of WORKS) (this.jobAt?.[j.id] || []).forEach((p, k) => out.push({ key: 'job:' + j.id + (k ? '#' + k : ''), kind: 'job', id: j.id, p, rank: 1, icon: j.icon }));
     for (const e of ENTRIES) {
       const p = this.places?.[e.id];
@@ -162,6 +200,7 @@ export class Journal {
     const dest = g?.guide.dest;
     this.pinBox.innerHTML = this.pins.map((m, k) => {
       const [u, v] = toMap(m.p.x, m.p.z);
+      if (m.kind === 'way') return `<button class="j-pin way${m.known ? ' known' : ''}" data-pin="${k}" style="left:${(u * 100).toFixed(3)}%;top:${(v * 100).toFixed(3)}%">${icon(m.known ? 'horse' : 'post')}${m.known ? `<span>${esc(this.t(m.name))}</span>` : ''}</button>`;
       const name = m.kind === 'found' && m.rank === 2 ? `<span>${nameHTML(BY_ID[m.id], this.ui.state.lang)}</span>` : ''; // a found house or place is named
       return `<button class="j-pin ${m.kind}" data-pin="${k}" style="left:${(u * 100).toFixed(3)}%;top:${(v * 100).toFixed(3)}%">${m.kind === 'job' ? icon(m.icon) : m.kind === 'q' ? '?' : ''}${name}</button>`;
     }).join('') + '<i class="j-pin dest"></i><i class="j-pin me"></i>';
@@ -243,14 +282,14 @@ export class Journal {
   // The names of the kept markers: below, above, right or left of their marker, wherever they cover no marker and
   // no other name (the more important first); with no room, none until a closer look.
   label(kept) {
-    const sc = this.view.sc, R = 2, boxes = kept.map(([x, y, k]) => { const h = this.pins[k].kind === 'job' ? 13 : 10; return [x - h, y - h, x + h, y + h]; });
+    const sc = this.view.sc, R = 2, boxes = kept.map(([x, y, k]) => { const h = /job|way/.test(this.pins[k].kind) ? 13 : 10; return [x - h, y - h, x + h, y + h]; });
     for (const el of [this.meEl, this.destEl]) if (el && (el === this.meEl || el.classList.contains('on'))) { const x = parseFloat(el.style.left) / 100 * U * sc, y = parseFloat(el.style.top) / 100 * U * sc; if (x === x) boxes.push(el === this.meEl ? [x - 15, y - 15, x + 15, y + 15] : [x - 12, y - 30, x + 12, y + 2]); }
     const hit = (a) => boxes.some((b) => a[0] < b[2] + R && a[2] > b[0] - R && a[1] < b[3] + R && a[3] > b[1] - R);
     for (const [x, y, k] of kept) {
       const m = this.pins[k], el = this.pinEls[k], sp = el.querySelector(':scope > span');
       if (!sp) continue;
       if (!m.lw) { m.lw = sp.offsetWidth; m.lh = sp.offsetHeight; }
-      const w = m.lw || 60, h = m.lh || 16, r = m.kind === 'job' ? 12 : 9;
+      const w = m.lw || 60, h = m.lh || 16, r = /job|way/.test(m.kind) ? 12 : 9;
       const at = [['b', x - w / 2, y + r + 3], ['t', x - w / 2, y - r - 3 - h], ['r', x + r + 4, y - h / 2], ['l', x - r - 4 - w, y - h / 2]]
         .map(([s, l, t]) => [s, [l, t, l + w, t + h]]).find(([, a]) => !hit(a));
       el.classList.toggle('nolab', !at);
@@ -266,7 +305,10 @@ export class Journal {
     if (!m) return;
     const g = this.game, going = g?.guide.dest?.key === m.key;
     let name, img = '', read = '';
-    if (m.kind === 'job') {
+    if (m.kind === 'way') {
+      name = `<b>${m.known ? esc(this.t(m.name)) : '?'}</b>`; img = `<img src="${pic(m.known ? 'serge' : 'serge.s')}" alt="">`;
+      if (m.known) read = `<button class="j-do ride" data-ride="${m.id}">${icon('horse')}</button>`;
+    } else if (m.kind === 'job') {
       const j = WORKS.find((x) => x.id === m.id), w = this.ui.state.work || {}, done = j.done(w);
       name = `<b>${esc(this.t(j.name))}</b>${done ? `<small>${j.made(w).filter(([, n]) => n > 0).map(([ic, n, unit]) => `<span>${icon(ic)}${n}${unit || ''}</span>`).join('')}</small>` : ''}`;
       img = `<img src="${pic(done ? JOB_PICS[j.id] || j.entry : (JOB_PICS[j.id] || j.entry) + '.s')}" alt="">`;
@@ -285,7 +327,7 @@ export class Journal {
     const me = this.game?.player.pos, d = (x) => (me ? Math.hypot(x.p.x - me.x, x.p.z - me.z) : 0);
     const m = this.pins.filter((x) => x.key === key || x.key.startsWith(key + '#')).sort((a, b) => d(a) - d(b))[0]; // (a job's nearest place)
     if (!m) return;
-    this.centre(m.p, 70);
+    this.centre(m.p, m.kind === 'way' ? 260 : 70);
     this.apply(true);
     this.select(m);
   }
@@ -315,16 +357,16 @@ export class Journal {
     const at = (x, y) => `style="left:${x}%;top:${y}%"`;
     this.pins = []; this.pinEls = [];
     const named = (lp, x, cls = '') => `<button class="j-pin found${cls}" data-lp="${lp}" ${at(x, 40)}><span><span class="nm"><span class="nm-s">Алаас</span><span class="nm-l">Alaas</span></span></span></button>`; // a name on each side, one with none (`label`)
-    this.pinBox.innerHTML = `${named('b', 40)}${named('t', 30)}${named('r', 20)}${named('l', 10)}${named('b', 5, ' nolab')}<button class="j-pin q" ${at(45, 45)}>?</button><button class="j-pin job on" ${at(50, 50)}>${icon('axe')}</button>
+    this.pinBox.innerHTML = `${named('b', 40)}${named('t', 30)}${named('r', 20)}${named('l', 10)}${named('b', 5, ' nolab')}<button class="j-pin q" ${at(45, 45)}>?</button><button class="j-pin job on" ${at(50, 50)}>${icon('axe')}</button><button class="j-pin way" ${at(52, 45)}>${icon('post')}</button><button class="j-pin way known" ${at(54, 45)}>${icon('horse')}<span>Алаас</span></button>
       <i class="j-pin dest on" ${at(55, 55)}></i><i class="j-pin me" ${at(60, 60)}></i>`;
     this.selBox.className = 'j-sel pane on';
-    this.selBox.innerHTML = `<span class="j-thumb"></span><span class="j-name"><b><span class="nm"><span class="nm-s">Алаас</span><span class="nm-l">Alaas</span></span></b><small><span>${icon('log')}1</span></small></span><button class="j-do read">${icon('eye')}</button>
+    this.selBox.innerHTML = `<span class="j-thumb"></span><span class="j-name"><b><span class="nm"><span class="nm-s">Алаас</span><span class="nm-l">Alaas</span></span></b><small><span>${icon('log')}1</span></small></span><button class="j-do read">${icon('eye')}</button><button class="j-do ride">${icon('horse')}</button>
       <button class="j-do go">${icon('nav')}</button><button class="j-do go on">${icon('nav')}</button>`;
     this.view = { sc: 0.6, tx: 0, ty: 0 };
     this.world.style.transform = 'translate(0px,0px) scale(.6)';
     this.world.style.setProperty('--k', '1.6667');
   }
-  reset() { this.tiles.clear(); this.view = null; this.sel = null; this.pins = []; this.pinEls = []; this.pinBox.innerHTML = ''; this.selBox.className = 'j-sel pane'; this.selBox.innerHTML = ''; this.tab = 'map'; }
+  reset() { this.tiles.clear(); this.view = null; this.sel = null; this.pins = []; this.pinEls = []; this.pinBox.innerHTML = ''; this.selBox.className = 'j-sel pane'; this.selBox.innerHTML = ''; this.tab = 'map'; this.shown = false; }
 
   wire() {
     const ui = this.ui;
@@ -332,12 +374,14 @@ export class Journal {
       const t = e.target;
       if (t.closest('.sel')) return;
       if (t.closest('[data-act=close]') || t === this.el) { ui.onAction?.('close'); return; }
-      const tab = t.closest('[data-tab]'), z = t.closest('[data-zoom]'), pin = t.closest('[data-pin]'), go = t.closest('[data-go]'), open = t.closest('[data-open]');
+      const tab = t.closest('[data-tab]'), z = t.closest('[data-zoom]'), pin = t.closest('[data-pin]'), go = t.closest('[data-go]'), open = t.closest('[data-open]'), ride = t.closest('[data-ride]'), way = t.closest('[data-way]');
       const job = t.closest('[data-job]'), entry = t.closest('[data-entry]');
       if (tab) this.show(tab.dataset.tab);
       else if (z) { if (+z.dataset.zoom) this.zoom(+z.dataset.zoom > 0 ? 1.6 : 1 / 1.6); else if (this.game) { this.centre(this.game.player.pos, 120); this.apply(true); } }
       else if (pin) { if (e.isTrusted) return; this.select(this.pins[+pin.dataset.pin]); } // (the drawn cursor's click; a real pointer's tap is taken on the map below)
       else if (go) this.go(go.dataset.go);
+      else if (ride) this.game?.interact.ways.ride(ride.dataset.ride);
+      else if (way) this.find('way:' + way.dataset.way);
       else if (open) ui.onAction?.('open', open.dataset.open, null, 'journal');
       else if (job) this.find('job:' + job.dataset.job);
       else if (entry) { if (ui.state.found.has(entry.dataset.entry)) ui.onAction?.('open', entry.dataset.entry, null, 'journal'); else this.find(entry.dataset.entry); }

@@ -16,8 +16,9 @@ const CALLS = {
   thrush: { clips: ['thrush', 'thrush-2'], gap: [14, 38], at: 'edge', gain: 0.4, ref: 25 },
   crow: { clips: ['crow', 'crow-2'], gap: [35, 90], at: 'far', gain: 0.45, ref: 50 },
   woodpecker: { clips: ['woodpecker'], gap: [60, 140], at: 'forest', gain: 0.4, ref: 40 },
-  lark: { clips: ['lark'], gap: [40, 90], at: 'sky', gain: 0.3, ref: 30 },
+  lark: { clips: ['lark'], gap: [40, 90], at: 'sky', gain: 0.3, ref: 30, dusk: 0 },
   horse: { clips: ['horse', 'horse-2'], gap: [70, 160], at: 'pasture', gain: 0.6, ref: 60 },
+  snipe: { clips: ['snipe', 'snipe-2'], gap: [18, 45], at: 'sky', gain: 0.32, ref: 35, dusk: 1 }, // its spring song, low sun only
   cow: { clips: ['cow'], gap: [80, 180], at: 'pasture', gain: 0.5, ref: 60 },
 };
 const HOUSES = ['urasa', 'balagan', 'mogol-urasa'];
@@ -25,6 +26,7 @@ const FIRE_ENTRIES = ['ohokh', 'uot-ichchite'];
 // Interaction shots: playback gain (default 0.75) and whether to jitter pitch (music stays in tune).
 const SHOTS = {
   discover: { gain: 0.5, tune: true }, khomus: { gain: 0.8, tune: true }, 'khomus-pluck': { gain: 0.7, tune: true },
+  page: { gain: 0.7 }, ride: { gain: 0.9 }, quench: { gain: 0.7 },
   bench: { gain: 0.55 }, 'wood-take': { gain: 0.6 }, 'wood-lay': { gain: 0.65 }, ribbon: { gain: 0.65 },
   'fire-feed': { gain: 0.45 }, chop: { gain: 0.9 }, 'chop-stuck': { gain: 0.8 }, anvil: { gain: 0.85 }, bellows: { gain: 0.6 },
 };
@@ -196,15 +198,15 @@ export class AudioScape {
     const nearWater = 1 - smooth(5, 70, shore);
     let sacred = 0;
     for (const p of game.world?.placed || []) if (p.model === 'sacred-birch') sacred = Math.max(sacred, 1 - smooth(6, 45, Math.hypot(pos.x - p.x, pos.z - p.z)));
-    const g = this.gust;
+    const g = this.gust, dusk = 1 - smooth(4, 26, game.engine?.sunElev ?? 40); // a low sun: still air, insects down, cuckoo and snipe
     const mix = {
       'wind-larch': (0.12 + 0.75 * forest) * (0.55 + 0.45 * g),
       birch: (0.12 + 0.35 * edge + 0.45 * sacred + 0.12 * (1 - forest)) * (0.5 + 0.5 * g),
-      breeze: 0.42 * (1 - forest) * (0.45 + 0.55 * g),
-      insects: 0.32 * (1 - forest) * (1 - 0.5 * nearWater) + 0.06,
+      breeze: (0.42 - 0.16 * dusk) * (1 - forest) * (0.45 + 0.55 * g),
+      insects: (0.32 - 0.2 * dusk) * (1 - forest) * (1 - 0.5 * nearWater) + 0.06,
       lake: 0.9, // distance done by its panner
-      mosquito: 0.12 * nearWater + 0.06 * forest,
-      birds: 0.22 + 0.25 * forest + 0.1 * edge,
+      mosquito: (0.12 + 0.05 * dusk) * nearWater + 0.06 * forest + 0.03 * dusk,
+      birds: 0.22 - 0.06 * dusk + 0.25 * forest + 0.1 * edge,
     };
     for (const [name, gain] of Object.entries(mix)) {
       const b = this.beds[name];
@@ -229,6 +231,7 @@ export class AudioScape {
       if (this.timers[kind] > 0) continue;
       this.timers[kind] = rand(...def.gap);
       if (kind === 'cuckoo' && Math.random() < 0.25) this.timers[kind] = rand(4, 9); // cuckoos call in bouts
+      if (def.dusk !== undefined && Math.random() > (def.dusk ? dusk : 1 - dusk)) continue;
       const p = this.where(def.at, pos);
       this.shot(pick(def.clips), p, def.gain * rand(0.75, 1.1), def.ref, this.outside, rand(0.96, 1.04));
     }

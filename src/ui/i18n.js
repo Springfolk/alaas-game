@@ -8,6 +8,9 @@ export const T = {
   preparing: { sah: 'бэлэмнэнии…', en: 'preparing…', ru: 'подготовка…' },
   clickToWalk: { sah: 'хаамарга баттаа', en: 'click to walk', ru: 'нажмите, чтобы начать' },
   tapToWalk: { sah: 'хаамарга баттаа', en: 'tap to walk', ru: 'нажмите, чтобы начать' }, // a phone
+  restUntil: { sah: 'Хаһааҥҥа диэри сынньанаҕын?', en: 'Rest until…', ru: 'Отдохнуть до…' },
+  solved: { sah: 'Таабырын таайылынна', en: 'Riddle solved', ru: 'Загадка отгадана' },
+  allSolved: { sah: 'Таабырын барыта таайылынна', en: 'Every riddle solved', ru: 'Все загадки отгаданы' },
   paused: { sah: 'Тохтобул', en: 'Paused', ru: 'Пауза' },
   clickToReturn: { sah: 'Салгыырга баттаа', en: 'Click to continue', ru: 'Нажмите, чтобы продолжить' },
   settings: { sah: 'Туруоруулар', en: 'Settings', ru: 'Настройки' },

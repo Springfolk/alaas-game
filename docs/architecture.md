@@ -6,10 +6,12 @@
 | `src/input.js` · `src/player.js` | keys, mouse, touch (`active` = locked or touch live) · body: walk 10:00 / run 5:30 min/km, crouch, jump, vault over 0.3–1.3 m, wall sliding, footfall-synced bob/sway/roll, run FOV kick |
 | `src/util.js` | seeded random (`mulberry32`, `hash2`), value noise/`fbm`, `clamp`/`lerp`/`smooth`/`ease`/`damp`, yaw vectors, `urlFlag` |
 | `src/engine/engine.js` | `Engine`: WebGPURenderer, `SunLight` cascades with cloud shadows (512² `cloudMap`, re-rendered 4×/s or on a texel move), sun by air mass, PMREM sky light, aerial haze (`scene.fogNode`), metered eye adaptation |
-| `src/engine/sky.js` | Perez/Preetham clear sky (turbidity 1.9), cumulus at 1.8 km (`cloudField`, also the cloud shadows), `updateSky` haze colours |
+| `src/engine/sky.js` | Perez/Preetham clear sky (turbidity 1.9), `cloudField` = where the cumulus stand (also the cloud shadows), `updateSky` haze colours, `airSun`/`airSky`/`airDir` for smoke |
+| `src/engine/clouds.js` | cumulus ray-marched into an azimuth × elevation panorama, one of 144 strips a frame; two panoramas cross-fade every ~16 s and drift by reprojection between |
+| `src/world/daytime.js` · `ways.js` | the four times of the day (sun, eye, tint, lake mist) · the nine hitching posts |
 | `src/engine/tier.js` · `pacing.js` | tiers, boot guard (`docs/performance.md`) · frame pacing, dynamic quality (`docs/smoothness.md`) |
 | `src/engine/merge.js` · `lod.js` | after the homestead (`?nomerge` off): a depth-only shadow proxy per model (layer 2); impostors per cluster (8 azimuths, one instanced draw, also in the lake mirror); parts under ~2.5 px → layer 30 (moving ones sized where they are); casters under 6 px cast no shadow |
-| `src/engine/post.js` | [GTAO, high] → TRAA (phones: FXAA at the end) → sharpen → glare → AgX look → vignette, grain; 64×36 luminance meter every 0.15 s |
+| `src/engine/post.js` | [GTAO, high] → TRAA (phones: FXAA at the end) → sharpen → glare → time-of-day tint, AgX look → vignette, grain; 64×36 luminance meter every 0.15 s |
 | `src/engine/interiors.js` | sky occlusion inside urasa, balagan (+ khoton), ampaar, from `layout.js` placements |
 | `src/engine/materials.js` · `master.js` · `leanenv.js` | `pbr(id)`/`maps(id)`/`tex()` for `public/assets/tex/<id>/` (diff, nor, arm) · master materials, homestead light set (`docs/materials.md`) · low/mobile sky light |
 | `src/world/terrain.js` · `ground.js` | pure height/forest/splat functions (hollow, lake, homestead pads) · warped ground grid (4×4 tiles) + splat material |
@@ -17,11 +19,11 @@
 | `src/models/*.js` | one module per placed thing (`docs/models.md`) |
 | `src/nature/*.js` | after the models: `forest.js` + `trees/` (larch/birch/pine, impostors, canopy, deadwood; `?trees`, `?noforest`), `grass.js` (blades, flowers, shore plants; `natureField`/`natureWind`), `lake.js` (planar mirror), `life.js` + `life/` (birds, insects, motes, lake ripples: 4 draws) |
 | `src/load/*` | loading (`docs/loading.md`); `offline.js` + `public/sw.js`, `desktop/` (`docs/offline.md`) |
-| `src/interact/*` | carrying, sitting, berries, rites, world hints for the next step (`hints.js`); `work/` jobs (`docs/interactions.md`, `docs/actions.md`) |
+| `src/interact/*` | hitching posts and riddles (`ways.js`), resting (`rest-until.js`), carrying, sitting, berries, rites, world hints for the next step (`hints.js`); `work/` jobs (`docs/interactions.md`, `docs/actions.md`) |
 | `src/ui/*` | stage, prompt, card, journal, toasts, title, cursor, finder, lessons, phone controls, prewarm; `i18n.js` strings and controls list (`docs/ui.md`) |
 | `src/audio/audio.js` | `AudioScape` (`docs/audio.md`) |
-| `index.html` · `public/assets/ui/` | all interface styles · key art, logo, self-hosted Open Sans + Noto Serif (`fonts.css`), journal pictures |
-| `src/data/` | `entries`, `hints`, `images` (`docs/content.md`) · `views`, `journal` (`docs/ui.md`) · `tex-sizes` |
+| `index.html` · `public/assets/ui/` | all interface styles · key art, logo, self-hosted Open Sans + Noto Serif (`fonts.css`), journal pictures, bark pictures (`docs/ui.md`) |
+| `src/data/` | `entries`, `hints`, `images`, `riddles` (`docs/content.md`) · `views`, `journal` (`docs/ui.md`) · `tex-sizes` |
 
 ## Conventions
 - North −Z, east +X; models face east (+X) locally (Sakha doors face east). Player yaw 0 looks −Z (`util.js` `fwd*`, `right*`, `yawTo`).
