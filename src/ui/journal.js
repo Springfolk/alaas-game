@@ -130,7 +130,7 @@ export class Journal {
   draw(tab, here, sel) {
     const ui = this.ui, found = ui.state.found, n = found.size;
     this.shown = true;
-    this.tab = tab; this.el.querySelector('.jw').dataset.tab = tab; this.sz = this.rt = null;
+    this.tab = tab; this.el.querySelector('.jw').dataset.on = tab; this.sz = this.rt = null;
     if (here && this.view && this.game) { this.sel = null; this.centre(this.game.player.pos, null); }
     const $ = (s) => this.el.querySelector(s);
     $('h2').textContent = this.t(this.title);
@@ -241,6 +241,7 @@ export class Journal {
   // the map's box and the local px per px of the screen (the window is zoomed on a big screen), measured once a
   // showing or resize: a read per mouse event would force a layout each time
   size() { return (this.sz ||= this.map.clientWidth ? { w: this.map.clientWidth, h: this.map.clientHeight || 1 } : null) || { w: 1, h: 1 }; }
+  landed() { this.sz = this.rt = null; } // the book has come to rest: where the map lies is measured afresh
   ratio() { if (!this.rt) { const r = this.map.getBoundingClientRect(); if (!r.width) return 1; this.rt = { k: this.map.clientWidth / r.width, x: r.left, y: r.top }; } return this.rt.k; }
   limits() { const { w, h } = this.size(); return { min: Math.min(w, h) / U, max: (2 * M.half / U) / 0.1 }; } // from the whole alaas to 10 cm a pixel
   // show `span` metres across (null: the scale as it is), centred on a world point

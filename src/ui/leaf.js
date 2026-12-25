@@ -72,7 +72,7 @@ export const flat = () => end?.(); // the turn over at once (the book closes)
 // is the stills' middle: they lie over the open book as wide as it (a phone's one leaf: their right half does).
 const HOLD = [210, 150, 150], SHUT = [80, 90, 170];
 let film = null, box = null;
-export function flip(journal, open) {
+export function flip(journal, open, done) {
   film?.();
   if (!box) {
     box = document.createElement('div'); box.id = 'flip';
@@ -94,7 +94,7 @@ export function flip(journal, open) {
     journal.classList.add('opening');
   } else anims.push(box.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: all, fill: 'both' }));
   box.classList.add('on');
-  const over = film = () => { if (film !== over) return; film = null; waits.forEach(clearTimeout); box.classList.remove('on'); journal.classList.remove('opening'); anims.forEach((a) => a.cancel()); };
+  const over = film = () => { if (film !== over) return; film = null; waits.forEach(clearTimeout); box.classList.remove('on'); journal.classList.remove('opening'); anims.forEach((a) => a.cancel()); done?.(); };
   const at = (ms, fn) => waits.push(setTimeout(fn, ms));
   show(open ? 0 : 2);
   at(T[0], () => show(1)); at(T[0] + T[1], () => show(open ? 2 : 0));

@@ -359,7 +359,7 @@
   .leaf { position: relative; z-index: 1; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); pointer-events: none; }
   .leaf > i { position: absolute; inset: 0; opacity: 0; background: linear-gradient(90deg, #2a1405, #6a3a14 50%, #2a1405); }
   .jw { zoom: var(--ui); min-width: 0; padding: 36px 44px 40px; }
-  .jw[data-tab=map] { border-image-source: url(/assets/ui/bark/chart.webp); } /* the map: one whole sheet, no fold */
+  .jw[data-on=map] { border-image-source: url(/assets/ui/bark/chart.webp); } /* the map: one whole sheet, no fold */
   #journal.opening > .jw { opacity: 0; }
   #flip { position: fixed; z-index: 11; display: none; pointer-events: none; } #flip.on { display: block; } #flip img { position: absolute; inset: 0; width: 100%; height: 100%; }
   .jw > .win-close { top: 26px; right: 32px; }
@@ -498,7 +498,7 @@
     .j-cols { columns: 1; } .jg { grid-template-columns: repeat(3, 1fr); gap: 12px 10px; }
     .jg.work { grid-template-columns: repeat(2, 1fr); } .jg.work .jt.jt:nth-child(n) { grid-column: auto; }
     .rg { grid-template-columns: 1fr; row-gap: 18px; } .rhow { grid-template-columns: 1fr; row-gap: 12px; padding: 2px 4px 4px; } .rhow p { font-size: 16px; } .rhow li { font-size: 11.5px; }
-    .jw[data-tab=map] { border-image-source: url(/assets/ui/bark/leaf.webp); }
+    .jw[data-on=map] { border-image-source: url(/assets/ui/bark/leaf.webp); }
     .j-sel { gap: 9px; padding: 8px 10px; } .j-thumb { width: 44px; height: 44px; } .j-name b { font-size: 16px; white-space: normal; } .j-sel { flex-wrap: wrap; width: calc(100% - 20px); } .j-name { flex: 1; } .j-name em { max-width: none; font-size: 13px; } .j-dos { width: 100%; flex-direction: row; } .j-do { flex: 1; justify-content: center; padding: 0 8px; gap: 7px; }
   }
   @media (max-height: 520px) and (min-width: 701px) { /* a phone on its side */
