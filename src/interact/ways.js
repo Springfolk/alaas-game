@@ -68,7 +68,7 @@ export class Ways {
     await wait(620);
     const dx = w.face[0] - w.x, dz = w.face[1] - w.z, d = Math.hypot(dx, dz);
     // set down beside the post, looking where it looks
-    const x = w.x - dx / d * 2.2 - dz / d * 1.2, z = w.z - dz / d * 2.2 + dx / d * 1.2;
+    const x = w.x - dx / d * 2.7 - dz / d * 0.75, z = w.z - dz / d * 2.7 + dx / d * 0.75;
     g.player.place(x, z, yawTo(w.face[0] - x, w.face[1] - z));
     g.engine.adaptFast = 1.6;
     g.guide.clear();
