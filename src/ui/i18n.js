@@ -45,6 +45,9 @@ export const T = {
   clickToReturn: { sah: 'Салгыырга баттаа', en: 'Click to continue', ru: 'Нажмите, чтобы продолжить' },
   settings: { sah: 'Туруоруулар', en: 'Settings', ru: 'Настройки' },
   controls: { sah: 'Салайыы', en: 'Controls', ru: 'Управление' },
+  closeJournal: { sah: 'Бэлиэтээһини сап', en: 'Close the journal', ru: 'Закрыть дневник' },
+  mapMove: { sah: 'Сыҕарыт', en: 'Move', ru: 'Двигать' }, mapZoom: { sah: 'Чугаһат', en: 'Zoom', ru: 'Масштаб' },
+  showUi: { sah: 'H: интерфейси көрдөр', en: 'H: show the interface', ru: 'H: показать интерфейс' },
   language: { sah: 'Тыл', en: 'Language', ru: 'Язык' },
   sens: { sah: 'Көрүү түргэнэ', en: 'Look speed', ru: 'Скорость обзора' },
   fov: { sah: 'Көрүү киэҥэ', en: 'Field of view', ru: 'Угол обзора' },
@@ -138,6 +141,7 @@ export const CONTROLS = [
   { id: 'map', keys: ['M'], label: { sah: 'Хаарта', en: 'Map', ru: 'Карта' } },
   { id: 'lang', keys: ['L'], label: { sah: 'Тыл', en: 'Language', ru: 'Язык' } },
   { id: 'fps', keys: ['F3'], label: { sah: 'Кадр түргэнэ', en: 'Frame rate', ru: 'Частота кадров' } },
+  { id: 'hide', keys: ['H'], label: { sah: 'Интерфейси кистээ', en: 'Hide interface', ru: 'Скрыть интерфейс' } },
   { id: 'pause', keys: ['P'], touch: 'pause', label: { sah: 'Тохтобул', en: 'Pause / settings', ru: 'Пауза / настройки' } }, // Esc pauses too, but drops the pointer lock (main.js)
 ];
 export const control = (id) => CONTROLS.find((c) => c.id === id);

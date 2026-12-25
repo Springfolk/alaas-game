@@ -98,6 +98,7 @@ Node 20.19+ or 22.12+. The textures, audio and images are in the repository; no 
 | E | look closer, then read |
 | 1 2 3 | choose a ribbon |
 | Tab · M · L | journal · map · language |
+| H | hide or show the interface |
 | P · F3 | pause and settings (keeps the mouse) · frame-rate meter |
 | Esc | pause (releases the mouse) |
 

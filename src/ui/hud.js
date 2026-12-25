@@ -11,7 +11,7 @@ import { T, control } from './i18n.js';
 
 const TEX = 1400; // px the whole map is kept at (0.6 m a pixel, 8 MB)
 // the keys shown: a row of CONTROLS (i18n.js) and the codes that light each of its keys
-const KEYS = [['walk', ['KeyW', 'ArrowUp'], ['KeyA', 'ArrowLeft'], ['KeyS', 'ArrowDown'], ['KeyD', 'ArrowRight']], ['run', ['ShiftLeft', 'ShiftRight']], ['jump', ['Space']], ['crouch', ['KeyC', 'ControlLeft']], ['journal', ['KeyJ', 'Tab']], ['pause', ['KeyP']]];
+const KEYS = [['walk', ['KeyW', 'ArrowUp'], ['KeyA', 'ArrowLeft'], ['KeyS', 'ArrowDown'], ['KeyD', 'ArrowRight']], ['run', ['ShiftLeft', 'ShiftRight']], ['jump', ['Space']], ['crouch', ['KeyC', 'ControlLeft']], ['journal', ['KeyJ', 'Tab']], ['hide', ['KeyH']], ['pause', ['KeyP']]];
 const MARGIN = 34; // px of drawn map outside the window
 
 export class Hud {
@@ -32,6 +32,12 @@ export class Hud {
     this.at = null;
     fetch(versioned(import.meta.env.BASE_URL + 'assets/ui/journal/map.webp')).then((r) => r.blob())
       .then((b) => createImageBitmap(b, { resizeWidth: TEX, resizeHeight: TEX, resizeQuality: 'medium' })).then((b) => { this.pic = b; this.at = null; }).catch(() => {});
+  }
+  // H: the whole interface away, the land alone; how to have it back is said for a moment
+  hide(on) {
+    this.away = on;
+    document.documentElement.classList.toggle('bare', on);
+    this.game.ui.murmur(on ? T.showUi : null, 2600);
   }
   // the journal is open: what is in it is no longer new
   seen() { this.game.save.seen = this.game.state.found.size; }
