@@ -18,6 +18,7 @@ function closure(entry, seen = new Set()) {
   if (seen.has(file) || file === SKIP || !existsSync(file)) return seen;
   seen.add(file);
   const src = readFileSync(file, 'utf8');
+  for (const m of src.matchAll(/blendParts\('([^']+)'\)/g)) seen.add(resolve(ROOT, `src/models/blend/${m[1]}.bin`)); // parts modelled in Blender
   for (const m of src.matchAll(IMPORT)) closure(relative(ROOT, resolve(dirname(file), m[1] || m[2])), seen);
   return seen;
 }

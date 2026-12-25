@@ -37,7 +37,7 @@ export default async function build(ctx, placement) {
   M.interior.push(M.floorMat);
   const B = new Buckets();
   const hearth = buildHearth({ B, M, rng, winter, root, chTop: shell.chim.chTop });
-  const inside = buildInterior({ B, M, rng, winter, root });
+  const inside = await buildInterior({ B, M, rng, winter, root });
   const gear = winter ? buildWinterGear({ B, M, rng, root, ground: groundOf(ctx, placement) }) : null;
   M.interior.push(M.clayMat);
 
