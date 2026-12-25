@@ -53,8 +53,14 @@
   /* ---- system: a dark glass panel in a thin light line ---- */
   .sys { position: relative; color: var(--light); background: var(--sy); border: 1px solid var(--ln); border-radius: 3px; box-shadow: inset 0 0 0 3px rgba(9,14,18,.4), inset 0 0 0 4px var(--ln-d), 0 6px 24px rgba(0,0,0,.28); }
   /* ---- knowledge: the rendered pieces: their shadow lies outside the box (`border-image-outset`) ---- */
-  .pane { position: relative; border: 1px solid transparent; border-image: url(/assets/ui/bark/slip.webp) 68 fill / 26px / 14px stretch; color: var(--ink); } /* a strip of the white side */
-  .book { position: relative; color: var(--ink); border: 1px solid transparent; border-image: url(/assets/ui/bark/book.webp) 135 fill / 90px / 38px stretch; } /* the open book */
+  .pane { position: relative; isolation: isolate; color: var(--ink); } /* a strip of the white side */
+  .book { position: relative; isolation: isolate; color: var(--ink); --k: .667; }
+  /* A surface of any size, nothing in it stretched (tools/bark-ui.py FRAMES, TILES): the frame's corners and repeated chunks
+     over a tile of bare bark or leather. `--k`: px on screen to one of the picture's */
+  :where(.book, .pane, .rs, .j-tabs button)::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 1px solid transparent; }
+  .book::before { padding: calc(57px * var(--k)); background: url(/assets/ui/bark/paper.webp) 0 0 / calc(1800px * var(--k)) auto content-box; border-image: url(/assets/ui/bark/cover.webp) 135 / calc(135px * var(--k)) / calc(57px * var(--k)) round; }
+  .book::after { content: ''; position: absolute; z-index: -1; top: calc(46px * var(--k)); bottom: calc(46px * var(--k)); left: 50%; width: calc(390px * var(--k)); margin-left: calc(-195px * var(--k)); background: url(/assets/ui/bark/spine.webp) 50% 0 / auto calc(285px * var(--k)) no-repeat round; } /* the fold */
+  :is(.pane, .rs)::before { --k: .4; padding: 5px; background: url(/assets/ui/bark/white.webp) 0 0 / 360px auto content-box; border-image: url(/assets/ui/bark/slip.webp) 90 / 36px / 15px round; }
   .win { display: flex; flex-direction: column; padding: 14px 16px; }
   .win-head { position: relative; display: flex; align-items: center; gap: 12px; padding: 4px 8px 8px; }
   .win-head h2 { font-family: var(--serif); font-weight: 500; font-size: 27px; margin: 0; line-height: 1.15; }
@@ -190,7 +196,7 @@
   #hud { position: fixed; inset: 0; z-index: 3; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .3s, visibility 0s .3s; }
   #hud.on { visibility: visible; opacity: 1; transition: opacity .3s; }
   /* a strip of dark glass along the foot of the view: the keys and what they do, each lit while held */
-  .h-keys { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; zoom: var(--ui); display: flex; align-items: center; justify-content: space-between; gap: 22px; padding: 0 24px; color: #fff; background: rgba(9,14,18,.66); box-shadow: inset 0 1px 0 rgba(244,240,228,.4); }
+  .h-keys { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; zoom: var(--ui); display: flex; align-items: center; justify-content: space-between; gap: 22px; padding: 0 24px; color: #fff; background: rgba(9,14,18,.66); }
   .h-g { display: flex; align-items: center; gap: 24px; } .h-g:last-child { justify-content: flex-end; }
   .h-k { display: flex; align-items: center; gap: 8px; } .h-k > span { display: flex; gap: 3px; }
   .h-k em { font: 600 14.5px/1.2 var(--sans); white-space: nowrap; }
@@ -345,7 +351,7 @@
   .src a.vh, .src summary.vh { text-decoration: underline; }
   @media (max-width: 700px) { /* a phone held upright: one long leaf */
     .rdw { padding: calc(24px + env(safe-area-inset-top)) 8px calc(12px + env(safe-area-inset-bottom)); }
-    .rd { padding: 20px 14px 16px; border-image: url(/assets/ui/bark/leaf.webp) 93 fill / 40px / 19px stretch; }
+    .rd { padding: 20px 14px 16px; } .rd::before { padding: 8px; background-size: calc(1800px * .36) auto; border-image: url(/assets/ui/bark/leaf.webp) 113 / 33px / 13px round; } .rd::after { display: none; }
     .rd > .win-close { top: 14px; right: 14px; }
     .rd-in { display: block; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 6px; } .rd-l { display: block; } .rd-r { overflow: visible; padding: 12px 0 16px; font-size: 16px; }
     .rd h2 { font-size: 32px; margin-right: 50px; } .rd-pic .hero img { max-height: 42vh; } .rd-pic .hero.own img { width: 240px; } .rd-cap { min-height: 0; } .client h3 { margin-right: 0; } .client .lead { font-size: 18px; }
@@ -367,15 +373,18 @@
 
   /* ---- journal (docs/ui.md, src/ui/journal.js): the open book: the map, the finds, the work, the riddles; its leather tabs ---- */
   #journal { z-index: 10; padding: 68px 26px 22px; background: rgba(20,11,4,.62); perspective: 2600px; perspective-origin: 50% 40%; }
-  #journal.show { display: grid; grid-template: minmax(0, 1fr) / minmax(0, calc(1560px * var(--ui))); justify-content: center; animation: fadein .22s both; }
+  #journal:is(.show, .shutting) { display: grid; grid-template: minmax(0, 1fr) / minmax(0, calc(1560px * var(--ui))); justify-content: center; animation: fadein .22s both; }
   #journal > .jw, #journal > .leaf { grid-area: 1 / 1; }
   /* a leaf turning over the fold (src/ui/leaf.js): copies of the book, each clipped to a page */
   .leaf { position: relative; z-index: 1; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); pointer-events: none; }
   .leaf > i { position: absolute; inset: 0; opacity: 0; background: linear-gradient(90deg, #2a1405, #6a3a14 50%, #2a1405); }
-  .jw { zoom: var(--ui); min-width: 0; padding: 36px 44px 40px; }
-  .jw[data-on=map] { border-image-source: url(/assets/ui/bark/chart.webp); } /* the map: one whole sheet, no fold */
-  #journal.opening > .jw { opacity: 0; }
+  .jw { zoom: var(--ui); min-width: 0; padding: 36px 44px 40px; } /* (its edge, `::before`, lies over the tabs' feet, moving or at rest) */
+  .jw[data-on=map]::after { display: none; } /* the map: one whole sheet, no fold */
+  #journal.opening > .jw { opacity: 0; } #journal.shutting { background: none; animation: none; pointer-events: none; }
   #flip { position: fixed; z-index: 11; display: none; pointer-events: none; } #flip.on { display: block; } #flip img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* the small journal of the play view on its way to the middle and back */
+  #flybook { position: fixed; left: 0; top: 0; z-index: 12; pointer-events: none; } #flybook > * { position: absolute; left: 0; top: 0; margin: 0; transform: none; transition: none; filter: none; zoom: var(--ui); }
+  .away { visibility: hidden !important; }
   .jw > .win-close { top: 26px; right: 32px; }
   .jw .win-head { padding: 4px 46px 6px 8px; flex-wrap: wrap; gap: 6px 14px; }
   .bar { height: 12px; border-radius: 6px; overflow: hidden; border: 1px solid rgba(70,38,14,.75); background: rgba(84,50,22,.28); box-shadow: inset 0 1px 3px rgba(50,24,4,.5), 0 1px 0 rgba(255,250,235,.6); }
@@ -384,11 +393,15 @@
   .j-count b { color: var(--ink); font-size: 1.2em; }
   .j-count .bar { width: 120px; height: 9px; }
   .j-lang { margin-left: auto; }
-  .j-tabs { position: absolute; left: 70px; right: 60px; top: -46px; display: flex; gap: 14px; z-index: -1; }
-  .j-tabs button { flex: 0 1 178px; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 9px; height: 58px; padding: 0 12px 13px; cursor: pointer;
-    font: 600 15px var(--sans); color: #f3dfba; text-shadow: 0 1px 2px rgba(20,8,0,.9); border: 1px solid transparent; background: none; border-image: url(/assets/ui/bark/tag.webp) 63 fill / 35px / 13px repeat stretch; }
+  .j-tabs { position: absolute; left: 70px; right: 60px; top: -46px; display: flex; gap: 14px; z-index: -2; }
+  .j-tabs button { flex: 0 1 178px; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 9px; height: 96px; padding: 0 12px 51px; cursor: pointer; position: relative; /* its foot is behind the book */
+    font: 600 15px var(--sans); color: #f3dfba; text-shadow: 0 1px 2px rgba(20,8,0,.9); border: 0; background: none; isolation: isolate; --k: .5; }
+  .j-tabs button::before { padding: calc(16px * var(--k)); background: url(/assets/ui/bark/hide.webp) 0 0 / calc(600px * var(--k)) auto content-box; border-image: url(/assets/ui/bark/tag.webp) 63 / calc(63px * var(--k)) / calc(30px * var(--k)) round; }
+  .j-tabs button:nth-child(2)::before { background-position: 60px 30px; } .j-tabs button:nth-child(3)::before { background-position: 130px 70px; } .j-tabs button:nth-child(4)::before { background-position: 210px 20px; }
   .j-tabs button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .j-tabs button .ic { width: 21px; height: 21px; }
+  .j-tabs button b { position: absolute; right: -4px; top: -9px; font: 700 13px/1 var(--sans); color: #231500; text-shadow: none; background: var(--au); border-radius: 11px; padding: 4px 8px; } .j-tabs button b:empty { display: none; }
+  .j-tabs button.on b { background: #a98b58; } /* (lit with its tab) */
   .j-tabs button:hover, .j-tabs button.vh { filter: brightness(1.3); }
   .j-tabs button.on { color: #fff; transform: translateY(-7px); filter: brightness(1.45) saturate(1.1); }
   .j-body { position: relative; flex: 1; min-height: 0; }
@@ -399,7 +412,7 @@
   .j-list h4 { margin: 0 0 8px; font: 500 18px var(--serif); color: var(--c-head); display: flex; gap: 12px; align-items: center; }
   .j-list h4::after { content: ''; flex: 1; height: 7px; opacity: .55; background: linear-gradient(135deg, transparent 50%, var(--c-head) 50%) 0 0 / 7px 7px, linear-gradient(225deg, transparent 50%, var(--c-head) 50%) 0 0 / 7px 7px; } /* a row of notches cut in the bark */
   .jgrp { break-inside: avoid; padding-bottom: 20px; }
-  .jg { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px 12px; }
+  .jg { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px 12px; align-items: start; }
   .jg.work { grid-template-columns: repeat(3, 1fr) 46px repeat(3, 1fr); gap: 22px 18px; } .jg.work .jt:nth-child(6n + 4) { grid-column: 5; } /* the fold between */
   .jt { position: relative; padding: 0; cursor: pointer; border: 0; background: none; color: var(--ink); text-align: center; font: inherit; min-width: 0; }
   .jt img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border: 4px solid #fbf3e0; border-radius: 2px; background: #cda873; box-shadow: 0 0 0 .5px rgba(84,50,22,.6), 0 2px 6px rgba(50,24,4,.42); }
@@ -415,7 +428,7 @@
   .jt.vh img, .jt:hover img { border-color: #fff; box-shadow: 0 0 0 1.5px #5a3214, 0 5px 12px rgba(50,24,4,.5); }
   /* the riddles, each on its slip */
   .rg { display: grid; grid-template-columns: 1fr 1fr; column-gap: 120px; row-gap: 16px; padding: 10px 12px; }
-  .rs { min-height: 92px; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px 18px; text-align: left; color: var(--ink); background: none; border: 1px solid transparent; border-image: url(/assets/ui/bark/slip.webp) 68 fill / 28px / 15px stretch; font: inherit; }
+  .rs { min-height: 92px; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px 18px; text-align: left; color: var(--ink); background: none; border: 0; position: relative; isolation: isolate; font: inherit; }
   .rs p { flex: 1; margin: 0; font: 500 16.5px/1.4 var(--serif); } .rs p small { display: block; margin-top: 4px; font: 500 13.5px/1.4 var(--sans); color: var(--dim); }
   .ra { flex: none; width: 92px; text-align: center; color: var(--live-d); } .ra > .ic { width: 30px; height: 30px; }
   .ra b { display: block; font: 600 13px/1.2 var(--serif); color: var(--c-head); overflow-wrap: anywhere; } .ra img { width: 66px; height: 66px; object-fit: cover; border: 3px solid #fbf3e0; box-shadow: 0 1px 5px rgba(50,24,4,.5); }
@@ -492,26 +505,25 @@
   .j-do.go.on { background: #b8781c; box-shadow: inset 0 2px 6px rgba(60,28,0,.6); }
   @media (max-width: 1100px) { .jg.work { grid-template-columns: repeat(2, 1fr) 40px repeat(2, 1fr); } .jg.work .jt:nth-child(n) { grid-column: auto; } .jg.work .jt:nth-child(4n + 3) { grid-column: 4; } }
   @media (max-width: 700px) { /* a phone held upright: one leaf */
-    #journal { padding: calc(60px + env(safe-area-inset-top)) 8px calc(10px + env(safe-area-inset-bottom)); }
-    .jw { padding: 20px 14px 18px; border-image: url(/assets/ui/bark/leaf.webp) 93 fill / 40px / 19px stretch; }
+    #journal { padding: calc(68px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom)); }
+    .jw { padding: 20px 14px 18px; } .jw::before { padding: 8px; background-size: calc(1800px * .36) auto; border-image: url(/assets/ui/bark/leaf.webp) 113 / 33px / 13px round; } .jw::after { display: none; } /* one leaf, its stitches fine */
     .jw > .win-close { top: 14px; right: 14px; }
     .jw .win-head h2 { font-size: 23px; }
     .j-lang { display: none; }
     .j-count .bar { width: 64px; }
-    .j-tabs { left: 14px; right: 14px; gap: 8px; top: -44px; } .j-tabs button { flex: 1; padding: 0 2px 11px; font-size: 12px; gap: 0; flex-direction: column; height: 60px; } .j-tabs button .ic { width: 20px; height: 20px; }
+    .j-tabs { left: 14px; right: 14px; gap: 7px; top: -52px; } .j-tabs button { flex: 1; --k: .28; padding: 4px 0 54px; font-size: 14px; line-height: 1.15; letter-spacing: -.01em; gap: 1px; flex-direction: column; height: 94px; } .j-tabs button .ic { width: 18px; height: 18px; } :root[lang=sah] .j-tabs button { font-size: 12px; }
     .j-cols { columns: 1; } .jg { grid-template-columns: repeat(3, 1fr); gap: 12px 10px; }
     .jg.work { grid-template-columns: repeat(2, 1fr); } .jg.work .jt.jt:nth-child(n) { grid-column: auto; }
     .rg { grid-template-columns: 1fr; row-gap: 18px; } .rhow { grid-template-columns: 1fr; row-gap: 12px; padding: 2px 4px 4px; } .rhow p { font-size: 16px; } .rhow li { font-size: 11.5px; }
-    .jw[data-on=map] { border-image-source: url(/assets/ui/bark/leaf.webp); }
     .j-sel { gap: 9px; padding: 8px 10px; } .j-thumb { width: 44px; height: 44px; } .j-name b { font-size: 16px; white-space: normal; } .j-sel { flex-wrap: wrap; width: calc(100% - 20px); } .j-name { flex: 1; } .j-name em { max-width: none; font-size: 13px; } .j-dos { width: 100%; flex-direction: row; } .j-do { flex: 1; justify-content: center; padding: 0 8px; gap: 7px; }
   }
   @media (max-height: 520px) and (min-width: 701px) { /* a phone on its side */
     #journal { padding: 44px max(20px, env(safe-area-inset-right)) 8px max(20px, env(safe-area-inset-left)); }
-    .jw { padding: 16px 26px 20px; border-image-width: 48px; border-image-outset: 20px; }
+    .jw { padding: 16px 26px 20px; } .jw { --k: .3; }
     .jw > .win-close { top: 10px; right: 12px; }
     .jw .win-head { padding-top: 0; padding-bottom: 2px; } .jw .win-head h2 { font-size: 20px; }
     .j-count .bar, .j-lang { display: none; }
-    .j-tabs { top: -37px; left: 40px; } .j-tabs button { height: 48px; padding-bottom: 12px; font-size: 13px; }
+    .j-tabs { top: -37px; left: 40px; } .j-tabs button { height: 74px; padding: 2px 6px 38px; font-size: 14.5px; --k: .3; }
     .j-cols { column-gap: 60px; } .jg.work { grid-template-columns: repeat(6, 1fr); } .rg, .rhow { column-gap: 60px; } .rg { row-gap: 14px; }
   }
   /* the finder's marker: a small ochre drop over the place, or at the screen edge with an arrow */
@@ -746,7 +758,6 @@
         <button data-page="settings" class="on"><i data-ic="gear"></i><span data-t="settings"></span></button>
         <button data-page="controls"><i data-ic="keys"></i><span data-t="controls"></span></button>
         <button data-page="about"><i data-ic="info"></i><span data-t="about"></span></button>
-        <button id="p-journal"><i data-ic="book"></i><span data-t="journal"></span></button>
       </nav>
       <button class="win-close" id="pause-x"></button></header>
     <div class="mn-body">

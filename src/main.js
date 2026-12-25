@@ -156,7 +156,6 @@ class Game {
     document.getElementById('title').addEventListener('click', () => this.start());
     document.getElementById('pause').addEventListener('click', () => this.resume());
     for (const b of document.querySelectorAll('#pause [data-page]')) b.onclick = () => this.pausePage(b.dataset.page);
-    document.getElementById('p-journal').onclick = () => { this.toJournal = true; this.resume(); }; // (once the menu is gone: unpause)
     this.ui.cursor.onAt = (el) => { if (this.paused && el) this.describe(el); };
     for (const k of ['pointerover', 'focusin']) document.getElementById('pause').addEventListener(k, (e) => this.describe(e.target));
     document.getElementById('pause-x').onclick = () => this.resume();
@@ -407,7 +406,6 @@ class Game {
     document.getElementById('pause').classList.remove('show');
     this.ui.setMenu(false);
     this.input.mdx = this.input.mdy = 0; // the cursor's moves are not a look
-    if (this.toJournal) { this.toJournal = false; if (!this.title) { this.ui.showJournal(); this.teach.note('journal'); } }
   }
   // Exit (pause menu): closes the tab, which browsers refuse only for a tab holding an earlier page (a link
   // followed in the same tab); then back to that page, or to the title screen when it is the game again or none

@@ -8,6 +8,7 @@ import { WAYS } from '../world/ways.js';
 import { TIMES, clockText } from '../world/daytime.js';
 import { versioned } from '../load/assetv.js';
 import { T, control } from './i18n.js';
+import { news } from './news.js';
 
 const TEX = 1400; // px the whole map is kept at (0.6 m a pixel, 8 MB)
 // the keys shown: a row of CONTROLS (i18n.js) and the codes that light each of its keys
@@ -39,8 +40,6 @@ export class Hud {
     document.documentElement.classList.toggle('bare', on);
     this.game.ui.murmur(on ? T.showUi : null, 2600);
   }
-  // the journal is open: what is in it is no longer new
-  seen() { this.game.save.seen = this.game.state.found.size; }
 
   // the map round (x, z), drawn at `s` px a metre
   draw(x, z) {
@@ -79,7 +78,7 @@ export class Hud {
       for (const L of this.lights) { const lit = !!this.show || L.codes.some((c) => g.input.down(c)) || (L.crouch && g.player.crouch); if (lit !== L.on) { L.on = lit; L.el.classList.toggle('lit', lit); } }
       if (g.state.lang !== this.lang) { this.lang = g.state.lang; KEYS.forEach(([id], i) => { this.says[i].textContent = g.tt(control(id).label).split(' / ')[0]; }); }
     }
-    const n = Math.max(0, g.state.found.size - (g.save.seen || 0)); if (n !== this.n) { this.n = n; this.news.textContent = n ? '+' + n : ''; this.jk.classList.toggle('new', n > 0); document.querySelector('.tc-top [data-b=journal]')?.classList.toggle('new', n > 0); }
+    const w = this.show ? { finds: 0, work: 0, riddles: 0 } : news(g), n = w.finds + w.work + w.riddles; if (n !== this.n) { this.n = n; this.news.textContent = n ? '+' + n : ''; this.jk.classList.toggle('new', n > 0); document.querySelector('.tc-top [data-b=journal]')?.classList.toggle('new', n > 0); }
     const h = clockText(g.clock.h); if (h !== this.h) { this.h = h; this.timeTx.textContent = h; }
     const ic = TIMES[g.clock.part].icon; if (ic !== this.ic) { this.ic = ic; this.timeIc.innerHTML = icon(ic); }
     const N = g.tt(T.north); if (N !== this.N) { this.N = N; this.north.textContent = N; }
