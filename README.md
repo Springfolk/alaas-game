@@ -50,7 +50,7 @@ first, then English and Russian, picked from your browser's language. You walk, 
 </table>
 
 ## Features
-- **52 explainer cards** in Sakha, English and Russian, with sources and 72 reference images. Look at a
+- **59 explainer cards** in Sakha, English and Russian, with sources and 78 reference images. Look at a
   thing, press E for a short note, E again for the full read; the journal collects what you have found and hints at where the rest are.
 - **Hands-on acts** done with respect, with the mouse buttons (or a hand button on a phone), apart from
   reading: feed the fire, tie a ribbon on the serge, sprinkle and drink kymys as a guest, carry water, lay
