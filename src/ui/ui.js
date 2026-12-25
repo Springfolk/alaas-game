@@ -55,8 +55,9 @@ export class UI {
     this.card = $('#card');
     this.journal = $('#journal');
     this.lightbox = $('#lightbox');
+    this.rest = $('#rest');
     this.toasts = $('#toasts');
-    this.open = null; // 'card' | 'journal' | null
+    this.open = null; // 'card' | 'journal' | 'rest' | null
     this.mode = null; // card: 'peek' | 'full'
     this.img = 0;     // gallery index
     this.images = IMAGES;
@@ -187,7 +188,7 @@ export class UI {
     this.card.innerHTML = `
       <div class="st-orbit" data-orbit>${photo && imgs.length ? '<img class="st-hero" alt="">' : ''}</div>
       <div class="st-marks"></div>
-      <div class="st-col"><div class="st-pane glass win">
+      <div class="st-col"><div class="st-pane bark win">
         <button class="win-close" data-act="close" title="${esc(this.t(L.close))}" aria-label="${esc(this.t(L.close))}"></button>
         <div class="st-head win-head">
           <div class="cat">${this.fresh ? '<i class="gmark"></i>' : ''}${esc(this.t(CATS[e.category]) || e.category)}</div>
@@ -303,22 +304,26 @@ export class UI {
 
   // The journal (src/ui/journal.js): the map, the finds, the work. `tab`: which leaf (none: the last one);
   // `here`: the map comes up round the player.
-  showJournal(tab, here = false) {
+  showJournal(tab, here = false, sel) {
     this.card.classList.remove('show');
     this.journal.classList.add('show');
     if (this.open !== 'journal') fade(this.journal);
     this.open = 'journal';
-    this.j.show(tab, here);
+    this.j.show(tab, here, sel);
     this.cursor.sync();
   }
+
+  // resting (src/interact/rest-until.js): the four times of the day
+  openRest() { this.rest.classList.add('show'); this.open = 'rest'; this.cursor.sync(); }
 
   setMenu(on) { this.menu = on; this.cursor.sync(); }
 
   close() {
-    if (this.open === 'journal') this.j.tiles.clear(); // (their pictures go)
+    if (this.open === 'journal') { this.j.tiles.clear(); this.j.shown = false; } // (their pictures go)
     this.card.classList.remove('show');
     this.journal.classList.remove('show');
     this.lightbox.classList.remove('show');
+    this.rest.classList.remove('show');
     this.card.innerHTML = '';
     document.documentElement.classList.remove('carded');
     this.open = null;

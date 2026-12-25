@@ -68,7 +68,7 @@ export function smudge(K, x, z) {
   });
   const y0 = g(0, 0);
   // thick, slow smoke drifting downwind over the pen
-  const sm = makeSmoke([x, y0 + 0.35, z], K.wind, { count: 110, rate: 5.5, life: 22, size: [0.8, 5.5], rise: 0.5, alpha: 0.9, tint: 0xd8d5ce, shade: 0x86858a, seed: 7, spread: 0.6 });
+  const sm = makeSmoke([x, y0 + 0.35, z], K.wind, { count: 110, rate: 5.5, life: 22, size: [0.8, 5.5], rise: 0.5, alpha: 0.62, tint: 0xd8d5ce, shade: 0x86858a, seed: 7, spread: 0.6 });
   K.group.add(sm.mesh);
   K.ups.push((dt, c) => { if (c.camera) sm.update(dt, c.camera); });
   K.ups.push((dt, c) => { K.M.ember.value = 0.55 + 0.25 * Math.sin((c.time || 0) * 0.7) + 0.1 * Math.sin((c.time || 0) * 2.3); });

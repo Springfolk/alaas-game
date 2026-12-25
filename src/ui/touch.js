@@ -12,32 +12,32 @@ import { icon, actIcon } from './icons.js';
 
 const CSS = `
 .tc-root{position:fixed;inset:0;z-index:15;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
-  font-family:"Segoe UI","Noto Sans",system-ui,sans-serif;--tc-glass:rgba(18,46,76,.6);--tc-edge:rgba(255,255,255,.6);--tc-glow:120,220,255}
+  font-family:"Segoe UI","Noto Sans",system-ui,sans-serif;--tc-glass:rgba(238,212,166,.82);--tc-edge:rgba(74,42,18,.85);--tc-glow:255,214,140;color:#2a190c}
 .tc-root[data-mode=off]>*{display:none!important}
 .tc-root:not([data-mode=play]) .tc-play,.tc-root:not([data-mode=play]) .tc-stick{display:none}
 .tc-stick{position:absolute;left:calc(36px + env(safe-area-inset-left));bottom:calc(48px + env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;pointer-events:none;opacity:.6;transition:opacity .25s;
   background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.04) 52%,rgba(var(--tc-glow),.12) 70%,rgba(255,255,255,.08) 71%);
-  border:1px solid var(--tc-edge);box-shadow:inset 0 0 0 1px rgba(0,30,60,.35),inset 0 10px 24px rgba(255,255,255,.12),0 2px 14px rgba(0,0,0,.35);}
+  border:1px solid var(--tc-edge);box-shadow:inset 0 0 0 1px rgba(74,42,18,.35),inset 0 10px 24px rgba(255,255,255,.12),0 2px 14px rgba(0,0,0,.35);}
 .tc-stick.on{opacity:1}
-.tc-stick.run{box-shadow:inset 0 0 0 1px rgba(0,30,60,.35),inset 0 10px 24px rgba(255,255,255,.12),0 0 22px rgba(var(--tc-glow),.55)}
+.tc-stick.run{box-shadow:inset 0 0 0 1px rgba(74,42,18,.35),inset 0 10px 24px rgba(255,255,255,.12),0 0 22px rgba(var(--tc-glow),.55)}
 .tc-knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;
-  background:linear-gradient(180deg,rgba(255,255,255,.75) 0%,rgba(225,240,255,.35) 48%,rgba(120,170,220,.28) 52%,rgba(170,220,255,.5) 100%);
-  border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 0 0 1px rgba(20,60,110,.45),inset 0 -6px 12px rgba(var(--tc-glow),.45),0 2px 8px rgba(0,0,0,.4)}
+  background:radial-gradient(circle at 38% 30%,rgba(255,250,236,.92),rgba(238,214,168,.82) 60%,rgba(196,152,96,.8));
+  border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 0 0 1px rgba(74,42,18,.45),inset 0 -6px 12px rgba(var(--tc-glow),.45),0 2px 8px rgba(0,0,0,.4)}
 .tc-btn{position:absolute;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;border-radius:50%;
-  color:#fff;font-weight:600;font-size:15px;
-  background:linear-gradient(180deg,rgba(255,255,255,.42) 0%,rgba(255,255,255,.14) 49%,rgba(10,40,80,.12) 51%,rgba(160,200,240,.2) 100%),var(--tc-glass);
-  border:1px solid var(--tc-edge);box-shadow:inset 0 0 0 1px rgba(10,40,80,.45),0 2px 10px rgba(0,0,0,.35);transition:transform .08s,opacity .2s}
-.tc-btn.down{transform:scale(.92);box-shadow:inset 0 0 0 1px rgba(10,40,80,.6),inset 0 3px 10px rgba(0,20,50,.45),0 0 16px rgba(var(--tc-glow),.6)}
+  color:#2a190c;font-weight:600;font-size:15px;
+  background:linear-gradient(160deg,rgba(255,250,235,.5),rgba(255,250,235,0) 60%),var(--tc-glass);
+  border:1px solid var(--tc-edge);box-shadow:inset 0 0 0 1px rgba(74,42,18,.45),0 2px 10px rgba(0,0,0,.35);transition:transform .08s,opacity .2s}
+.tc-btn.down{transform:scale(.92);box-shadow:inset 0 0 0 1px rgba(74,42,18,.6),inset 0 3px 10px rgba(40,18,4,.45),0 0 16px rgba(var(--tc-glow),.6)}
 .tc-btn .ic{width:50%;height:50%;stroke-width:2.2;pointer-events:none}
 .tc-act{right:calc(18px + env(safe-area-inset-right));bottom:calc(112px + env(safe-area-inset-bottom));width:78px;height:78px;border-radius:22px;opacity:.5}
-.tc-act.ready{opacity:1;--tc-glass:rgb(58,156,28);box-shadow:inset 0 0 0 1px rgba(0,50,0,.5),0 0 0 3px rgba(190,255,160,.55),0 2px 12px rgba(0,0,0,.4)}
+.tc-act.ready{opacity:1;--tc-glass:#6b9440;color:#fff;box-shadow:inset 0 0 0 1px rgba(0,50,0,.5),0 0 0 3px rgba(255,244,214,.6),0 2px 12px rgba(0,0,0,.4)}
 .tc-act.held.ready::after{content:'';position:absolute;left:22px;right:22px;bottom:8px;height:5px;border-radius:3px;background:#fff}
-.tc-eye{right:calc(108px + env(safe-area-inset-right));bottom:calc(124px + env(safe-area-inset-bottom));width:58px;height:58px;--tc-glass:rgb(48,132,216)}
+.tc-eye{right:calc(108px + env(safe-area-inset-right));bottom:calc(124px + env(safe-area-inset-bottom));width:58px;height:58px;--tc-glass:#38809e;color:#fff}
 .tc-put{right:calc(30px + env(safe-area-inset-right));bottom:calc(204px + env(safe-area-inset-bottom));width:54px;height:54px}
 .tc-eye:not(.ready),.tc-put:not(.ready){opacity:0;pointer-events:none}
 .tc-jump{right:calc(108px + env(safe-area-inset-right));bottom:calc(36px + env(safe-area-inset-bottom));width:52px;height:52px;opacity:.7}
 .tc-crouch{right:calc(30px + env(safe-area-inset-right));bottom:calc(32px + env(safe-area-inset-bottom));width:48px;height:48px;opacity:.7}
-.tc-crouch.on{box-shadow:inset 0 0 0 1px rgba(10,40,80,.45),0 0 0 3px rgba(var(--tc-glow),.6)}
+.tc-crouch.on{box-shadow:inset 0 0 0 1px rgba(74,42,18,.45),0 0 0 3px rgba(var(--tc-glow),.6)}
 .tc-top{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;gap:10px}
 .tc-top .tc-btn{position:relative;width:48px;height:48px;border-radius:12px}
 .tc-live #prompt .p-act,.tc-live #prompt .p-read{pointer-events:auto;touch-action:none}

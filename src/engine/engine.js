@@ -2,14 +2,15 @@
 // (post chain: post.js; sky and clouds: sky.js; interior sky occlusion: interiors.js).
 import * as THREE from 'three/webgpu';
 import {
-  uniform, vec4, Fn, output, BasicShadowFilter, positionWorld, positionView, float, exp, max, cameraPosition, dot, smoothstep, texture, uv,
+  uniform, vec4, Fn, output, BasicShadowFilter, positionWorld, positionView, float, exp, max, min, cameraPosition, dot, smoothstep, texture, uv,
 } from 'three/tsl';
 import { buildPost } from './post.js';
 import { fastPMREM } from '../load/pmrem.js';
 import { leanEnvironment } from './leanenv.js';
 import { PRESETS, TIER, LITE, setTier, detectTier, bootStep, restoreLost, webgpuAdapter, gpuBroken, isPhone } from './tier.js';
 import { setTextureMax } from './materials.js';
-import { makeSky, updateSky, cloudField, cloudCover, CLOUD_Y } from './sky.js';
+import { makeSky, updateSky, cloudField, cloudCover, cloudClock, CLOUD_Y } from './sky.js';
+import { makeClouds } from './clouds.js';
 import { sunMask } from './master.js';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { SunLightNode } from 'three/addons/lights/SunLightNode.js';
@@ -17,7 +18,7 @@ import { urlFlag, KEYART } from '../util.js';
 import { pace, govern, knob, frameDone } from './pacing.js';
 
 // exposure for a sunlit scene; METER_REF = its metered mean log2 luminance (post.js meter)
-const EXPOSURE = 0.75, METER_REF = -1.75;
+const EXPOSURE = 0.98, METER_REF = -1.75;
 const NOLAZY = urlFlag('nolazy'); // ?nolazy: every frame's shadow maps (A/B)
 const SUN_DAY = new THREE.Color(0xfff5ea), SUN_LOW = new THREE.Color(0xffa060);
 
@@ -32,6 +33,7 @@ export class Engine {
     this.fpsCap = 60; // frame pacing (pace())
     this.resScale = 1; // dynamic resolution: drops when frames run long, recovers when there is room
     this.sunElev = 40; this.sunAz = 215; // degrees; azimuth 0 = north (−Z), 90 = east (+X)
+    this.open = 1; // how far the eye opens to this time of the day (src/world/daytime.js)
     this.exposure = EXPOSURE; this.exposureTarget = 0.62; // houses raise the target (a hint: the meter decides)
   }
 
@@ -130,6 +132,7 @@ export class Engine {
 
     // sun radiance (colour × intensity) and the sky/cloud layer: src/engine/sky.js
     this.sunColor = uniform(new THREE.Color());
+    this.clouds = makeClouds(this); // (src/engine/clouds.js)
     const sky = this.sky = makeSky(this);
     scene.add(sky);
 
@@ -163,11 +166,20 @@ export class Engine {
       color: uniform(new THREE.Color()), sun: uniform(new THREE.Color()),
       density: uniform(0.00024), falloff: uniform(0.012), base: uniform(80),
     };
+    this.mist = uniform(0); this.lakeAt = uniform(new THREE.Vector2(15, 40)); // (src/world/daytime.js; terrain.js LAKE)
     const h = this.haze;
     scene.fogNode = Fn(() => {
       const d = positionView.length();
       const lift = exp(max(positionWorld.y.sub(h.base), 0).mul(h.falloff).negate());
-      const f = float(1).sub(exp(d.mul(h.density).mul(lift).negate())).clamp(0, 0.94);
+      const f0 = exp(d.mul(h.density).mul(lift).negate());
+      // the mist on the lake at dawn: a low bank round it, thinning upwards; the ray's mean height and its nearest
+      // point to the lake's middle say how much of it lies between
+      const from = cameraPosition.xz, along = positionWorld.xz.sub(from), k = dot(this.lakeAt.sub(from), along).div(dot(along, along).max(1)).clamp(0, 1);
+      const inBank = smoothstep(210, 70, from.add(along.mul(k)).sub(this.lakeAt).length());
+      const a = max(cameraPosition.y.sub(91), 0).mul(0.42), b = max(positionWorld.y.sub(91), 0).mul(0.42), low = min(a, b), rise = a.sub(b).abs().max(0.02);
+      const layer = exp(low.negate()).mul(float(1).sub(exp(rise.negate()))).div(rise);
+      const bank = exp(d.min(170).mul(layer).mul(inBank).mul(this.mist).mul(-0.017));
+      const f = float(1).sub(f0.mul(bank)).clamp(0, 0.94);
       const cosT = dot(positionWorld.sub(cameraPosition).div(d.max(1e-3)), this.sky.sunPosition);
       const hg = float(0.51).div(float(1.49).sub(cosT.mul(1.4)).pow(1.5)); // Henyey-Greenstein, g = 0.7
       const air = h.color.add(h.sun.mul(hg));
@@ -201,7 +213,9 @@ export class Engine {
     this.sunColor.value.copy(this.sun.color).multiplyScalar(this.sun.intensity);
     this.sky.sunPosition.value.copy(this.sun.position);
     // haze = the horizon sky at 90° from the sun, plus a forward-scattering lobe that matches the sky towards it
-    const { horizon, towardSun } = updateSky(this.sky, this.sun.position, this.sunColor.value);
+    const air = updateSky(this.sky, this.sun.position, this.sunColor.value), { horizon, towardSun } = air;
+    this.clouds.setLight(this.sun.position, this.sunColor.value, air, this.sky.ground.value);
+    this.clouds.draw(this.renderer, this.camera);
     const cosS = Math.cos(THREE.MathUtils.degToRad(Math.max(elev, 0) - 2));
     const hg = (c) => 0.51 / Math.pow(1.49 - 1.4 * c, 1.5);
     const k = 0.6 / (hg(cosS) - hg(0)); // 0.6: near haze stays a little darker than the long sky path
@@ -225,6 +239,8 @@ export class Engine {
   update(dt) {
     this.dynamicResolution(dt);
     if ((this.opts.lazyShadows || this.lazyKnob) && !KEYART && !NOLAZY) this.lazyShadows(dt); // ?nolazy: A/B; lazyKnob: dynamic quality (pacing.js)
+    cloudClock.value += dt;
+    this.clouds.update(dt, this.renderer, this.camera);
     this.cloudMap?.render(this.renderer, this.camera, this.sky.sunPosition.value);
     this.syncInteriors?.();
     this.meterDt = dt;
@@ -232,9 +248,10 @@ export class Engine {
     const target = m != null
       ? EXPOSURE * Math.min(this.closeLook ? 24 : 6, Math.max(0.45, 2 ** ((METER_REF - m) * (this.closeLook ? 1 : 0.75)))) // closeLook: a thing held up to the eye is seen in full, however dark its corner (src/ui/stage.js)
       : EXPOSURE * this.exposureTarget / 0.62;
-    const rate = this.adaptFast > 0 ? 14 : target < this.exposure ? 2.2 : 0.9; // adaptFast (s): after a cut of the view (src/ui/stage.js)
+    const aim = target * (this.closeLook ? 1 : this.open);
+    const rate = this.adaptFast > 0 ? 14 : aim < this.exposure ? 2.2 : 0.9; // adaptFast (s): after a cut of the view (src/ui/stage.js)
     if (this.adaptFast > 0) this.adaptFast -= dt;
-    this.exposure += (target - this.exposure) * (1 - Math.exp(-rate * dt));
+    this.exposure += (aim - this.exposure) * (1 - Math.exp(-rate * dt));
     if (this.grade) this.grade.exposure.value = this.exposure;
     this.renderer.toneMappingExposure = this.exposure;
   }
