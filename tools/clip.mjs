@@ -80,7 +80,7 @@ await page.evaluate(() => {
   const g = window.game, e = g.engine;
   e.renderer.setAnimationLoop(null); e.dynamicResolution = () => {};
   g.player.settings.smooth = 0.6;
-  document.head.append(Object.assign(document.createElement('style'), { textContent: '.nohud :is(#dot, #prompt, #puthint, #toasts, #teach, #teach-ghost, #guide, #gshimmer) { display: none !important; }' }));
+  document.head.append(Object.assign(document.createElement('style'), { textContent: '.nohud :is(#dot, #prompt, #puthint, #hud, #toasts, #teach, #teach-ghost, #guide, #gshimmer) { display: none !important; }' }));
   // one frame: CSS animations move by dt, the game steps and draws, the GPU finishes
   window.__frame = async (dt, view) => {
     for (const a of document.getAnimations()) { if (a.playState !== 'paused') { a.pause(); a.__t = a.currentTime || 0; } a.currentTime = (a.__t += dt); }

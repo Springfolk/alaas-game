@@ -1,5 +1,5 @@
-// The loading screen (docs/ui.md): a roll of birch bark opens along the bottom of the key art, and once the world is
-// ready the open strip is the button that starts the walk. Under it: what of the place is being made, the per cent,
+// The loading screen (docs/ui.md): a thin line of light fills along the bottom of the key art, and once the world is
+// ready it parts round the words that start the walk. Under it: what of the place is being made, the per cent,
 // and a small log of the actual work (shaders, models, workers, files). Everything that moves is a transform with a
 // transition, so it keeps moving on the compositor while the main thread builds.
 import { notes } from '../load/note.js';
@@ -7,7 +7,7 @@ import { T } from './i18n.js';
 
 const KEY = 'alaas-load'; // render objects the last load built, by tier: what the shader count runs up to
 const EXPECT = { high: 1100, medium: 1000, low: 800, mobile: 663 };
-const CREEP = 0.05; // how far ahead of the counted work the roll may run
+const CREEP = 0.05; // how far ahead of the counted work the line may run
 
 const $ = (s) => document.querySelector(s);
 
@@ -55,7 +55,7 @@ export class Loading {
     if (this.sum.textContent !== sum) this.sum.textContent = sum;
   }
 
-  // everything is built: the strip lies open, and is the way in
+  // everything is built: the line is full, and parts round the way in
   done(label) {
     this.over = true; notes.on = null; this.net?.disconnect();
     this.seen[this.tier] = this.stream.total;

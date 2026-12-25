@@ -13,7 +13,7 @@ export default async function build(ctx, world) {
   const F = natureField(world), W = natureWind(world), K = lifeClock(world);
   const tier = lifeTier(world.engine);
   const water = buildLakeFx(ctx, world, { tier, W, K });
-  const birds = buildBirds(ctx, world, { tier, W, onWater: water.ring });
+  const birds = await buildBirds(ctx, world, { tier, W, onWater: water.ring });
   const kytalyk = await buildKytalyk(ctx, world, { W, call: birds.call });
   const bugs = buildBugs(ctx, world, { tier, W, F, K });
   const motes = buildMotes(ctx, world, { tier, W, F, K });

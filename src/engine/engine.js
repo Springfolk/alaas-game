@@ -226,6 +226,8 @@ export class Engine {
     this.haze.sun.value.r = Math.max(0, this.haze.sun.value.r); this.haze.sun.value.g = Math.max(0, this.haze.sun.value.g); this.haze.sun.value.b = Math.max(0, this.haze.sun.value.b);
     this.haze.color.value.copy(horizon).sub(this.haze.sun.value.clone().multiplyScalar(hg(0)));
   }
+  // the sun has moved on a little (src/world/daytime.js Clock): the kept shadow maps are drawn anew with it
+  sunStep() { if (this._lazy) { if (this._lazy.watch) this._lazy.sun = true; else this._lazy.t = Math.max(this._lazy.t, 1.95); } }
   // The sky into the environment map.
   bakeSky() {
     this.sky.showSunDisc.value = 0;
@@ -288,13 +290,13 @@ export class Engine {
     s.prev.set(c.matrixWorld.elements);
     const viewed = !s.list || moved(c.matrixWorld.elements, s.cam);
     if (this.lazyKnob && s.t < 0.125 && (moving || !viewed)) return; // dynamic quality (pacing.js): ≤8/s, a view come to rest at once
-    let dirty = s.t > 2 || viewed || this.pass > 1;
+    let dirty = s.t > 2 || viewed || s.sun || this.pass > 1;
     for (let i = 0; !dirty && i < s.list.length; i++) {
       const w = s.list[i], o = w.o;
       dirty = o.castShadow !== w.c || o.layers.mask !== w.l || shown(o) !== w.v || (w.c && (shape(o) !== w.g || moved(o.matrixWorld.elements, w.m)));
     }
     if (!dirty) return;
-    this.sun.shadow.needsUpdate = true; s.n++;
+    this.sun.shadow.needsUpdate = true; s.n++; s.sun = false;
     if (s.t > 2 || !s.list) {
       s.list = [];
       this.scene.traverse((o) => { if (o.isMesh && (o.castShadow || o.userData.shadowCulled)) s.list.push({ o, m: new Float64Array(16) }); });

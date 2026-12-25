@@ -29,7 +29,7 @@ const open = async (query) => {
   await page.waitForFunction(() => window.game?.complete && window.game.sharp, null, { timeout: 600000, polling: 500 });
   return { browser, page };
 };
-const HIDE = '#hints, #dot, #prompt, #toasts, #title, #fps, #card, #guide, #gshimmer, #dip { display: none !important; }';
+const HIDE = '#hints, #dot, #prompt, #hud, #toasts, #title, #fps, #card, #guide, #gshimmer, #dip { display: none !important; }';
 
 // 1. the side each thing is best seen from
 const castAll = async ({ views, only }) => {

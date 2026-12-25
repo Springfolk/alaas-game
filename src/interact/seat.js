@@ -67,7 +67,7 @@ export class Seat {
       pl.pos.copy(this.stand);
       pl.vel?.set(0, 0);
     } else if (this.k > 0) this.k = Math.max(0, damp(this.k, 0, 7, dt) - 0.002);
-    if (this.k > 0) {
+    if (this.k > 0 && !g.stage?.on) { // (the view away from the body: the inspect stage, the time-lapse)
       const cam = g.engine.camera;
       cam.position.lerp(this.eye, this.k);
     }

@@ -37,6 +37,7 @@
 - iOS kills a tab past ~1–1.5 GB: memory is decided at boot (tier, `LITE`) and cannot be handed back.
 - `TIER.release` closes each texture image once uploaded (WebKit keeps ImageBitmaps as IOSurfaces); ≤3 load workers on coarse-pointer or ≤4 GB devices.
 - Indices go up 16-bit under 65536 vertices (`Engine.init`, three r186 internals: its WebGPU upload widens them; `?wideindex` off).
+- Sounds are decoded at ≤48 kHz, on the phone tier 32 kHz (`AudioScape.decode`), not at the device's rate.
 - Every tier: `src/load/release.js` drops the JS copy of uploaded vertex data after the build and after the warm-up (`?keepgeo` off); raycast meshes keep positions + index; dev warns on a freed array.
 - `src/load/stream.js` empties each three `NodeBuilder` once its state is taken (`?keepbuilders` off).
 
@@ -44,6 +45,7 @@
 - A load marks `localStorage['alaas-boot5']` until ready or `pagehide` (unmarked while hidden). An unfinished mark under 10 min old, or "failed to start", steps Auto down to mobile + `LITE` / `low` (never to WebGL2).
 - A load that finished at the step-down tries the full tier next: phones at most once a day, desktops at once. A phone that reports no memory (Safari) starts at the step-down. Choosing a quality resets it.
 - A lost GPU device (also Safari's broken one: the first `createCommandEncoder` throw, or 5 thrown frames within 3 s) → `restoreLost`: a reload once the page is visible, same tier and backend, at the player's spot (`resumeSpot`).
+- Play notes the player's spot in `sessionStorage` (`noteLive`); a phone page the browser closed under the player (`killed`) comes back at that spot on the stepped-down tier. F3 shows why the game last restarted (`lastRestart`).
 - A load error on a broken device (`Engine.deviceBroken`: a new buffer maps 0 bytes) counts as a loss, not a failed start. `pagehide` (not into the back-forward cache) destroys the device.
 
 ## Cuts by tier

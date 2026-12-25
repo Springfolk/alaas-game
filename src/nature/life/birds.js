@@ -1,7 +1,7 @@
 // Birds over the alaas: black kites circling on thermals, a far white-tailed eagle, a pair of common
 // cranes passing over (rarely Siberian cranes), ducks on the lake that swim, flush and come back,
 // swallows skimming the meadow and the water, and crows walking and flying round the homestead.
-// One instanced draw: a low-poly bird whose proportions (neck, tail, fork, legs, chord, sweep) are
+// The far and the tiny ones (eagle, cranes passing over, swallows) are one instanced draw: a low-poly bird whose proportions (neck, tail, fork, legs, chord, sweep) are
 // per-instance, wings flapped in the vertex shader. Flight is steered on the CPU (a few dozen birds).
 import * as THREE from 'three/webgpu';
 import {
@@ -12,6 +12,7 @@ import {
 import { LAKE, HOME } from '../../world/terrain.js';
 import { WAYS } from '../../world/ways.js';
 import { linRGB } from './common.js';
+import { buildFlock, STAND } from './flock.js';
 import { rand, damp } from '../../util.js';
 
 // ---------- species ----------
@@ -213,14 +214,14 @@ class Bird {
   }
 }
 
-export function buildBirds(ctx, world, { tier, W, onWater }) {
+export async function buildBirds(ctx, world, { tier, W, onWater }) {
   const T = world.terrain;
   // the barn swallows nesting in the shut winter balagan (src/models/balagan.js `userData.swallows`)
   const kystyk = (world.placed || []).find((p) => p.object?.userData.swallows);
   const counts = { kite: 3, eagle: 1, crane: 2, duck: tier === 'low' ? 5 : 8, swallow: tier === 'low' ? 5 : tier === 'high' ? 12 : 9, crow: 3, nester: kystyk ? kystyk.object.userData.swallows.nests.length + 1 : 0 };
   const birds = [];
   for (const [k, n] of Object.entries(counts)) for (let i = 0; i < n; i++) birds.push(new Bird(SP[k === 'nester' ? 'swallow' : k], k));
-  const N = birds.length;
+  const near = ['crow', 'kite', 'duck'], far = birds.filter((b) => !near.includes(b.kind)), N = far.length; // the near ones are models (flock.js)
 
   const { P, N: NN, BP, I } = birdGeometry();
   const g = new THREE.InstancedBufferGeometry();
@@ -247,7 +248,7 @@ export function buildBirds(ctx, world, { tier, W, onWater }) {
     inst.bL.set([...linRGB(sp.sec), sp.under], i);
     ib.needsUpdate = true;
   };
-  birds.forEach((b, i) => setShape(i, b.sp));
+  far.forEach((b, i) => setShape(i, b.sp));
 
   const mat = birdMaterial();
   mat.userData.sunHooks(W);
@@ -259,7 +260,8 @@ export function buildBirds(ctx, world, { tier, W, onWater }) {
   // ---------- behaviour ----------
   const ground = (x, z) => T.height(x, z);
   const lakeAt = (x, z) => T.lakeDist(x, z) - LAKE.r; // < 0 over the water
-  const playerPos = new THREE.Vector3(HOME.x, 100, HOME.z);
+  const playerPos = new THREE.Vector3(HOME.x, 100, HOME.z); playerPos.level = LAKE.level;
+  const flock = await buildFlock(world, birds, { W, eye: playerPos });
   const audio = () => window.game?.audio;
   // calls go through the soundscape's outside bus (muffled indoors) with a far-carrying reference distance
   const call = (name, pos, gain = 0.5, ref = 30) => {
@@ -327,7 +329,7 @@ export function buildBirds(ctx, world, { tier, W, onWater }) {
   const crane = { t: rand(15, 30), active: false };
   function cranePass() {
     const lead = cranes[0], white = Math.random() < 0.12;
-    for (const b of cranes) setShape(birds.indexOf(b), white ? SP.sibcrane : SP.crane);
+    for (const b of cranes) setShape(far.indexOf(b), white ? SP.sibcrane : SP.crane);
     const a = Math.random() * 6.28, off = rand(-120, 120);
     const dx = Math.cos(a), dz = Math.sin(a), px = -dz, pz = dx;
     const cx = playerPos.x + px * off, cz = playerPos.z + pz * off;
@@ -590,16 +592,15 @@ export function buildBirds(ctx, world, { tier, W, onWater }) {
         const s = 0.45 * dt; b.pos.x += Math.cos(b.wdir) * s; b.pos.z += Math.sin(b.wdir) * s;
         b.fwd.lerp(_w.set(Math.cos(b.wdir), 0, Math.sin(b.wdir)), 1 - Math.exp(-6 * dt)).normalize();
       }
-      // pecking: the body dips forward
+      // pecking (the body dips forward: flock.js)
       b.peck = (b.peck || 0) - dt;
       if (b.peck < -rand(1, 3)) b.peck = 0.35;
-      b.fwd.y = b.peck > 0 && b.walk <= 0 ? -0.5 * Math.sin((b.peck / 0.35) * Math.PI) : 0;
-      b.fwd.normalize();
-      b.pos.y = fy + 0.085;
+      b.fwd.y = 0; b.fwd.normalize();
+      b.pos.y = fy + STAND;
       b.sit(dt); b.fold = damp(b.fold, 1, 8, dt); b.flap(dt, false, 0, 0);
       const near = Math.hypot(b.pos.x - playerPos.x, b.pos.z - playerPos.z) < 9;
       if (b.t < 0 || near) {
-        b.mode = 'fly'; b.goal = crowSpot(); b.alt = rand(6, 16); b.t = 0;
+        b.mode = 'fly'; b.landing = 0; b.goal = crowSpot(); b.alt = rand(6, 16); b.t = 0;
         if (near || Math.random() < 0.5) call('crow', b.pos, 0.4, 20);
       }
       return;
@@ -608,7 +609,7 @@ export function buildBirds(ctx, world, { tier, W, onWater }) {
     const d = _v.length();
     _v.setLength(Math.min(11, 2 + d * 0.5));
     const gy = ground(b.goal.x, b.goal.z);
-    const wantY = d < 14 ? gy + 0.06 : Math.max(fy, gy) + b.alt;
+    const wantY = d < 14 ? gy + STAND - 0.02 : Math.max(fy, gy) + b.alt;
     _v.y = THREE.MathUtils.clamp((wantY - b.pos.y) * 0.9, -3, 3.5);
     b.fly(_v, dt, 10);
     b.fold = damp(b.fold, 0, 10, dt);
@@ -617,14 +618,15 @@ export function buildBirds(ctx, world, { tier, W, onWater }) {
     b.glide = (b.glide || 0) - dt;
     if (b.glide < -rand(1.5, 3)) b.glide = rand(0.6, 1.2);
     b.flap(dt, climbing || b.glide <= 0 || d < 10, d < 10 ? 4.5 : 3.6, d < 10 ? 0.65 : 0.55);
-    b.dih = 0.06;
+    b.dih = 0.06; b.landing = d < 5 ? 1 : 0;
     if (d < 0.6 && b.pos.y - gy < 0.4) { b.mode = 'ground'; b.t = rand(10, 35); b.vel.set(0, 0, 0); b.fwd.y = 0; b.fwd.normalize(); }
   }
 
   // ---------- per frame ----------
-  const write = () => {
+  const write = (dt) => {
+    flock.write(dt);
     const a = ib.array;
-    birds.forEach((b, i) => {
+    far.forEach((b, i) => {
       const k = i * STRIDE, s = b.shown ? b.sp.span : 0, pv = b.prev;
       const A = k + inst.bA.o, B = k + inst.bB.o, C = k + inst.bC.o, PA = k + inst.bPA.o, PB = k + inst.bPB.o;
       a[PA] = pv.pos.x; a[PA + 1] = pv.pos.y; a[PA + 2] = pv.pos.z; a[PA + 3] = pv.s;
@@ -638,7 +640,7 @@ export function buildBirds(ctx, world, { tier, W, onWater }) {
   };
   // settle everyone, then keep the first frame's "previous" equal to the current
   for (let i = 0; i < 30; i++) step(1 / 30);
-  write(); write();
+  write(0.03); write(0.03);
 
   function step(dt) {
     if (W.player.value.y > -900) playerPos.copy(W.player.value);
@@ -656,7 +658,7 @@ export function buildBirds(ctx, world, { tier, W, onWater }) {
   world.updaters.push((dt) => {
     if (dt <= 0) return;
     step(Math.min(dt, 1 / 20));
-    write();
+    write(Math.min(dt, 1 / 20));
   });
   // debug: freeze one of each species in a row in front of the camera
   function lineup(cam, { phase = 0, amp = 0, fold = 0, dist = 6, head = Math.PI, dy = 0.6, gap = 2.2 } = {}) {
