@@ -2,8 +2,7 @@
 //  1. `dir` of every entry's view in src/data/views.json: the side its thing is best seen from (clear of others by rays cast
 //     from all round, its broad side, the light on it; `fix` keeps the one it has), and how far it turns from there before
 //     something is in the way (`turn` [left, right] °, or `free`);
-//  2. the journal's pictures, public/assets/ui/journal/<id>.webp (+ <id>.s.webp, a 20 px blur for what is not found
-//     yet): each entry's view as the stage shows it; work-<job>.webp for the jobs. (The journal's map: tools/bake-map.mjs.)
+//  2. the journal's pictures, public/assets/ui/journal/<id>.webp: each entry's view as the stage shows it; work-<job>.webp for the jobs. (The journal's map: tools/bake-map.mjs.)
 // npm run bake-journal [-- id …] — needs the dev server (PORT) and `cwebp`. Rerun after changing a model, the layout
 // or the light (after bake-geometry and bake-impostors).
 import { execFileSync } from 'node:child_process';
@@ -152,7 +151,6 @@ for (const s of shots) {
   const png = join(tmp, s.name + '.png');
   await page.screenshot({ path: png });
   webp(png, s.name + '.webp', 320);
-  webp(png, s.name + '.s.webp', 20, 60);
 }
 await page.evaluate(() => { const g = window.game; g.stage.on = false; g.stage.s = null; });
 console.log(`pictures: ${shots.length} in ${OUT}`);

@@ -84,7 +84,7 @@ export const actIcon = (act) => (act ? act.icon || OF[act.id] || (/^hammer/.test
 
 // the mouse with one button lit, or moved (the prompt, the hints, the controls page)
 const mouse = (d) => `<svg class="mouse" viewBox="0 0 14 20" aria-hidden="true"><rect x="1" y="1" width="12" height="18" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="${d}" fill="currentColor"/></svg>`;
-export const MOUSE = { left: mouse('M7 1.2A5.8 5.8 0 0 0 1.2 7v2.2H7z'), right: mouse('M7 1.2A5.8 5.8 0 0 1 12.8 7v2.2H7z'), move: mouse('M6.3 3.5h1.4v3.4H6.3z') };
+export const MOUSE = { left: mouse('M7 1.2A5.8 5.8 0 0 0 1.2 7v2.2H7z'), right: mouse('M7 1.2A5.8 5.8 0 0 1 12.8 7v2.2H7z'), wheel: mouse('M5.6 4.2h2.8v5H5.6z'), move: mouse('M6.3 3.5h1.4v3.4H6.3z') };
 // a control as it is drawn: its keys, or the touch control that does it (`c`: a row of CONTROLS, src/ui/i18n.js)
 export function glyph(c, touch = false) {
   if (touch) {

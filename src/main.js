@@ -82,6 +82,7 @@ class Game {
     mark('engine');
     window.game = this; // early, for debugging the load
     this.input = new Input(canvas);
+    this.input.windowed = () => this.ui?.modal || this.paused;
     this.ui = new UI(this.state);
     if (params.has('fps')) document.getElementById('fps').classList.add('on'); // the F3 meter on a phone (no keyboard)
     this.world = new World(this.engine);
@@ -470,6 +471,7 @@ class Game {
     if (!this.input.active) return;
     if (e.code === 'KeyJ' || e.code === 'Tab') { e.preventDefault(); ui.showJournal('book'); this.teach.note('journal'); }
     if (e.code === 'KeyM') ui.showJournal('map', true);
+    if (e.code === 'KeyH') this.hud?.hide(!this.hud.away);
     if (e.code === 'KeyE') this.inspect(this.focus);
   }
 
@@ -726,5 +728,7 @@ Game.prototype.tick = function (now) {
   this.pausedFrames = paused ? (this.pausedFrames || 0) + 1 : 0;
   // the journal covers the world: once its fade is over the world waits, and the map has the whole machine
   this.journalFrames = this.ui.open === 'journal' ? (this.journalFrames || 0) + 1 : 0;
-  if (e.pace(now, this.pausedFrames > 45 || this.journalFrames > 20 ? 0 : e.fpsCap)) this.frame(now);
+  const held = this.pausedFrames > 45 || this.journalFrames > 20;
+  if (held) this.input.endFrame(); // (the world stands: what the mouse and keys did meanwhile is not play)
+  if (e.pace(now, held ? 0 : e.fpsCap)) this.frame(now);
 };
