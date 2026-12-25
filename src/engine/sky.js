@@ -25,9 +25,10 @@ export const airSun = uniform(new THREE.Color()), airSky = uniform(new THREE.Col
 const GROUND_ALBEDO = new THREE.Color(0.075, 0.095, 0.045); // meadow + forest seen from afar
 
 // Cloud cover noise at a point of the cloud plane (metres) at time `t`: the clouds and their shadows alike.
-export const cloudField = (p, t = cloudClock) => {
+export const cloudField = (p, t = cloudClock, fine = true) => {
   const q = p.add(vec2(WIND_V.x, WIND_V.y).mul(t));
-  return mx_noise_float(q.mul(0.00074)).add(mx_noise_float(q.mul(0.0021)).mul(0.42)).add(mx_noise_float(q.mul(0.0062)).mul(0.2)).add(mx_noise_float(q.mul(0.00016).add(3.7)).mul(0.5)); // the last: open sky and cloudier stretches
+  const f = mx_noise_float(q.mul(0.00074)).add(mx_noise_float(q.mul(0.0021)).mul(0.42)).add(mx_noise_float(q.mul(0.00016).add(3.7)).mul(0.5)); // the last: open sky and cloudier stretches
+  return fine ? f.add(mx_noise_float(q.mul(0.0062)).mul(0.2)) : f;
 };
 
 // ---- Perez distribution with Preetham's turbidity fits (CPU side: coefficients per sun position) ----

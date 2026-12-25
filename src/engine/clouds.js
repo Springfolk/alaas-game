@@ -10,11 +10,11 @@ import {
 import { cloudField, cloudCover, cloudClock, CLOUD_Y, WIND_V } from './sky.js';
 import { mulberry32 } from '../util.js';
 
-const THICK = 1050;                    // tallest cumulus, m
+const THICK = 900;                     // tallest cumulus, m
 const MEAN = CLOUD_Y + 300;            // the height the drift is reprojected through
 const SPAN = 49152, FIELD = 512;       // the coarse field read by the march: metres across, texels
-const SIZE = { high: [4096, 640, 56], medium: [3072, 512, 44], low: [2048, 384, 30], mobile: [1536, 320, 28] }; // width, height, steps
-const STRIPS = 96;                     // frames a redraw takes
+const SIZE = { high: [4096, 768, 84], medium: [3072, 576, 64], low: [2048, 384, 36], mobile: [1536, 320, 34] }; // width, height, steps
+const STRIPS = 144;                    // frames a redraw takes
 const HOLD = 14, FADE = 5;             // s between redraws, s of the cross-fade
 
 // Tileable cellular (Worley) noise, three octaves summed: 1 at cell centres, 0 in the gaps
@@ -65,27 +65,28 @@ export function makeClouds(engine) {
   fieldMat.toneMapped = false;
   fieldMat.fragmentNode = Fn(() => {
     const p = U.eye.xz.add(uv().sub(0.5).mul(SPAN));
-    return vec4(cloudField(p, U.clock), 0, 0, 1);
+    return vec4(cloudField(p, U.clock, false), 0, 0, 1);
   })();
 
   // thickness 0–1 of the cloud standing over a point of the plane
   const column = (xz) => {
     const q = xz.sub(U.eye.xz).div(SPAN).add(0.5);
-    return smoothstep(cloudCover.sub(0.03), cloudCover.add(0.62), texture(field.texture, q).level(0).r);
+    return smoothstep(cloudCover.sub(0.12), cloudCover.add(0.5), texture(field.texture, q).level(0).r);
   };
   const drifted = (p) => p.add(vec3(WIND_V.x, 0, WIND_V.y).mul(U.clock));
-  // density at a point: a flat base, a domed top as high as the column is thick, eaten by billows
+  // density at a point: billows (round cells of ~700, 260 and 90 m) standing out of a level that rises towards a
+  // cloud's top and rim, so its crown is heaped and its base flat
   const density = Fn(([p, fine]) => {
     const h = p.y.sub(CLOUD_Y).div(THICK).toVar();
     const T = column(p.xz).toVar();
-    const dome = sqrt(T).mul(1.2).sub(h).toVar(); // round-shouldered, as high as the column is thick
     const d = float(0).toVar();
-    If(dome.greaterThan(0), () => {
+    If(T.greaterThan(h.mul(0.8)), () => {
       const q = drifted(p).toVar();
-      const big = texture3D(vol, q.div(1300)).level(0).r;
-      const small = texture3D(vol, q.div(360).add(vec3(0.37, 0.11, 0.73))).level(0).r;
-      const eat = float(1).sub(big).mul(0.8).add(float(1).sub(small).mul(mix(0.16, 0.34, fine)));
-      d.assign(clamp(dome.min(T.mul(2.2)).sub(eat.mul(mix(0.5, 0.95, h.clamp(0, 1)))).mul(3.2), 0, 1).mul(smoothstep(0, 0.05, h)));
+      const v = texture3D(vol, q.div(2800)).level(0).r.mul(0.62).add(texture3D(vol, q.div(1050).add(vec3(0.37, 0.11, 0.73))).level(0).r.mul(0.38)).toVar();
+      const level = mix(0.88, 0.2, T).add(h.mul(h.mul(0.75).add(0.35)));
+      const e = v.sub(level).toVar();
+      If(fine.greaterThan(0.5).and(e.greaterThan(0)), () => { e.subAssign(float(1).sub(texture3D(vol, q.div(330).add(vec3(0.7, 0.3, 0.1))).level(0).r).mul(0.12)); });
+      d.assign(clamp(e.mul(7), 0, 1).mul(smoothstep(0, 0.05, h)));
     });
     return d;
   });
@@ -141,7 +142,7 @@ export function makeClouds(engine) {
     const r = vec2(q.x.mul(0.82).add(q.y.mul(0.57)), q.y.mul(0.82).sub(q.x.mul(0.57)));
     const v = texture3D(vol, vec3(r.x.div(31000), r.y.div(7800), 0.4)).level(0).r.mul(0.62)
       .add(texture3D(vol, vec3(r.x.div(9000), r.y.div(1500), 0.8)).level(0).r.mul(0.38));
-    const ice = smoothstep(0.42, 0.95, v).mul(0.34).mul(smoothstep(0.05, 0.3, dir.y)).toVar();
+    const ice = smoothstep(0.42, 0.95, v).mul(0.24).mul(smoothstep(0.05, 0.3, dir.y)).toVar();
     const iceC = U.light.mul(hg(0.6).mul(0.5).add(0.06)).add(U.top.mul(0.5));
     const rest = float(1).sub(A).mul(ice);
     return vec4(C.add(iceC.mul(rest)), A.add(rest));
