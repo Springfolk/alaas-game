@@ -84,6 +84,7 @@ export class AudioScape {
     if (this.started) this.startBeds();
   }
 
+  aloft = 0;
   start() {
     this.started = true;
     this.ctx.resume?.();
@@ -178,11 +179,13 @@ export class AudioScape {
 
     const pos = player?.pos || { x: px, y: py, z: pz };
     const house = this.houseAt(pos.x, pos.z);
-    const inside = (game.engine?.exposureTarget ?? 0) > 0.7 || !!house;
-    this.indoor += ((inside ? 1 : 0) - this.indoor) * (1 - Math.exp(-dt / 0.35));
+    const up = this.aloft; // 0–1: the view is away over the land (the time-lapse: src/interact/passage.js)
+    const inside = up < 0.3 && ((game.engine?.exposureTarget ?? 0) > 0.7 || !!house);
+    this.indoor += ((inside ? 1 : 0) - this.indoor) * (1 - Math.exp(-dt / (up > 0 ? 0.8 : 0.35)));
     const k = this.indoor;
     this.muffle.frequency.setTargetAtTime(20000 * Math.pow(650 / 20000, k), t, 0.08);
     this.outside.gain.setTargetAtTime(1 - 0.55 * k, t, 0.08);
+    for (const [name, b] of Object.entries(this.beds)) if (name !== 'room' && b.rate !== up) { b.rate = up; b.src.playbackRate.setTargetAtTime(1 + 0.22 * up, t, 0.4); }
 
     // wind gusts: slow random walk
     this.gustT -= dt;
@@ -200,9 +203,9 @@ export class AudioScape {
     for (const p of game.world?.placed || []) if (p.model === 'sacred-birch') sacred = Math.max(sacred, 1 - smooth(6, 45, Math.hypot(pos.x - p.x, pos.z - p.z)));
     const g = this.gust, dusk = 1 - smooth(4, 26, game.engine?.sunElev ?? 40); // a low sun: still air, insects down, cuckoo and snipe
     const mix = {
-      'wind-larch': (0.12 + 0.75 * forest) * (0.55 + 0.45 * g),
+      'wind-larch': (0.12 + 0.75 * forest) * (0.55 + 0.45 * g) + 0.3 * up,
       birch: (0.12 + 0.35 * edge + 0.45 * sacred + 0.12 * (1 - forest)) * (0.5 + 0.5 * g),
-      breeze: (0.42 - 0.16 * dusk) * (1 - forest) * (0.45 + 0.55 * g),
+      breeze: (0.42 - 0.16 * dusk) * (1 - forest) * (0.45 + 0.55 * g) + 0.45 * up,
       insects: (0.32 - 0.2 * dusk) * (1 - forest) * (1 - 0.5 * nearWater) + 0.06,
       lake: 0.9, // distance done by its panner
       mosquito: (0.12 + 0.05 * dusk) * nearWater + 0.06 * forest + 0.03 * dusk,
@@ -227,12 +230,12 @@ export class AudioScape {
 
     // ambient calls
     for (const [kind, def] of Object.entries(CALLS)) {
-      this.timers[kind] -= dt;
+      this.timers[kind] -= dt * (1 + 5 * up); // hours pass: the calls crowd together
       if (this.timers[kind] > 0) continue;
       this.timers[kind] = rand(...def.gap);
       if (kind === 'cuckoo' && Math.random() < 0.25) this.timers[kind] = rand(4, 9); // cuckoos call in bouts
       if (def.dusk !== undefined && Math.random() > (def.dusk ? dusk : 1 - dusk)) continue;
-      const p = this.where(def.at, pos);
+      const p = this.where(def.at, up > 0.3 ? { x: px, y: py, z: pz } : pos);
       this.shot(pick(def.clips), p, def.gain * rand(0.75, 1.1), def.ref, this.outside, rand(0.96, 1.04));
     }
   }

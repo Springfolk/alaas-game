@@ -4,8 +4,15 @@ export const LANG_NAMES = { sah: 'Сахалыы', en: 'English', ru: 'Русс�
 
 export const T = {
   subtitle: { sah: 'Киин Саха сирин алааһыгар сайылык', en: 'a summer homestead in Central Yakutia', ru: 'летняя усадьба в алаасе Центральной Якутии' },
-  loading: { sah: 'бэлэмнэнии…', en: 'loading…', ru: 'загрузка…' },
-  preparing: { sah: 'бэлэмнэнии…', en: 'preparing…', ru: 'подготовка…' },
+  // what the loading screen says is being made (src/ui/loading.js)
+  load_sky: { sah: 'Халлаан', en: 'Sky', ru: 'Небо' },
+  load_ground: { sah: 'Алаас', en: 'Alaas', ru: 'Алаас' },
+  load_homestead: { sah: 'Сайылык', en: 'Summer homestead', ru: 'Сайылык' },
+  load_forest: { sah: 'Тыа', en: 'Taiga', ru: 'Тайга' },
+  load_grass: { sah: 'От', en: 'Meadow', ru: 'Луг' },
+  load_lake: { sah: 'Күөл', en: 'Lake', ru: 'Озеро' },
+  load_life: { sah: 'Көтөрдөр', en: 'Birds', ru: 'Птицы' },
+  load_light: { sah: 'Күн сырдыга', en: 'Sunlight', ru: 'Солнечный свет' },
   clickToWalk: { sah: 'хаамарга баттаа', en: 'click to walk', ru: 'нажмите, чтобы начать' },
   tapToWalk: { sah: 'хаамарга баттаа', en: 'tap to walk', ru: 'нажмите, чтобы начать' }, // a phone
   restUntil: { sah: 'Хаһааҥҥа диэри сынньанаҕын?', en: 'Rest until…', ru: 'Отдохнуть до…' },
@@ -31,8 +38,6 @@ export const T = {
   vResHint: { sah: 'Аҕыйах пиксел — түргэн, сымнаҕас хартыына', en: 'Fewer pixels: faster, softer picture', ru: 'Меньше пикселей — быстрее, мягче картинка' },
   vDynres: { sah: 'Уларыйар чуолкайа', en: 'Adaptive resolution', ru: 'Адаптивное разрешение' },
   vDynresHint: { sah: 'Хартыына хойутаатаҕына чуолкайа кыратык түһэр', en: 'Drops pixels for a moment when frames run late', ru: 'Ненадолго снижает разрешение, когда кадры опаздывают' },
-  vFps: { sah: 'Кадр түргэнэ', en: 'Frame rate cap', ru: 'Предел частоты кадров' },
-  vFpsHint: { sah: '60 — налыын, 30 — компьютеры харыстыыр', en: '60 is smoother, 30 spares the computer', ru: '60 — плавнее, 30 бережёт компьютер' },
   vShadow: { sah: 'Күлүк чуолкайа', en: 'Shadow detail', ru: 'Детализация теней' },
   vShadowHint: { sah: 'Чуолкай күлүк видеопамяты ылар', en: 'Sharper shadows take video memory', ru: 'Чёткие тени занимают видеопамять' },
   vShadowFar: { sah: 'Күлүк ырааҕа', en: 'Shadow distance', ru: 'Дальность теней' },
@@ -67,7 +72,8 @@ export const T = {
   gGraphics: { sah: 'Хартыына', en: 'Graphics', ru: 'Графика' },
   motion: { sah: 'Камера хамсааһына', en: 'Camera motion', ru: 'Движение камеры' },
   smooth: { sah: 'Көрүү намчыта', en: 'Look smoothing', ru: 'Плавность обзора' },
-  battery: { sah: 'Батарейканы харыстааһын', en: 'Battery saver', ru: 'Экономия батареи' },
+  fpsRate: { sah: 'Кадр түргэнэ', en: 'Frame rate', ru: 'Частота кадров' },
+  fpsAuto: { sah: 'Уларыйар', en: 'Adaptive', ru: 'Адаптивная' },
   readMore: { sah: 'Сиһилии', en: 'Read more', ru: 'Подробнее' },
   about: { sah: 'Оонньуу туһунан', en: 'About', ru: 'Об игре' },
   openSource: { sah: 'Аһаҕас куод — GitHub', en: 'Open source on GitHub', ru: 'Открытый код на GitHub' },

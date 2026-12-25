@@ -10,6 +10,7 @@ import { puffTexture } from './textures.js';
 import { TIER } from '../../engine/tier.js';
 import { mulberry32 } from '../../util.js';
 import { airSun, airSky, airDir } from '../../engine/sky.js';
+import { Instances } from '../../engine/instances.js';
 
 // Tileable gradient noise, three octaves (lattice 8, 24, 48 cells; weights as the procedural one had: 0.6, 0.3,
 // 0.12) in one 256² channel, stored as n × 0.5 + 0.5.
@@ -51,7 +52,7 @@ export function makeSmoke(origin, wind, opts = {}) {
   const fade = new Float32Array(count * 3); // alpha, seed, age 0..1
   const attr = new THREE.InstancedBufferAttribute(fade, 3).setUsage(THREE.DynamicDrawUsage);
   const a = instancedBufferAttribute(attr);
-  const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true });
+  const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, forceSinglePass: true, side: THREE.DoubleSide, fog: true });
   const tex = puffTexture();
   // rolling noise erodes each puff into wisps as it ages: two copies of the baked noise sliding through each other
   const q = uv().sub(0.5), nt = smokeNoise();
@@ -66,7 +67,7 @@ export function makeSmoke(origin, wind, opts = {}) {
   const c = dot(normalize(positionWorld.sub(cameraPosition)), airDir), fwd = float(0.36).div(pow(float(1.64).sub(c.mul(1.6)), 1.5));
   mat.colorNode = lit.mul(airSun.mul(float(0.5).add(fwd.mul(0.3))).add(airSky.mul(0.9)));
   mat.name = 'smoke';
-  const mesh = new THREE.InstancedMesh(geo, mat, count);
+  const mesh = new Instances(geo, mat, count);
   mesh.castShadow = false; mesh.receiveShadow = false;
   mesh.frustumCulled = false;
   mesh.renderOrder = 5;

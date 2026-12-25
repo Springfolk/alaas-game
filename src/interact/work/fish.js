@@ -54,7 +54,7 @@ export class Fish {
     const across = V(0, 1, 0).applyQuaternion(q0).cross(V(0, 1, 0)).normalize(), q = new THREE.Quaternion(), r = new THREE.Quaternion();
     // its weight's middle (its own frame): the mean of its vertices (laths and hoops, evenly divided)
     const mid = V(0, 0, 0), inv = o.matrixWorld.clone().invert(); let n = 0;
-    o.traverse((m) => { if (!m.isMesh || m.isInstancedMesh) return; const a = m.geometry.attributes.position; _m.multiplyMatrices(inv, m.matrixWorld); for (let i = 0; i < a.count; i++, n++) mid.add(_w.fromBufferAttribute(a, i).applyMatrix4(_m)); });
+    o.traverse((m) => { if (!m.isMesh || m.isInstances) return; const a = m.geometry.attributes.position; _m.multiplyMatrices(inv, m.matrixWorld); for (let i = 0; i < a.count; i++, n++) mid.add(_w.fromBufferAttribute(a, i).applyMatrix4(_m)); });
     mid.divideScalar(n || 1);
     let best = null, low = Infinity;
     for (let a = -0.25; a <= 0.25; a += 0.01) {
@@ -70,7 +70,7 @@ export class Fish {
     o.position.copy(at.p); o.quaternion.copy(at.q); o.updateMatrixWorld(true);
     let up = -Infinity;
     o.traverse((m) => {
-      if (!m.isMesh || m.isInstancedMesh) return;
+      if (!m.isMesh || m.isInstances) return;
       const a = m.geometry.attributes.position;
       for (let i = 0; i < a.count; i++) { _w.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld); up = Math.max(up, w.drawnAt(_w.x, _w.z) + 0.002 - _w.y); }
     });

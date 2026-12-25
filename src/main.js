@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { Engine } from './engine/engine.js';
 import { setAnisotropy, setTextureRenderer, sharpenTextures } from './engine/materials.js';
-import { bootDone, bootFailed, restoreLost, resumeSpot, isPhone, PRESETS } from './engine/tier.js';
+import { bootDone, bootFailed, restoreLost, resumeSpot, PRESETS } from './engine/tier.js';
 import { VIDEO, fromOpts, toOpts, needsReload, applyLive } from './engine/video.js';
 import { releaseGeometry } from './load/release.js';
 import { offline } from './load/offline.js';
@@ -23,6 +23,7 @@ import { isShadowProxy } from './engine/merge.js';
 import { T, CONTROLS, LANGS, LANG_NAMES, tr, detectLang } from './ui/i18n.js';
 import { Guide } from './ui/guide.js';
 import { Stage } from './ui/stage.js';
+import { Loading, loadFailed } from './ui/loading.js';
 import { Teach } from './ui/teach.js';
 import { Hints } from './interact/hints.js';
 import { Framed } from './interact/framed.js';
@@ -34,6 +35,7 @@ import { instrument, event } from './load/prof.js';
 const _gen = new THREE.Vector3(); // (pickFocus)
 
 const KEY = 'alaas-v1';
+const RATES = ['auto', 30, 45, 60, 75, 90]; // Settings: the frame rate
 const params = new URLSearchParams(location.search);
 if (params.has('remotelog') || params.has('perftest')) import('./load/remotelog.js'); // phone debugging: console + heartbeat to /__log (tools/phonelog.mjs)
 const audioModules = import.meta.glob('./audio/audio.js');
@@ -46,11 +48,14 @@ const keyartShown = () => !!keyart && getComputedStyle(keyart).display !== 'none
 const setRes = (e, k) => { e.renderer.setPixelRatio(e.pixelRatio() * k); e.renderer.setSize(innerWidth, innerHeight, false); };
 
 function loadSave() {
-  const def = { lang: detectLang(), found: [], done: [], settings: { sens: 1, fov: 72, vol: 0.85, quality: 'auto', invertY: false, motion: 1, smooth: 0 } };
+  const def = { lang: detectLang(), found: [], done: [], settings: { sens: 1, fov: 72, vol: 0.85, quality: 'auto', invertY: false, motion: 1, smooth: 0, fps: 'auto' } };
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
     // the language comes from the browser until the player picks one (langSet)
     if (s) {
+      const o = s.settings; // (an older save's battery saver and frame cap)
+      if (o && !o.fps && (o.batterySaver || o.video?.fps === 30)) o.fps = 30;
+      if (o) delete o.batterySaver;
       return { ...def, ...s, lang: s.langSet ? s.lang : def.lang, settings: { ...def.settings, ...s.settings } };
     }
   } catch { /* storage blocked */ }
@@ -91,13 +96,8 @@ class Game {
     // Loading (docs/loading.md): the world is drawn behind the title from the first frames (sky, ground,
     // homestead, then nature) while its shaders build in time slices (src/load/stream.js) and pure-CPU
     // generation runs in workers (src/load/workers.js); "click to walk" once nothing is left to build.
-    const go = document.getElementById('go');
-    let shown = 0, built = 0;
-    const status = (stage) => {
-      const f = shown = Math.max(shown, 0.4 * built + 0.6 * this.stream.progress * built); // shaders: the bigger part
-      go.textContent = f < 0.6 ? `${Math.round(f / 0.6 * 100)}%${stage ? ' · ' + stage : ''}` : `${this.tt(T.preparing)} ${Math.round((f - 0.6) / 0.4 * 100)}%`;
-    };
     this.stream = new ShaderStream(this.engine.renderer);
+    const load = this.loading = new Loading(this, this.stream);
     shareShadowShaders(this.engine.renderer);
     this.stream.urgent = (o) => o.name === 'ground' || o.name === 'forest-canopy' || o.name === 'forest-impostors';
     // collect() puts every layer in every pass: a shadow proxy (src/engine/merge.js) is drawn only with the shadow pass's material
@@ -111,7 +111,7 @@ class Game {
     // the loading view must see the world from where it will be played (again once the floors exist)
     const place = () => { if (at) this.player.place(at[0], at[1], at[2] ?? 0); else this.player.place(START.x, START.z, START.yaw); this.player.update(0); };
     this.engine.onLost = () => restoreLost(at); // lost while loading: back to this same spot (in play: where the player stands, below)
-    await this.world.build((f, stage) => { built = f; status(stage); }, () => { place(); return this.preview(status); }); // the homestead's build code starts once the sky shows
+    await this.world.build((f, stage) => load.stage(stage, f), () => { place(); return this.preview(() => load.paint()); }); // the homestead's build code starts once the sky shows
     place();
     mark('built');
     releaseGeometry(this); // vertex arrays the GPU holds leave the JS heap before the warm-up (src/load/release.js)
@@ -125,6 +125,7 @@ class Game {
     // the time of the day last rested to (for day too: a second sky builds the pipeline every later change draws with)
     if (!params.has('sun') && !KEYART) setTime(this.engine, timeOf(this.save));
     if (params.has('sun')) { const [e, a] = params.get('sun').split(',').map(Number); this.engine.setSun(e, a ?? this.engine.sunAz); }
+    load.stage('light', 1);
     await this.warmUp();
     await painted;
     mark('warm');
@@ -145,7 +146,8 @@ class Game {
     bootDone(); // the boot guard's mark (src/engine/tier.js): this load was not killed
     mark('ready');
     document.getElementById('fade').classList.add('clear');
-    this.reveal(() => { go.textContent = this.startLabel(); });
+    load.done(this.startLabel()); // the strip lies open while the key art fades
+    this.reveal(() => {});
     document.getElementById('title').addEventListener('click', () => this.start());
     document.getElementById('pause').addEventListener('click', () => this.resume());
     for (const b of document.querySelectorAll('#pause [data-page]')) b.onclick = () => this.pausePage(b.dataset.page);
@@ -172,7 +174,8 @@ class Game {
     };
     watchSelects((name, v) => {
       if (name === 'lang') this.setLang(v);
-      else if (name === 'q') { this.setQuality(v); }
+      else if (name === 'q') this.setQuality(v);
+      else if (name === 'fps') { this.save.settings.fps = v === 'auto' ? v : +v; this.persist(); this.fillQuality(); }
       else if (name.startsWith('v-')) this.setVideo(name.slice(2), VIDEO.find((o) => o.key === name.slice(2)).values.find((x) => String(x) === v));
     });
     if (params.has('auto')) this.start(true);
@@ -288,15 +291,14 @@ class Game {
     for (const el of document.querySelectorAll('.ver')) el.textContent = 'v' + version;
     for (const el of document.querySelectorAll('[data-ic]')) if (!el.firstChild) { el.innerHTML = icon(el.dataset.ic, el.className); el.className = ''; el.style.display = 'contents'; }
     // the controls, drawn: on a phone its own (stick, drag, buttons), else the keys and the mouse
-    const touch = !!this.touch;
+    const touch = !!this.touch || TouchControls.wanted(); // (first drawn before the controls exist)
     const keys = () => CONTROLS.filter((c) => !touch || c.touch)
       .map((c) => `<span>${glyph(c, touch)}</span><span>${this.tt(c.label)}</span>`).join('');
     document.getElementById('keys-pause').innerHTML = keys();
     fillSelects('lang', LANGS.map((l) => [l, LANG_NAMES[l]]), lang);
     this.fillQuality?.();
     this.teach?.show(null);
-    const go = document.getElementById('go');
-    if (this.ready && this.title) go.textContent = this.startLabel();
+    if (this.ready && this.title) this.loading.label(this.startLabel());
   }
   setLang(lang) {
     this.state.lang = lang;
@@ -321,9 +323,10 @@ class Game {
     this.ui.setMenu(true);
     this.teach.note('pause');
   }
-  // the pause window, open on the controls (a phone: its back button shows the list)
+  // the pause window: its list and the settings side by side (a phone: the list, with the language and the volume in it)
   showPause() {
-    this.pausePage('controls');
+    this.pausePage('settings');
+    document.querySelector('#pause .menu').classList.remove('paged');
     document.getElementById('pause').classList.add('show');
   }
   // one of its pages (settings, controls, about); none: back to the list (a phone)
@@ -338,11 +341,11 @@ class Game {
   fillQuality() {
     const s = this.save.settings, q = s.quality, cap = (v) => v[0].toUpperCase() + v.slice(1);
     fillSelects('q', ['auto', 'high', 'medium', 'low', 'mobile', 'custom'].map((v) => [v, this.tt(T['q' + cap(v)])]), q);
+    fillSelects('fps', RATES.map((v) => [String(v), v === 'auto' ? this.tt(T.fpsAuto) : String(v)]), String(s.fps));
     if (!this.bootVideo) return; // (the engine not up yet)
     const v = this.shownVideo(), adv = document.getElementById('v-adv');
     if (!adv.firstChild) {
-      const phone = this.engine?.phone ?? isPhone();
-      adv.innerHTML = VIDEO.filter((o) => !(o.desktop && phone)).map(({ key, values }) => {
+      adv.innerHTML = VIDEO.map(({ key, values }) => {
         const label = `<span class="vl"><span data-t="v${cap(key)}"></span><small data-t="v${cap(key)}Hint"></small></span>`;
         return typeof values[0] === 'boolean' ? `<label class="row" data-v="${key}">${label}<input type="checkbox" id="v-${key}"></label>` : `<div class="row" data-v="${key}">${label}<span class="sel up" data-sel="v-${key}"></span></div>`;
       }).join('');
@@ -415,12 +418,9 @@ class Game {
       el[prop] = s[key];
       el.oninput = () => { s[key] = parse(el[prop]); this.applySettings(); this.persist(); };
     };
-    bind('s-sens', 'sens'); bind('s-fov', 'fov'); bind('s-vol', 'vol');
+    bind('s-sens', 'sens'); bind('s-fov', 'fov'); bind('s-vol', 'vol'); bind('s-vol2', 'vol');
     bind('s-inv', 'invertY', Boolean, 'checked');
     for (const k of ['motion', 'smooth']) if (document.getElementById('s-' + k)) bind('s-' + k, k); // sliders 0..1, if the UI has them
-    bind('s-battery', 'batterySaver', Boolean, 'checked'); // read by the perf code (save.settings.batterySaver)
-    if (s.batterySaver == null && this.engine) document.getElementById('s-battery').checked = !!this.engine.autoSaver; // auto until toggled
-    document.getElementById('s-battery').closest('.row').style.display = this.engine?.phone ? 'none' : ''; // phones stay at 30
     this.fillQuality();
     document.getElementById('fovv')?.replaceChildren(s.fov + '°');
   }
@@ -557,7 +557,7 @@ class Game {
         t.userData.sphere = b.isEmpty() ? null : b.getBoundingSphere(new THREE.Sphere());
       }
       const sp = t.userData.sphere;
-      if (!sp || sp.center.distanceTo(cp) - sp.radius < this.ray.far) targets.push(t);
+      if (!sp || (sp.center.distanceTo(cp) - sp.radius < this.ray.far && (sp.radius > 1.5 || !this.hints?.walled(cp, sp.center)))) targets.push(t);
     }
     const hits = this.ray.intersectObjects(targets, true);
     // small things lie on or in big ones (a knife on a bench, silver beside a coat): among the hits
@@ -682,22 +682,18 @@ const fail = (e) => {
   if (engine?.deviceBroken()) { engine.renderer.onDeviceLost({ api: 'WebGPU', message: String(e), reason: 'broken' }); return; } // restored like a loss
   console.error(e, e?.stack);
   bootFailed(); // the next load steps down (src/engine/tier.js)
-  const go = document.getElementById('go');
-  go.style.animation = 'none';
-  go.style.textTransform = 'none';
-  go.textContent = 'failed to start: ' + (e?.message || e);
+  loadFailed('failed to start: ' + (e?.message || e));
 };
 addEventListener('error', (e) => { if (!window.game?.ready) fail(e.error || e.message); });
 addEventListener('unhandledrejection', (e) => { if (!window.game?.ready) fail(e.reason); });
-document.getElementById('go').textContent = '· · ·';
 new Game().boot().catch(fail);
 
-// Frame pacing (perf): a steady 60 fps (30 with the battery saver) in play, on the title and in menus;
+// Frame pacing (perf): the chosen frame rate (src/engine/pacing.js) in play, on the title and in menus;
 // once the pause menu has settled (TRAA converged) or the journal is up no frames are drawn until it closes. Engine.pace counts
-// display refreshes, so a 120 Hz screen draws exactly every other one.
+// display refreshes, so a 120 Hz screen draws exactly every other one for 60.
 Game.prototype.tick = function (now) {
   const e = this.engine, s = this.save.settings;
-  e.fpsCap = e.phone || (s.batterySaver ?? e.autoSaver) ? 30 : e.opts.fps; // phones: always 30
+  e.setRate(s.fps === 'auto' && e.batteryLow ? 30 : s.fps);
   const paused = document.getElementById('pause')?.classList.contains('show');
   this.pausedFrames = paused ? (this.pausedFrames || 0) + 1 : 0;
   // the journal covers the world: once its fade is over the world waits, and the map has the whole machine

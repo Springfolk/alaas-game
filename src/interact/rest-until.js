@@ -1,12 +1,15 @@
-// Resting: sat on a bench, the player may wait for another time of the day (src/world/daytime.js). A second tap while
-// sitting opens the choice (index.html #rest); the view closes its eyes and opens on the new light.
+// Resting: sat on a bench, or by a haystack, the hay crew's camp or the sledge, the player may wait for another time of the
+// day (src/world/daytime.js): a tap opens the choice (index.html #rest), and the time passes before the eyes
+// (src/interact/passage.js); with motion turned down the view closes them and opens on the new light.
 import { TIMES, setTime, timeOf } from '../world/daytime.js';
+import { Passage } from './passage.js';
 import { icon } from '../ui/icons.js';
 import { T } from '../ui/i18n.js';
 
 export class RestUntil {
   constructor(game) {
     this.game = game;
+    this.passage = new Passage(game);
     this.el = document.getElementById('rest');
     this.act = { id: 'rest', icon: 'dusk', label: { sah: 'сынньан', en: 'rest a while', ru: 'отдохнуть' }, run: async () => this.show() };
     this.el.addEventListener('click', (e) => {
@@ -25,11 +28,19 @@ export class RestUntil {
     if (this.busy) return;
     this.busy = true;
     g.closeUI();
+    if (!g.stage.still) {
+      const from = timeOf(g.save);
+      await this.passage.go(from, id);
+      g.save.time = id; g.persist(); g.interact.passed();
+      g.ui.murmur(TIMES[id].name, 3200);
+      this.busy = false;
+      return;
+    }
     dip.classList.add('ride', 'on');
     await new Promise((ok) => setTimeout(ok, 700));
     g.save.time = id;
     setTime(g.engine, id);
-    g.engine.adaptFast = 2;
+    g.engine.adaptFast = 2; g.interact.passed();
     g.persist();
     await new Promise((ok) => setTimeout(ok, 900));
     dip.classList.remove('on');

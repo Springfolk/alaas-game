@@ -39,7 +39,7 @@ function clusters(root, inv, skip) {
   root.traverse((o) => {
     if (!o.isMesh || skip(o) || !o.geometry?.attributes.position) return;
     const m = o.material;
-    if (Array.isArray(m) || m.transparent || m.visible === false || m.colorWrite === false || o.isInstancedMesh) return;
+    if (Array.isArray(m) || m.transparent || m.visible === false || m.colorWrite === false || o.isInstances) return;
     for (let p = o; p && p !== root.parent; p = p.parent) if (!p.visible) return;
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
     sp.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);

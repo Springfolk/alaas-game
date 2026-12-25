@@ -33,17 +33,6 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const imgSrc = (s) => /^(https?:|data:|\/)/.test(s) ? s : versioned(import.meta.env.BASE_URL + s.replace(/^(\.\/|public\/)/, ''));
 
-// Title loading bar: mirrors main.js's `#go` status line ("45% · stage", then "preparing… 60%").
-{
-  const go = $('#go'), bar = $('#loadbar'), title = $('#title'), lbl = $('#startlbl');
-  if (go && bar) new MutationObserver(() => {
-    const t = go.textContent.trim(), m = t.match(/(\d+)%/);
-    if (/^failed/i.test(t)) title.classList.add('error');
-    if (m) bar.style.setProperty('--p', /^\d+%/.test(t) ? 0.6 * m[1] / 100 : 0.6 + 0.4 * m[1] / 100);
-    if (window.game?.ready) { bar.style.setProperty('--p', 1); title.classList.add('ready'); lbl.textContent = t; }
-  }).observe(go, { childList: true, characterData: true, subtree: true });
-}
-
 export class UI {
   constructor(state) {
     this.state = state; // { lang, found: Set }
@@ -339,6 +328,13 @@ export class UI {
 
   // A beat (docs/ui.md), no window: `html` is its body. A saying (`say`): a caption low in the view, a <b> line
   // and a <small> by-line.
+  // a line of words, fading in and out by itself; none: gone
+  murmur(o, ms = 5200) {
+    const el = document.getElementById('murmur');
+    clearTimeout(this.murT);
+    if (o) { el.textContent = this.t(o); this.murT = setTimeout(() => el.classList.remove('on'), ms); }
+    el.classList.toggle('on', !!o);
+  }
   toast(html, ms = 3600, cls = 'say') {
     const d = document.createElement('div');
     d.className = 'toast pane ' + cls;

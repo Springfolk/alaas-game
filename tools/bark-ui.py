@@ -194,13 +194,16 @@ def leaf(rng, W, H):
 def slip(rng, W, H):  # a strip of the white side, bare edges
     sheet(rng, bark_outer(5, 0, 0.24), W - 0.5, H - 0.5, 0, 0, 0.05, 0.075, 0.03, thick=0.03, tear=0.012)
 
+def strip(rng, W, H):  # the loading scroll: a long strip of the white side, its lenticels showing
+    sheet(rng, bark_outer(14, 0, 0.62), W - 0.5, H - 0.42, 0, 0, 0.05, 0.06, 0.03, thick=0.035, tear=0.014)
+
 def plate(rng, W, H, tone=('#4a2c17', '#7d5130')):  # a planed larch plate, its rim cut down
     m = larch(*tone); slab(W - 0.4, H - 0.4, 0, 0.13, 0.17, m, 0.055); slab(W - 0.6, H - 0.6, 0.05, 0.17, 0.12, m, 0.035)
 
 def tag(rng, W, H):  # a tab of leather
     o = slab(W - 0.4, H - 0.4, 0, 0.08, 0.12, leather(), 0.05); stitch(rng, o, W - 0.4, H - 0.4, 0.1, [plain('hair', '#e8dcc2')], 0.17, 0.011, lean=0.04)
 
-PIECES = {'book': (book, 17.6, 10.8), 'leaf': (leaf, 7.2, 9.6), 'slip': (slip, 6.4, 2.0), 'plate': (plate, 4.0, 1.2), 'tag': (tag, 3.6, 1.0)}
+PIECES = {'book': (book, 17.6, 10.8), 'leaf': (leaf, 7.2, 9.6), 'slip': (slip, 6.4, 2.0), 'strip': (strip, 13.4, 1.4), 'plate': (plate, 4.0, 1.2), 'tag': (tag, 3.6, 1.0)}
 
 def render(name):
     fn, W, H = PIECES[name]

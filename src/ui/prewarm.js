@@ -34,6 +34,7 @@ export async function prewarmUI(game) {
     if (touch) touch.show = 'play';
     ui.setPrompt(BY_ID[id], { act: { id: 'strike', label: { en: 'Alaas' } }, read: true, put: { id: 'down' } }); // with every part it can have
     ui.toast('<b>Алаас</b><small>Алаас</small>', 1e9);
+    ui.murmur({ en: 'Алаас' });
     ui.discovered(id);
     await frames(3);
     on('#dot', 'on'); on('.tc-btn', 'down'); on('.tc-stick', 'on');
@@ -90,7 +91,7 @@ export async function prewarmUI(game) {
     for (const u of undo.reverse()) u();
     ui.state.lang = lang; root.style.removeProperty('--nm');
     if (touch) touch.show = null;
-    ui.close(); ui.setPrompt(null); ui.toasts.replaceChildren();
+    ui.close(); ui.setPrompt(null); ui.murmur(null); ui.toasts.replaceChildren();
     ui.card.innerHTML = ui.lightbox.innerHTML = '';
     ui.current = undefined; ui.kind = undefined; ui.marks = null;
     root.classList.remove('prewarm', 'bare');

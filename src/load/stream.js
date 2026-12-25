@@ -10,6 +10,7 @@
 // Uses three r186 renderer internals (`_renderObjectDirect`, `_objects`, `_nodes`, `_pipelines`, state fields).
 import { Sphere, Vector3 } from 'three/webgpu';
 import { enter, exit, span } from './prof.js';
+import { note } from './note.js';
 import { urlFlag } from '../util.js';
 import { TIER } from '../engine/tier.js';
 
@@ -136,7 +137,7 @@ export class ShaderStream {
         s.total++;
         it = { ro, group, drawRange: object.geometry.drawRange, state: s.state(lightsNode), bias: s.bias, view: 0, x: 0, y: 0, z: 0, r: -1, done: false };
         const g = object.geometry;
-        if (!object.isInstancedMesh && g?.attributes?.position && !g.isInstancedBufferGeometry) {
+        if (!object.isInstances && g?.attributes?.position && !g.isInstancedBufferGeometry) {
           if (!g.boundingSphere) g.computeBoundingSphere();
           _s.copy(g.boundingSphere).applyMatrix4(object.matrixWorld);
           if (_s.radius < 1e4) { it.x = _s.center.x; it.y = _s.center.y; it.z = _s.center.z; it.r = _s.radius; }
@@ -216,7 +217,7 @@ export class ShaderStream {
     sched.yield = () => { this.apply(outside); exit(); return y.call(sched).then(() => { enter('nodes'); Object.assign(outside, this.state(state.ln)); this.apply(state); }); };
     enter('nodes');
     try {
-      if (!this.built(ro)) { if (this.sync) r._nodes.getForRender(ro); else await r._nodes.getForRenderAsync(ro); }
+      if (!this.built(ro)) { note('shader', ro.material.name || ro.object.name || ro.material.type); if (this.sync) r._nodes.getForRender(ro); else await r._nodes.getForRenderAsync(ro); }
       r._geometries.updateForRender(ro);
       r._nodes.updateForRender(ro);
       r._bindings.updateForRender(ro);

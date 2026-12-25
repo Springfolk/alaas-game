@@ -1,6 +1,7 @@
 // Bakes what the inspect stage and the journal need from the game itself (docs/ui.md, docs/loading.md):
-//  1. `dir` (and `free`) of every entry's view in src/data/views.json: the side its thing is best seen from, found by
-//     casting rays at it from all round (entries with `fix`, `cam` or `photo` keep what they have);
+//  1. `dir` of every entry's view in src/data/views.json: the side its thing is best seen from (clear of others by rays cast
+//     from all round, its broad side, the light on it; `fix` keeps the one it has), and how far it turns from there before
+//     something is in the way (`turn` [left, right] °, or `free`);
 //  2. the journal's pictures, public/assets/ui/journal/<id>.webp (+ <id>.s.webp, a 20 px blur for what is not found
 //     yet): each entry's view as the stage shows it; work-<job>.webp for the jobs. (The journal's map: tools/bake-map.mjs.)
 // npm run bake-journal [-- id …] — needs the dev server (PORT) and `cwebp`. Rerun after changing a model, the layout
@@ -20,16 +21,19 @@ mkdirSync(OUT, { recursive: true });
 const tmp = mkdtempSync(join(tmpdir(), 'journal-'));
 const views = JSON.parse(readFileSync(VIEWS, 'utf8'));
 
-const browser = await launch('chrome');
-const page = await browser.newPage({ viewport: { width: S, height: S } });
-page.on('pageerror', (e) => console.warn('pageerror:', e.message));
-await page.goto(`http://127.0.0.1:${port}/?auto&keepgeo&q=high&sharp&notouch`, { waitUntil: 'domcontentloaded' });
-await page.waitForFunction(() => window.game?.complete && window.game.sharp, null, { timeout: 600000, polling: 500 });
+const SHARDS = 4; // the rays take a while: shared out over browsers of their own
+const open = async (query) => {
+  const browser = await launch('chrome'), page = await browser.newPage({ viewport: { width: S, height: S } });
+  page.on('pageerror', (e) => console.warn('pageerror:', e.message));
+  await page.goto(`http://127.0.0.1:${port}/?auto&sharp&notouch&${query}`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.game?.complete && window.game.sharp, null, { timeout: 600000, polling: 500 });
+  return { browser, page };
+};
 const HIDE = '#hints, #dot, #prompt, #toasts, #title, #fps, #card, #guide, #gshimmer, #dip { display: none !important; }';
 
 // 1. the side each thing is best seen from
-const dirs = await page.evaluate(async ({ views, only }) => {
-  const { pickThing, boundsOf } = await import('/src/ui/stage.js');
+const castAll = async ({ views, only }) => {
+  const { pickThing, boundsOf, cornersOf, frameTo, fitDist } = await import('/src/ui/stage.js');
   const g = window.game, world = g.world, scene = g.engine.scene, D2R = Math.PI / 180;
   const THREE = { Raycaster: g.ray.constructor, Vector3: g.player.pos.constructor };
   const sun = g.engine.sun.position.clone().setY(0).normalize();
@@ -48,51 +52,79 @@ const dirs = await page.evaluate(async ({ views, only }) => {
   });
   const ray = new THREE.Raycaster(), out = {}, v = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3();
   const dirOf = (yaw, el) => new THREE.Vector3(Math.sin(yaw) * Math.cos(el), Math.sin(el), Math.cos(yaw) * Math.cos(el));
+  const area = (q, d) => { // of the box's outline, seen along d
+    right.set(d.z, 0, -d.x).normalize(); up.crossVectors(d, right);
+    const [a, b, c] = [1, 2, 4].map((k) => q[k].clone().sub(q[0])), n = [_x.crossVectors(a, b).dot(d), _x.crossVectors(a, c).dot(d), _x.crossVectors(b, c).dot(d)];
+    return n.reduce((a, x) => a + Math.abs(x), 0);
+  }, _x = new THREE.Vector3();
   for (const id of Object.keys(views)) {
     const view = views[id];
-    if (view.cam || view.photo || view.fix || (only.length && !only.includes(id))) continue;
+    if (view.cam || view.photo || (only.length && !only.includes(id))) continue;
     const it = pickThing(world, id, view);
     if (!it) { out[id] = null; continue; }
-    const b = boundsOf(world, it), near = b.r <= 1.5;
-    const D = b.r * 1.3 / Math.sin(Math.atan(0.27)) * (view.dist || 1);
-    const els = near ? [22, 34, 46] : [7, 13, 20], N = 24;
-    const cand = solid.filter((x) => x.s.center.distanceTo(b.c) < D + b.r + x.s.radius + 1).map((x) => x.o);
-    const ground = (p) => world.groundAt(p.x, p.z);
-    const score = els.map((el) => Array.from({ length: N }, (_, k) => {
-      const d = dirOf(k / N * Math.PI * 2, el * D2R), P = d.clone().multiplyScalar(D).add(b.c);
-      if (P.y < ground(P) + 0.3) return 0;
-      right.crossVectors(d, new THREE.Vector3(0, 1, 0)).normalize(); up.crossVectors(right, d).normalize();
+    const b = boundsOf(world, it);
+    b.q = cornersOf(it, b) || Array.from({ length: 8 }, (_, k) => new THREE.Vector3(k & 1 ? b.r : -b.r, k & 2 ? 0.6 : -0.6, k & 4 ? b.r : -b.r));
+    frameTo(view, b);
+    const near = b.r <= 1.5, q = b.q;
+    const els = near ? [8, 22, 34, 46, 58] : [7, 13, 20], N = 24, room = !view.outside && g.hints?.rooms.find((r) => r.in(b.c) && r.free(b.c)) || null;
+    const cand = solid.filter((x) => x.s.center.distanceTo(b.c) < b.r * 9 + x.s.radius + 1).map((x) => x.o);
+    const at = (yaw, el) => {
+      const d = dirOf(yaw, el), P = d.clone().multiplyScalar(fitDist(q, d, 0.25, 0.25) * (view.dist || 1)).add(b.c);
+      if (P.y < world.groundAt(P.x, P.z) + (near ? 0.12 : 0.3) || (room && near && !room.free(P))) return 0;
+      right.set(d.z, 0, -d.x).normalize(); up.crossVectors(d, right);
+      const ext = (n) => Math.max(...q.map((p) => Math.abs(p.dot(n)))) * 0.6, rx = ext(right), uy = ext(up);
       let free = 0;
-      const pts = [[0, 0], [0.55, 0], [-0.55, 0], [0, 0.55], [0, -0.55]];
+      const pts = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7]];
       for (const [x, y] of pts) {
-        v.copy(b.c).addScaledVector(right, x * b.r).addScaledVector(up, y * b.r);
+        v.copy(b.c).addScaledVector(right, x * rx).addScaledVector(up, y * uy);
         const len = v.distanceTo(P);
-        ray.set(P, v.sub(P).normalize()); ray.near = 0.02; ray.far = Math.max(0.05, len - b.r * 1.05);
+        ray.set(P, v.sub(P).normalize()); ray.near = 0.02; ray.far = Math.max(0.05, len - Math.max(...q.map((p) => p.dot(d))) * 1.05 - 0.02);
         if (!ray.intersectObjects(cand, false).length) free++;
       }
-      return free / pts.length + (near ? 0 : 0.12 * d.clone().setY(0).normalize().dot(sun)); // a house: its sunlit side
-    }));
-    let best = null;
-    els.forEach((el, e) => { for (let k = 0; k < N; k++) {
-      const s = score[e][k] * 0.5 + (score[e][(k + 1) % N] + score[e][(k + N - 1) % N]) * 0.2 + (score[e][(k + 2) % N] + score[e][(k + N - 2) % N]) * 0.05 + (e === 1 ? 0.03 : 0);
-      if (!best || s > best.s) best = { s, e, k };
-    } });
-    out[id] = { dir: [Math.round(best.k / N * 360), els[best.e]], free: score[best.e].every((s) => s >= 0.75), s: +best.s.toFixed(2) };
+      return free / pts.length;
+    };
+    const Y = (k) => ((k % N + N) % N) / N * Math.PI * 2;
+    if (view.fix) { // its side is given: only how far it turns
+      const row = Array.from({ length: N }, (_, k) => at(view.dir[0] * D2R + Y(k), view.dir[1] * D2R)); out[id] = { dir: view.dir, row, s: 1 };
+    } else {
+      const score = els.map((el) => Array.from({ length: N }, (_, k) => at(Y(k), el * D2R)));
+      const big = Math.max(...els.map((el) => Math.max(...Array.from({ length: N }, (_, k) => area(q, dirOf(Y(k), el * D2R))))));
+      let best = null;
+      els.forEach((el, e) => { for (let k = 0; k < N; k++) {
+        const d = dirOf(Y(k), el * D2R), f = score[e];
+        const clear = f[k] * 0.5 + (f[(k + 1) % N] + f[(k + N - 1) % N]) * 0.2 + (f[(k + 2) % N] + f[(k + N - 2) % N]) * 0.05;
+        // clear of others first; then its broad side, three-quarter on, from a natural height, the light on it
+        const s = clear + 0.35 * area(q, d) / big + (near ? [0, 0.06, 0.08, 0.02, -0.08][e] : 0) + (room ? 0 : 0.1 * d.clone().setY(0).normalize().dot(sun));
+        if (!best || s > best.s) best = { s, e, k, clear };
+      } });
+      out[id] = { dir: [Math.round(best.k / N * 360), els[best.e]], row: Array.from({ length: N }, (_, i) => score[best.e][(best.k + i) % N]), s: +best.clear.toFixed(2) };
+    }
+    const o = out[id], ok = o.row.map((x) => x >= 0.7);
+    o.free = ok.every(Boolean);
+    let hi = 0, lo = 0; while (hi < N / 2 && ok[hi + 1]) hi++; while (lo < N / 2 && ok[(N - lo - 1) % N]) lo++;
+    o.turn = [Math.max(15, lo * 15), Math.max(15, hi * 15)]; delete o.row;
   }
   return out;
-}, { views, only });
+};
+const ids = Object.keys(views).filter((id) => !views[id].cam && !views[id].photo && (!only.length || only.includes(id)));
+const dirs = Object.assign({}, ...await Promise.all(Array.from({ length: Math.min(SHARDS, ids.length) }, async (_, k) => {
+  const { browser, page } = await open('keepgeo&q=medium&noaa');
+  const r = await page.evaluate(castAll, { views, only: ids.filter((_, i) => i % SHARDS === k) });
+  await browser.close();
+  return r;
+})));
 for (const [id, d] of Object.entries(dirs)) {
   if (!d) { console.warn(`${id}: no thing in the world`); continue; }
   views[id].dir = d.dir;
   if (d.free) views[id].free = true; else delete views[id].free;
+  if (!d.free) views[id].turn = d.turn; else delete views[id].turn;
   if (d.s < 0.75) console.warn(`${id}: best view only ${d.s} clear (${d.dir}) — give it a "dir" and "fix": true`);
 }
 writeFileSync(VIEWS, JSON.stringify(views, null, 1) + '\n');
+if (process.env.VIEWS_ONLY) process.exit(0);
 console.log(`views: ${Object.keys(dirs).length} directions`);
-// (the dev server reloads the page when views.json changes: load it again, with the new views)
-await page.waitForTimeout(1500);
-await page.goto(`http://127.0.0.1:${port}/?auto&q=high&sharp&notouch`, { waitUntil: 'domcontentloaded' });
-await page.waitForFunction(() => window.game?.complete && window.game.sharp, null, { timeout: 600000, polling: 500 });
+await new Promise((r) => setTimeout(r, 1500)); // the dev server takes the new views up
+const { browser, page } = await open('q=high');
 await page.addStyleTag({ content: HIDE });
 
 // 2. the pictures

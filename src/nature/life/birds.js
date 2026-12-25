@@ -10,6 +10,7 @@ import {
   dot,
 } from 'three/tsl';
 import { LAKE, HOME } from '../../world/terrain.js';
+import { WAYS } from '../../world/ways.js';
 import { linRGB } from './common.js';
 import { rand, damp } from '../../util.js';
 
@@ -273,11 +274,18 @@ export function buildBirds(ctx, world, { tier, W, onWater }) {
   const cranes = birds.filter((b) => b.kind === 'crane'), ducks = birds.filter((b) => b.kind === 'duck');
   const swallows = birds.filter((b) => b.kind === 'swallow'), crows = birds.filter((b) => b.kind === 'crow');
 
+  // one kite circles low over the nearest place not yet found: a hitching post, in the end the empty winter house
+  const lead = (th) => {
+    const s = window.game?.save, found = s?.ways || [];
+    const w = WAYS.filter((q) => !found.includes(q.id)).map((q) => ({ q, d: Math.hypot(q.x - playerPos.x, q.z - playerPos.z) })).filter((o) => o.d > 40).sort((a, b) => a.d - b.d)[0];
+    if (w) { th.x = w.q.x; th.z = w.q.z; th.R = rand(14, 22); th.top = rand(24, 34); }
+  };
   // thermals: kites circle up, then glide off to the next; one kite works low over the homestead
   const newThermal = (b, near) => {
     const a = Math.random() * 6.28, r = near ? rand(10, 60) : rand(30, 180);
     const cx = (near ? HOME.x : playerPos.x) + Math.cos(a) * r, cz = (near ? HOME.z : playerPos.z) + Math.sin(a) * r;
     b.th = { x: THREE.MathUtils.clamp(cx, -380, 380), z: THREE.MathUtils.clamp(cz, -380, 380), R: rand(18, 42), dir: Math.random() < 0.5 ? 1 : -1, top: near ? rand(22, 40) : rand(40, 85) };
+    if (b === kites[1]) lead(b.th);
     b.ang = Math.atan2(b.pos.z - b.th.z, b.pos.x - b.th.x);
     b.mode = 'glide'; b.t = rand(35, 90);
   };
@@ -662,5 +670,5 @@ export function buildBirds(ctx, world, { tier, W, onWater }) {
       b.fwd.copy(r).multiplyScalar(Math.cos(head)).addScaledVector(f, Math.sin(head)).normalize(); b.roll = 0; b.phase = phase; b.amp = amp; b.fold = fold; b.dih = 0.06;
     });
   }
-  return { mesh, birds, cranePass, lineup };
+  return { mesh, birds, cranePass, lineup, call };
 }
