@@ -2,17 +2,6 @@
 
 Planned, not built. No people, no hunting, sacred acts explained never played (`AGENTS.md`). ★ = suggested first wave.
 
-## 1.3: the living alaas (in progress; delete each line as it lands)
-| Area | Plan |
-|---|---|
-| Sky | ray-marched cumulus drawn a strip a frame into a panorama that drifts by reprojection; the sky pixel reads textures only |
-| Light | morning, day, evening, white night: `Engine.setSun`, chosen by resting at a hearth; no new shader |
-| Travel | hitching posts (сэргэ) round the alaas: found by touching, then ridden to from the map |
-| Riddles | nine birch-bark slips, each an attested таабырын; the answer is a thing of the homestead, given by looking at it |
-| Interface | a birch-bark book: Blender-rendered bark, stitching and wood; map, finds, work, riddles as its leaves |
-| Sound | hooves, bark pages, evening and night birds, the quench and bark folding: recordings only |
-| Budget | no tier slower than 1.2.0, first load not over 1.2.0's by more than 1.5 MB |
-
 ## Forest — animals
 - ★ Squirrel (тииҥ): runs up a larch, chatters, drops a cone; forest edge.
 - Hare (куобах): meadow edge at dusk, bolts when approached.
@@ -57,13 +46,11 @@ Planned, not built. No people, no hunting, sacred acts explained never played (`
 - Wash hands / splash at the edge.
 
 ## Lake — atmosphere
-- ★ Morning mist burning off.
 - ★ Swaying reeds and water lilies, pads moving in your wake.
-- ★ Wind ripples and a better reflection (the lake reads flat).
-- Lapping, reed rustle, distant loons.
+- Lapping, reed rustle, distant loons (no free recording found).
+- Evening frogs and owl.
 
 ## Both
-- Day–night cycle or a chosen time of day: dawn mist and cuckoo, midday buzz, evening frogs and owl, white night.
 - ★ Animal sightings logged as journal "seen" entries, found through the finder.
 
 ## Work (`docs/actions.md`)
@@ -72,7 +59,7 @@ Planned, not built. No people, no hunting, sacred acts explained never played (`
 - Milk the mares at the сэлэ (foals tethered) before the kymys is churned.
 - Sew a тууйас or ыаҕас with the awl and horsehair (the тордуйа needs no sewing).
 - Кии (dry dung) gathered for the түптэ.
-- Own sounds for the quench and bark folding (they borrow `water-pour` and `ribbon`).
+- An own sound for bark folding (it borrows `ribbon`).
 
 ## Open items
 - Loading: shader builds dominate; untried levers: building hidden things after the fade, smaller graphs, node-builder patches.

@@ -22,6 +22,9 @@
 - Sakha words in Russian text, everywhere, keep Sakha spelling with Russian endings («в балаҕане», «ураһы», «чороона»); real Russian words stay (кумыс, амбар, камелёк).
 - Shown Sakha first, then fading into the chosen language; with Sakha chosen, Sakha only.
 
+## Riddles (`src/data/riddles.json`)
+- Attested таабырын only, wording as in the source (`source`); `answers`: entry ids that solve it; `answer`: the source's own, in Sakha; en/ru by hand.
+
 ## Language and voice
 - Sakha and Russian are written by hand (no machine translation); terms checked in sakhatyla.ru and sah.wikipedia.org (`docs/terms.md`). Russian is written from the EN.
 - Sakha-centred: «саха» / «народ саха» / "Sakha" for people and culture; «якутский» only for places, breeds (якутская лошадь/корова) and the trade term «якутский нож».
