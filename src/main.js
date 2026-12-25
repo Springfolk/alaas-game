@@ -2,13 +2,13 @@
 import * as THREE from 'three/webgpu';
 import { Engine } from './engine/engine.js';
 import { setAnisotropy, setTextureRenderer, sharpenTextures } from './engine/materials.js';
-import { bootDone, bootFailed, restoreLost, resumeSpot, PRESETS } from './engine/tier.js';
+import { bootDone, bootFailed, restoreLost, resumeSpot, noteLive, lastRestart, PRESETS } from './engine/tier.js';
 import { VIDEO, fromOpts, toOpts, needsReload, applyLive } from './engine/video.js';
 import { releaseGeometry } from './load/release.js';
 import { offline } from './load/offline.js';
 import { World } from './world/world.js';
 import { START } from './world/layout.js';
-import { setTime, timeOf } from './world/daytime.js';
+import { Clock, setHour, hourOf } from './world/daytime.js';
 import { KEYART } from './util.js';
 import { Input } from './input.js';
 import { Player } from './player.js';
@@ -28,6 +28,7 @@ import { Teach } from './ui/teach.js';
 import { Hints } from './interact/hints.js';
 import { Framed } from './interact/framed.js';
 import { prewarmUI } from './ui/prewarm.js';
+import { Hud } from './ui/hud.js';
 import { icon, glyph } from './ui/icons.js';
 import { fillSelects, watchSelects } from './ui/select.js';
 import { version } from '../package.json';
@@ -91,6 +92,7 @@ class Game {
     this.ray = new THREE.Raycaster();
     this.ray.far = 3.4;
     this.applySettings();
+    this.hud = this.ui.hud = new Hud(this); // the shortcuts, the small map, the hour (src/ui/hud.js)
     const painted = prewarmUI(this); // the interface's own paint shaders, while the world is built
 
     // Loading (docs/loading.md): the world is drawn behind the title from the first frames (sky, ground,
@@ -122,8 +124,10 @@ class Game {
     this.framed = new Framed(this); // a job's framed work view (src/interact/framed.js)
     this.ui.placed = new Set(this.world.interactables.map((i) => i.entry).filter(Boolean));
     this.ui.j.init(this); // the journal's map: where everything is
-    // the time of the day last rested to (for day too: a second sky builds the pipeline every later change draws with)
-    if (!params.has('sun') && !KEYART) setTime(this.engine, timeOf(this.save));
+    // the hour (at noon too: a second sky builds the pipeline every later change draws with)
+    const auto = params.has('auto') && !params.has('clock'); // (tests: the clock stands unless ?clock=h)
+    this.clock = new Clock(this.engine, params.has('clock') ? +params.get('clock') || 0 : auto ? 13.5 : hourOf(this.save), auto || KEYART || params.has('sun'));
+    if (!params.has('sun') && !KEYART) setHour(this.engine, this.clock.h);
     if (params.has('sun')) { const [e, a] = params.get('sun').split(',').map(Number); this.engine.setSun(e, a ?? this.engine.sunAz); }
     load.stage('light', 1);
     await this.warmUp();
@@ -151,6 +155,9 @@ class Game {
     document.getElementById('title').addEventListener('click', () => this.start());
     document.getElementById('pause').addEventListener('click', () => this.resume());
     for (const b of document.querySelectorAll('#pause [data-page]')) b.onclick = () => this.pausePage(b.dataset.page);
+    document.getElementById('p-journal').onclick = () => { this.toJournal = true; this.resume(); }; // (once the menu is gone: unpause)
+    this.ui.cursor.onAt = (el) => { if (this.paused && el) this.describe(el); };
+    for (const k of ['pointerover', 'focusin']) document.getElementById('pause').addEventListener(k, (e) => this.describe(e.target));
     document.getElementById('pause-x').onclick = () => this.resume();
     document.getElementById('resume').onclick = () => this.resume();
     document.getElementById('reload').onclick = () => { this.persist(); location.reload(); };
@@ -180,10 +187,12 @@ class Game {
     });
     if (params.has('auto')) this.start(true);
 
-    this.clock = new THREE.Timer();
+    this.timer = new THREE.Timer();
     // the GPU device lost in play, or a frame that keeps throwing (the canvas would freeze): reload, resume here
-    const lost = () => restoreLost([this.player.pos.x, this.player.pos.z, this.player.yaw]);
+    const spot = () => [this.player.pos.x, this.player.pos.z, this.player.yaw].map((v) => +v.toFixed(2));
+    const lost = (why) => { this.persist(); restoreLost(spot(), typeof why === 'string' ? why : `graphics device lost (${why?.reason || why?.message || '?'})`); };
     this.engine.onLost = lost;
+    if (!params.has('auto')) setInterval(() => { if (!this.title) { noteLive(spot()); this.persist(); } }, 4000);
     // (Safari after the page was hidden: createCommandEncoder throws every few frames, no device-lost event)
     let bad = [];
     this.engine.renderer.setAnimationLoop((t) => {
@@ -191,7 +200,8 @@ class Game {
         const now = performance.now();
         bad = bad.filter((x) => now - x < 3000);
         if (!bad.length) console.error(e);
-        if (bad.push(now) >= 5) lost();
+        // a broken device throws each frame and never mends: start over; any other error is only told (a frame is lost, not the game)
+        if (bad.push(now) >= (this.engine.deviceBroken?.() || /command ?encoder|gpu|device/i.test(e?.message || '') ? 5 : 90)) lost('error: ' + (e?.message || e));
       }
     });
   }
@@ -293,7 +303,7 @@ class Game {
     // the controls, drawn: on a phone its own (stick, drag, buttons), else the keys and the mouse
     const touch = !!this.touch || TouchControls.wanted(); // (first drawn before the controls exist)
     const keys = () => CONTROLS.filter((c) => !touch || c.touch)
-      .map((c) => `<span>${glyph(c, touch)}</span><span>${this.tt(c.label)}</span>`).join('');
+      .map((c) => `<div><span>${glyph(c, touch)}</span><span>${this.tt(c.label)}</span></div>`).join('');
     document.getElementById('keys-pause').innerHTML = keys();
     fillSelects('lang', LANGS.map((l) => [l, LANG_NAMES[l]]), lang);
     this.fillQuality?.();
@@ -323,18 +333,26 @@ class Game {
     this.ui.setMenu(true);
     this.teach.note('pause');
   }
-  // the pause window: its list and the settings side by side (a phone: the list, with the language and the volume in it)
+  // the pause menu: it opens on the settings, the language first; its pages are the glyphs on top
   showPause() {
+    this.ui.quiet();
     this.pausePage('settings');
-    document.querySelector('#pause .menu').classList.remove('paged');
+    document.querySelector('#pause .mn-list').scrollTop = 0;
     document.getElementById('pause').classList.add('show');
   }
-  // one of its pages (settings, controls, about); none: back to the list (a phone)
   pausePage(id) {
-    document.querySelector('#pause .menu').classList.toggle('paged', !!id);
-    if (!id) return;
-    for (const b of document.querySelectorAll('#pause .pz-nav [data-page]')) b.classList.toggle('on', b.dataset.page === id);
+    for (const b of document.querySelectorAll('#pause .mn-tabs [data-page]')) b.classList.toggle('on', b.dataset.page === id);
     for (const t of document.querySelectorAll('#pause .tab')) t.classList.toggle('on', t.id === 'tab-' + id);
+    this.pausePg = id; this.describe(null);
+  }
+  // the side panel: what the setting under the pointer does (none: the first one's; `el`: anything in the menu)
+  describe(el) {
+    const row = el?.closest?.('#pause .settings .row') || null, box = document.querySelector('#pause .mn-desc');
+    if (row === this.descRow && row) return;
+    this.descRow?.classList.remove('at'); this.descRow = row; row?.classList.add('at');
+    const first = this.pausePg === 'settings' ? document.querySelector('#pause .settings .row') : null, of = row || first;
+    box.classList.toggle('off', !of);
+    if (of) { box.querySelector('h3').textContent = this.tt(T[of.dataset.d]); box.querySelector('p').textContent = this.tt(T[of.dataset.h]); }
   }
   // Graphics: the quality preset and, under Advanced, the options it sets (src/engine/video.js); changing one makes it Custom.
   // Live options apply at once; the rest (and another preset) after the reload the note offers.
@@ -347,7 +365,7 @@ class Game {
     if (!adv.firstChild) {
       adv.innerHTML = VIDEO.map(({ key, values }) => {
         const label = `<span class="vl"><span data-t="v${cap(key)}"></span><small data-t="v${cap(key)}Hint"></small></span>`;
-        return typeof values[0] === 'boolean' ? `<label class="row" data-v="${key}">${label}<input type="checkbox" id="v-${key}"></label>` : `<div class="row" data-v="${key}">${label}<span class="sel up" data-sel="v-${key}"></span></div>`;
+        return typeof values[0] === 'boolean' ? `<label class="row" data-v="${key}" data-d="v${cap(key)}" data-h="v${cap(key)}Hint">${label}<input type="checkbox" id="v-${key}"></label>` : `<div class="row" data-v="${key}" data-d="v${cap(key)}" data-h="v${cap(key)}Hint">${label}<span class="sel up" data-sel="v-${key}"></span></div>`;
       }).join('');
       for (const el of adv.querySelectorAll('input')) el.onchange = () => this.setVideo(el.id.slice(2), el.checked);
     }
@@ -388,6 +406,7 @@ class Game {
     document.getElementById('pause').classList.remove('show');
     this.ui.setMenu(false);
     this.input.mdx = this.input.mdy = 0; // the cursor's moves are not a look
+    if (this.toJournal) { this.toJournal = false; if (!this.title) { this.ui.showJournal(); this.teach.note('journal'); } }
   }
   // Exit (pause menu): closes the tab, which browsers refuse only for a tab holding an earlier page (a link
   // followed in the same tab); then back to that page, or to the title screen when it is the game again or none
@@ -418,7 +437,7 @@ class Game {
       el[prop] = s[key];
       el.oninput = () => { s[key] = parse(el[prop]); this.applySettings(); this.persist(); };
     };
-    bind('s-sens', 'sens'); bind('s-fov', 'fov'); bind('s-vol', 'vol'); bind('s-vol2', 'vol');
+    bind('s-sens', 'sens'); bind('s-fov', 'fov'); bind('s-vol', 'vol');
     bind('s-inv', 'invertY', Boolean, 'checked');
     for (const k of ['motion', 'smooth']) if (document.getElementById('s-' + k)) bind('s-' + k, k); // sliders 0..1, if the UI has them
     this.fillQuality();
@@ -427,6 +446,7 @@ class Game {
 
   persist() {
     this.save.lang = this.state.lang;
+    if (this.clock && !this.clock.held) { this.save.clock = +this.clock.h.toFixed(3); delete this.save.time; }
     this.save.found = [...this.state.found];
     this.save.done = [...this.done];
     try { localStorage.setItem(KEY, JSON.stringify(this.save)); } catch { /* ignore */ }
@@ -438,7 +458,7 @@ class Game {
     if (e.code === 'KeyL') { this.setLang({ sah: 'en', en: 'ru', ru: 'sah' }[this.state.lang] || 'sah'); return; }
     if (e.code === 'F3') { e.preventDefault(); document.getElementById('fps').classList.toggle('on'); return; }
     if (e.code === 'KeyP' && this.input.locked) { if (this.paused) this.resume(); else this.pause(); return; }
-    if (this.paused) return;
+    if (this.paused || this.aloft) return;
     // a card or the journal is up: E goes on (the thing → its text → closed), Esc / J / a step away close; the
     // pointer lock is kept throughout
     if (ui.modal) {
@@ -462,15 +482,19 @@ class Game {
     return true;
   }
 
+  // the view is away on the time-lapse (src/interact/passage.js): any key or tap only hurries it
+  get aloft() { return !!this.interact?.rest.passage.on; }
   // Is a card up (the inspect stage, with or without its reading sheet)?
   cardOpen() { return this.ui.open === 'card'; }
   // the card away and the view back in the body; a card opened from the journal goes back to it
   closeCard() {
+    if (this.aloft) return; // (it goes on after the pause)
     const r = this.reading;
     this.reading = null;
     if (this.framed?.on) { this.framed.leave(); return; }
     if (!this.cardOpen() && !this.stage?.on) return;
     if (this.cardOpen()) this.ui.close();
+    if (r?.fresh && r.back !== 'journal') this.ui.discovered(r.id); // where it now is: the journal
     this.stage.close();
     if (r?.back === 'journal' && !this.paused && !this.title) this.ui.showJournal();
   }
@@ -497,7 +521,7 @@ class Game {
     this.teach.note('read');
     const kind = this.stage.open(id, it);
     this.ui.showEntry(id, { mode: 'peek', kind, fresh });
-    this.reading = { id, it, mode: 'peek', back: back || r?.back };
+    this.reading = { id, it, mode: 'peek', back: back || r?.back, fresh };
     this.interact?.ways.looked(id, it); // the answer to a riddle in hand?
   }
   // The act the hands do on `it` now (what you carry can change it), or null.
@@ -509,7 +533,7 @@ class Game {
     return doneKey && this.done.has(doneKey) ? null : it.act;
   }
   // taking play input: not on the title, in a menu or under a centred window
-  get playing() { return !this.title && !this.paused && !this.ui.modal && this.input.active; }
+  get playing() { return !this.title && !this.aloft && !this.paused && !this.ui.modal && this.input.active; }
   // Acting (the do input goes down): the act of the thing in view, or with nothing in view what the carried
   // thing does by itself (also when the thing in view has nothing for the hands: a job's tool works at its
   // object from anywhere near it). Every act is a tap; a running act may take the next taps (`act.tap`). It
@@ -598,8 +622,8 @@ class Game {
 
   frame(now) {
     const t0 = performance.now();
-    this.clock.update(now); // the rAF timestamp: frame steps stay as even as the display's refreshes
-    const dt = Math.max(0, Math.min(this.clock.getDelta(), 0.25)); // (was 0.05: under 20 fps the world ran in slow motion)
+    this.timer.update(now); // the rAF timestamp: frame steps stay as even as the display's refreshes
+    const dt = Math.max(0, Math.min(this.timer.getDelta(), 0.25)); // (was 0.05: under 20 fps the world ran in slow motion)
     const paused = this.paused;
     const staged = this.stage?.on; // the view is away from the body (the inspect stage)
     if (!this.title && !this.ui.modal && !paused && !staged) this.stepPlayer(dt);
@@ -634,7 +658,8 @@ class Game {
         this.ui.setPrompt(what, { act: this.doAct, read: !!e, put });
       }
     }
-    const ctx = { dt, time: this.clock.getElapsed(), camera: this.engine.camera, player: this.player, game: this };
+    if (live || this.acting) this.clock.run(dt);
+    const ctx = { dt, time: this.timer.getElapsed(), camera: this.engine.camera, player: this.player, game: this };
     this.world.update(dt, ctx);
     this.audio?.update(dt, ctx);
     this.hints?.update(dt); // before the render: its light at the view's edge sits on this frame's camera
@@ -642,6 +667,7 @@ class Game {
     this.engine.update(dt);
     this.engine.render();
     this.guide?.update(dt);
+    this.hud?.update(dt);
     this.ui.frame();
     this.fpsMeter(dt);
     this.teach.update(dt);
@@ -671,7 +697,7 @@ Game.prototype.fpsMeter = function (dt) {
   if (el.classList.contains('on')) {
     const info = this.engine.renderer.info.render, e = this.engine;
     el.textContent = `${Math.round(m.n / m.t)} fps · ${(m.t / m.n * 1000).toFixed(1)} ms (worst ${(m.worst * 1000).toFixed(0)})\n` +
-      `${info.drawCalls} calls · ${(info.triangles / 1e6).toFixed(1)} M tris\n${e.tier}${e.tierAuto ? ' (auto)' : ''} · ${e.fpsCap} fps cap${e.knobs?.length ? ` (${e.knobs.map((k) => k.name).join(', ')})` : ''} · gpu ${e.gpuSilent >= 2 ? 'untimed' : `${Math.round(e.gpuMs || 0)} ms`} · res ${Math.round(e.renderer.getPixelRatio() / devicePixelRatio * 100)}% of native · ${e.backend}${e.fallback ? ` (${e.fallback})` : ''}`;
+      `${info.drawCalls} calls · ${(info.triangles / 1e6).toFixed(1)} M tris\n${e.tier}${e.tierAuto ? ' (auto)' : ''} · ${e.fpsCap} fps cap${e.knobs?.length ? ` (${e.knobs.map((k) => k.name).join(', ')})` : ''} · gpu ${e.gpuSilent >= 2 ? 'untimed' : `${Math.round(e.gpuMs || 0)} ms`} · res ${Math.round(e.renderer.getPixelRatio() / devicePixelRatio * 100)}% of native · ${e.backend}${e.fallback ? ` (${e.fallback})` : ''}\n${lastRestart()}`;
   }
   m.t = 0; m.n = 0; m.worst = 0;
 };

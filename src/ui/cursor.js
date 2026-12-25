@@ -51,6 +51,7 @@ export class VirtualCursor {
     this.setHover(this.at());
   }
   setHover(t) {
+    this.onAt?.(t);
     const c = t?.closest?.(CLICKABLE) || null;
     if (c !== this.hover) { this.hover?.classList.remove('vh'); c?.classList.add('vh'); this.hover = c; }
     const hand = !!c && !c.disabled;

@@ -1,7 +1,7 @@
 // Resting: sat on a bench, or by a haystack, the hay crew's camp or the sledge, the player may wait for another time of the
 // day (src/world/daytime.js): a tap opens the choice (index.html #rest), and the time passes before the eyes
 // (src/interact/passage.js); with motion turned down the view closes them and opens on the new light.
-import { TIMES, setTime, timeOf } from '../world/daytime.js';
+import { TIMES, setHour, partOf, clockText } from '../world/daytime.js';
 import { Passage } from './passage.js';
 import { icon } from '../ui/icons.js';
 import { T } from '../ui/i18n.js';
@@ -18,33 +18,30 @@ export class RestUntil {
     });
   }
   show() {
-    const g = this.game, now = timeOf(g.save);
-    this.el.querySelector('h2').textContent = g.tt(T.restUntil);
-    this.el.querySelector('.rest-row').innerHTML = Object.entries(TIMES).map(([id, t]) => `<button data-time="${id}" class="rt-${id}${id === now ? ' on' : ''}"><i>${icon(t.icon)}</i><span>${g.tt(t.name)}</span></button>`).join('');
+    const g = this.game, now = partOf(g.clock.h);
+    this.el.querySelector('h2').textContent = `${g.tt(T.restUntil)}`;
+    this.el.querySelector('.rest-row').innerHTML = Object.entries(TIMES).map(([id, t]) => `<button data-time="${id}" class="rt-${id}${id === now ? ' on' : ''}"><i>${icon(t.icon)}</i><span>${g.tt(t.name)}</span><small>${clockText(t.h)}</small></button>`).join('');
     g.ui.openRest();
   }
   async until(id) {
-    const g = this.game, dip = document.getElementById('dip');
+    const g = this.game, dip = document.getElementById('dip'), h = TIMES[id].h;
     if (this.busy) return;
     this.busy = true;
-    g.closeUI();
-    if (!g.stage.still) {
-      const from = timeOf(g.save);
-      await this.passage.go(from, id);
-      g.save.time = id; g.persist(); g.interact.passed();
-      g.ui.murmur(TIMES[id].name, 3200);
-      this.busy = false;
-      return;
-    }
-    dip.classList.add('ride', 'on');
-    await new Promise((ok) => setTimeout(ok, 700));
-    g.save.time = id;
-    setTime(g.engine, id);
-    g.engine.adaptFast = 2; g.interact.passed();
-    g.persist();
-    await new Promise((ok) => setTimeout(ok, 900));
-    dip.classList.remove('on');
-    setTimeout(() => dip.classList.remove('ride'), 900);
-    this.busy = false;
+    try {
+      g.closeUI();
+      if (!g.stage.still) await this.passage.go(g.clock.h, id);
+      else {
+        dip.classList.add('ride', 'on');
+        await new Promise((ok) => setTimeout(ok, 700));
+        setHour(g.engine, h);
+        g.engine.adaptFast = 2;
+        await new Promise((ok) => setTimeout(ok, 900));
+        dip.classList.remove('on');
+        setTimeout(() => dip.classList.remove('ride'), 900);
+      }
+      g.clock.set(h); g.persist(); g.interact.passed();
+      g.promptKey = null; // what the hands can do, shown again
+      g.ui.hour?.(TIMES[id].name);
+    } finally { this.busy = false; }
   }
 }

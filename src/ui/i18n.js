@@ -16,6 +16,10 @@ export const T = {
   clickToWalk: { sah: 'хаамарга баттаа', en: 'click to walk', ru: 'нажмите, чтобы начать' },
   tapToWalk: { sah: 'хаамарга баттаа', en: 'tap to walk', ru: 'нажмите, чтобы начать' }, // a phone
   restUntil: { sah: 'Хаһааҥҥа диэри сынньанаҕын?', en: 'Rest until…', ru: 'Отдохнуть до…' },
+  north: { sah: 'Х', en: 'N', ru: 'С' }, // on the small map
+  newFind: { sah: 'Саҥа булумньу', en: 'New find', ru: 'Новая находка' },
+  openJournal: { sah: 'Бэлиэтээһини ас', en: 'Open the journal', ru: 'Открыть дневник' },
+  journal: { sah: 'Бэлиэтээһин', en: 'Journal', ru: 'Дневник' },
   solved: { sah: 'Таабырын таайылынна', en: 'Riddle solved', ru: 'Загадка отгадана' },
   allSolved: { sah: 'Таабырын барыта таайылынна', en: 'Every riddle solved', ru: 'Все загадки отгаданы' },
   paused: { sah: 'Тохтобул', en: 'Paused', ru: 'Пауза' },
@@ -67,6 +71,16 @@ export const T = {
   invertY: { sah: 'Үөһэ-аллара тиэрт', en: 'Invert Y', ru: 'Инверсия по вертикали' },
   resume: { sah: 'Салгыы', en: 'Continue', ru: 'Продолжить' },
   exit: { sah: 'Таҕыс', en: 'Exit', ru: 'Выйти' },
+  // what a setting does (the pause menu's side panel; the video options have their own above)
+  hLang: { sah: 'Оонньуу тиэкиһин тыла', en: 'The language of every text in the game', ru: 'Язык всех текстов игры' },
+  hSens: { sah: 'Көрүү төһө түргэнник эргийэрэ', en: 'How fast the view turns', ru: 'Как быстро поворачивается взгляд' },
+  hFov: { sah: 'Төһө киэҥник көстөрө', en: 'How wide you see', ru: 'Насколько широко вы видите' },
+  hMotion: { sah: 'Хаамар кэмҥэ көрүү хамсааһына', en: 'How much the view moves with your steps', ru: 'Насколько взгляд покачивается при ходьбе' },
+  hSmooth: { sah: 'Көрүү сымнаҕастык эргийэр', en: 'Softens quick turns of the view', ru: 'Смягчает резкие повороты взгляда' },
+  hInvertY: { sah: 'Үөһэ уонна аллара көрүү миэстэлэрин атастаһаллар', en: 'Up and down trade places', ru: 'Верх и низ меняются местами' },
+  hVolume: { sah: 'Дорҕоон төһө улахана', en: 'How loud everything is', ru: 'Громкость всех звуков' },
+  hQuality: { sah: 'Хартыына хаачыстыбата уонна түргэнэ', en: 'The balance of picture and speed', ru: 'Баланс картинки и скорости' },
+  hFpsRate: { sah: 'Сөкүүндэҕэ хас кадр көстөрө; «Уларыйар» — оонньуу бэйэтэ талар', en: 'Pictures drawn a second; Adaptive lets the game choose', ru: 'Сколько кадров в секунду; «Адаптивная» — игра выбирает сама' },
   gView: { sah: 'Көрүү', en: 'View', ru: 'Обзор' },
   gSound: { sah: 'Дорҕоон', en: 'Sound', ru: 'Звук' },
   gGraphics: { sah: 'Хартыына', en: 'Graphics', ru: 'Графика' },

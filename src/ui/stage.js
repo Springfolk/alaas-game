@@ -173,17 +173,18 @@ export class Stage {
     return s;
   }
   // A flight of its own (src/interact/passage.js): `step(dt, pos, quat)` sets the eye each frame and returns its field of
-  // view, or null at the end.
-  fly(step) {
+  // view, or null at the end; `abort()`: the view was called back before that.
+  fly(step, abort) {
     const cam = this.cam;
     if (!this.on) this.body = { position: cam.position.clone(), quaternion: cam.quaternion.clone(), aspect: cam.aspect, fov: cam.fov };
-    this.s = { mode: 'fly', step, t: 1, time: 0, idle: 0, zoom: 1 }; this.on = true; this.closing = false;
+    this.s = { mode: 'fly', step, abort, t: 1, time: 0, idle: 0, zoom: 1 }; this.on = true; this.closing = false;
   }
   // back to the body; `then` once the view is there
   close(then) {
     const s = this.s;
     if (!this.on) { then?.(); return; }
-    const end = () => { this.game.world.optimized?.hold(null); this.on = false; this.s = null; this.body = null; this.closing = false; this.game.engine.closeLook = false; this.game.player.update(0); then?.(); };
+    const end = () => { this.game.world.optimized?.hold(null); this.on = false; this.s = null; this.body = null; this.closing = false; this.game.engine.closeLook = false; this.game.engine.adaptFast = 0.6; this.game.player.update(0); then?.(); };
+    if (s?.mode === 'fly') { this.cut(() => { if (this.s === s) { s.abort?.(); end(); } }); return; }
     if (!s || s.mode === 'photo') { end(); return; }
     if (s.cut || (s.mode !== 'near' && s.mode !== 'work' && !s.own)) { this.cut(end); return; }
     this.closing = end; // glides back (update)

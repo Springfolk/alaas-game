@@ -57,9 +57,8 @@ export class UI {
       if (e.target.closest('.sel')) return;
       const act = e.target.closest('[data-act]')?.dataset.act;
       if (act) { this.onAction?.(act); return; }
-      const t = e.target.closest('[data-entry],[data-img],[data-big],[data-mark],.hero,.st-hero');
+      const t = e.target.closest('[data-entry],[data-img],[data-mark],.hero:not(.own),.st-hero');
       if (!t) return;
-      if (t.dataset.big) { this.enlarge(+t.dataset.big); return; } // the reading sheet's photographs
       if (t.dataset.learn) this.onAction?.('learn', t.dataset.entry); // told of only in cards: reading the link finds it
       if (t.dataset.entry) this.onAction?.('open', t.dataset.entry);
       else if (t.dataset.mark) { const m = this.marks?.[+t.dataset.mark]; if (m) this.onAction?.('open', m.entry, m.it); }
@@ -86,7 +85,7 @@ export class UI {
     this.card.addEventListener('error', (e) => {
       const img = e.target;
       if (img.tagName !== 'IMG') return;
-      (img.closest('.st-strip button') || img).remove();
+      (img.closest('.st-strip button, .rd-gal button') || img).remove();
     }, true);
     this.j = new Journal(this, CATS, L.journal); // (src/ui/journal.js; it takes its own clicks and drags)
     this.cursor.onMapPan = (dx, dy) => this.j.cursorPan(dx, dy);
@@ -117,7 +116,7 @@ export class UI {
   get isOpen() { return !!this.open; }
   // the journal or a card is up: the player stands still and the mouse drives a cursor
   get modal() { return !!this.open; }
-  client() { return this.open === 'journal' ? this.journal.querySelector('.j-list.on') : this.card.querySelector('.client'); }
+  client() { return this.open === 'journal' ? this.journal.querySelector('.jw > .j-body > .j-list.on') : [...this.card.querySelectorAll('.rd-in, .client')].find((c) => c.scrollHeight > c.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(c).overflowY)); }
   scroll(dy, smooth = true) { this.client()?.scrollBy({ top: dy, behavior: smooth ? 'smooth' : 'auto' }); }
 
   // The interface's scale on a big screen (`--ui`, index.html): a desktop larger than 1600×900 gets everything
@@ -154,9 +153,9 @@ export class UI {
   }
 
   // The inspect stage's interface (docs/ui.md): the thing itself fills the view (src/ui/stage.js moves the eye
-  // there) and the type is set straight on the picture: its Sakha name, one line, its reference photographs as
-  // a strip to compare with, the names of the things round it. mode 'peek' = that; 'full' = the reading sheet
-  // too (title, text, facts, related, sources). kind: what the stage shows ('near' | 'out' | 'here' | 'photo').
+  // there) and its type is a panel beside it: its Sakha name, one line, its reference photographs as a strip to
+  // compare with, the names of the things round it. mode 'peek' = that; 'full' = the book open on it (its pictures on
+  // the left page; title, text, facts, related, sources on the right). kind: what the stage shows ('near' | 'out' | 'here' | 'photo').
   showEntry(id, { mode = 'peek', kind = this.kind, fresh = false } = {}) {
     const e = BY_ID[id];
     if (!e) return;
@@ -174,36 +173,38 @@ export class UI {
     }).join('');
     const facts = (e.facts[lang] || e.facts.en || []).map((f) => `<li>${esc(f)}</li>`).join('');
     const tl = this.t(e.title), th = names(e)[lang], title = !e.name && tl.startsWith(th) ? nameHTML(e, lang) + esc(tl.slice(th.length)) : esc(tl);
-    this.card.innerHTML = `
-      <div class="st-orbit" data-orbit>${photo && imgs.length ? '<img class="st-hero" alt="">' : ''}</div>
+    const cat = esc(this.t(CATS[e.category]) || e.category), x = `<button class="win-close" data-act="close" title="${esc(this.t(L.close))}" aria-label="${esc(this.t(L.close))}"></button>`;
+    const peek = () => `
       <div class="st-marks"></div>
-      <div class="st-col"><div class="st-pane bark win">
-        <button class="win-close" data-act="close" title="${esc(this.t(L.close))}" aria-label="${esc(this.t(L.close))}"></button>
-        <div class="st-head win-head">
-          <div class="cat">${this.fresh ? '<i class="gmark"></i>' : ''}${esc(this.t(CATS[e.category]) || e.category)}</div>
-          <h2>${nameHTML(e, lang)}</h2>
-        </div>
+      <div class="st-col"><div class="st-pane sys${this.fresh ? ' fresh' : ''}">${x}
+        <div class="st-head"><div class="cat">${this.fresh ? `<em>${esc(this.t(T.newFind))}</em>` : ''}${cat}</div><h2>${nameHTML(e, lang)}</h2></div>
         <div class="st-body st-show">
           <figure class="st-fig"></figure>
           <p class="lead">${esc(this.t(e.short))}</p>
           ${say ? `<p class="say">${esc(this.t(say))}</p>` : ''}
         </div>
         ${imgs.length ? `<div class="st-strip">${imgs.map((m, k) => `<button data-img="${k}"><img src="${esc(imgSrc(m.src))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
-        <div class="st-read"><div class="client">
-          <h3>${title}</h3>
+        <div class="st-go"><button class="btn primary" data-act="more">${kb('E')} ${esc(this.t(T.readMore))}</button>${this.langSelect()}</div>
+      </div></div>`;
+    const book = () => `
+      <div class="rdw"><div class="rd book win">${x}
+        <div class="rd-in"><div class="rd-l"><div class="cat">${cat}</div><h2>${nameHTML(e, lang)}</h2>
+          <figure class="rd-pic">${imgs.length ? '' : `<div class="hero own"><img src="${esc(imgSrc(`assets/ui/journal/${id}.webp`))}" alt=""></div>`}</figure><div class="rd-cap"></div>
+          ${imgs.length > 1 ? `<div class="rd-gal">${imgs.map((m, k) => `<button data-img="${k}"><img src="${esc(imgSrc(m.src))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
+        </div><i class="j-fold"></i><div class="rd-r client">
+          ${title === nameHTML(e, lang) ? '' : `<h3>${title}</h3>`}
           <p class="lead">${esc(this.t(e.short))}</p>
           ${say ? `<p class="say">${esc(this.t(say))}</p>` : ''}
-          ${imgs.length ? `<div class="rd-gal">${imgs.map((m, k) => `<button data-big="${k}"><img src="${esc(imgSrc(m.src))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
           <p>${esc(this.t(e.body))}</p>
           ${facts ? `<ul class="facts">${facts}</ul>` : ''}
           ${rel ? `<div class="rel"><span>${esc(this.t(L.related))}</span>${rel}</div>` : ''}
           <details class="src"><summary>${esc(this.t(L.sources))}</summary>${(e.sources || []).map((s) => `<a href="${esc(s)}" target="_blank" rel="noopener">${esc(s.replace(/^https?:\/\//, '').slice(0, 70))}</a>`).join('')}</details>
         </div></div>
-        <div class="st-go">
-          <button class="btn primary" data-act="more">${kb('E')} ${esc(this.t(full ? L.close : T.readMore))}</button>
-          ${this.langSelect()}
-        </div>
+        <div class="rd-foot"><button class="btn" data-act="more">${kb('E')} ${esc(this.t(L.close))}</button>${this.langSelect()}</div>
       </div></div>`;
+    const read = again && full && this.mode === 'full'; // (the language changed: the book does not open again)
+    this.card.innerHTML = `<div class="st-orbit" data-orbit>${photo && imgs.length ? '<img class="st-hero" alt="">' : ''}</div>${full ? book() : peek()}`;
+    if (read) this.card.querySelector('.rdw').style.animation = 'none';
     if (!again) fade(this.card);
     this.card.className = `layer stage show k-${kind || 'near'}${full ? ' read' : ''}${again ? ' again' : ''}`;
     document.documentElement.classList.add('carded');
@@ -220,7 +221,14 @@ export class UI {
 
   // The reference photograph `i` beside the thing (`show`: opened; a second pick of the same one puts it away).
   setImage(i, show = true) {
-    const imgs = this.images[this.current] || [], fig = this.card.querySelector('.st-fig');
+    const imgs = this.images[this.current] || [], fig = this.card.querySelector('.st-fig'), page = this.card.querySelector('.rd-pic');
+    if (page && imgs.length) { // the book's left page: always one of them
+      const im = imgs[this.img = (i + imgs.length) % imgs.length];
+      page.innerHTML = `<button class="hero"><img src="${esc(imgSrc(im.src))}" ${im.w ? `width="${im.w}" height="${im.h}"` : ''} alt=""></button>`;
+      this.card.querySelector('.rd-cap').innerHTML = this.capHTML(im);
+      for (const b of this.card.querySelectorAll('.rd-gal button')) b.classList.toggle('on', +b.dataset.img === this.img);
+      return;
+    }
     if (!fig || !imgs.length) return;
     const photo = this.kind === 'photo';
     i = (i + imgs.length) % imgs.length;
@@ -296,6 +304,7 @@ export class UI {
   showJournal(tab, here = false, sel) {
     this.card.classList.remove('show');
     this.journal.classList.add('show');
+    this.hud?.seen(); this.quiet();
     if (this.open !== 'journal') fade(this.journal);
     this.open = 'journal';
     this.j.show(tab, here, sel);
@@ -303,12 +312,14 @@ export class UI {
   }
 
   // resting (src/interact/rest-until.js): the four times of the day
-  openRest() { this.rest.classList.add('show'); this.open = 'rest'; this.cursor.sync(); }
+  openRest() { this.quiet(); this.rest.classList.add('show'); this.open = 'rest'; this.cursor.sync(); }
 
+  // (a window comes up: the notice of a find steps aside)
+  quiet() { for (const t of this.toasts.querySelectorAll('.found')) t.remove(); }
   setMenu(on) { this.menu = on; this.cursor.sync(); }
 
   close() {
-    if (this.open === 'journal') { this.j.tiles.clear(); this.j.shown = false; } // (their pictures go)
+    if (this.open === 'journal') this.j.closed();
     this.card.classList.remove('show');
     this.journal.classList.remove('show');
     this.lightbox.classList.remove('show');
@@ -335,9 +346,11 @@ export class UI {
     if (o) { el.textContent = this.t(o); this.murT = setTimeout(() => el.classList.remove('on'), ms); }
     el.classList.toggle('on', !!o);
   }
+  // the hour after a rest
+  hour(name) { this.murmur(name, 3200); }
   toast(html, ms = 3600, cls = 'say') {
     const d = document.createElement('div');
-    d.className = 'toast pane ' + cls;
+    d.className = `toast ${cls === 'found' ? '' : 'pane '}${cls}`;
     d.innerHTML = html;
     if (d.querySelector('.nm')) fade(d);
     this.toasts.appendChild(d);
@@ -345,10 +358,11 @@ export class UI {
     setTimeout(() => d.classList.add('out'), ms);
     setTimeout(() => d.remove(), ms + 700);
   }
-  // found by doing: the thing's own picture (the journal's) and its name, by the journal's corner
+  // a new find: the thing's own picture (the journal's), its name, and where it now is: the journal
   discovered(id) {
+    if (this.open === 'rest' || document.body.classList.contains('aloft')) { setTimeout(() => this.discovered(id), 700); return; } // (once the view is back)
     const e = BY_ID[id], v = VIEWS[id] || {}, im = this.images[id]?.[0];
     const src = v.photo ? im && imgSrc(im.src) : imgSrc(`assets/ui/journal/${id}.webp`);
-    this.toast(`<b>${nameHTML(e, this.state.lang)}</b>${src ? `<img src="${esc(src)}" alt="">` : '<span class="gmark"></span>'}`, 2600, 'found');
+    this.toast(`<div><em>${esc(this.t(T.newFind))}</em><b>${nameHTML(e, this.state.lang)}</b><small class="kb"><kbd>J</kbd>${esc(this.t(T.openJournal))}</small></div>${src ? `<img src="${esc(src)}" alt="">` : ''}`, 4200, 'found');
   }
 }

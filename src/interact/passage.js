@@ -2,9 +2,9 @@
 // up), goes round over the land while the sun moves on, the clouds run and the shadows swing, and settles back. Each
 // waking has a flight of its own: over the mist towards the sunrise, high above the running cloud shadows at noon,
 // into the low sun at evening, low round the smokes in the white night; the same time again is a whole day and night.
-// It is the game's own camera and light (src/ui/stage.js `fly`, src/world/daytime.js `passTime`): nothing new is drawn.
+// It is the game's own camera and light (src/ui/stage.js `fly`, src/world/daytime.js `lightAt`): nothing new is drawn.
 import * as THREE from 'three/webgpu';
-import { TIMES, passTime, setTime, turnOf } from '../world/daytime.js';
+import { TIMES, lightAt, setHour, hoursTo } from '../world/daytime.js';
 import { ALAAS } from '../world/terrain.js';
 import { clamp, ease, smooth } from '../util.js';
 
@@ -27,11 +27,11 @@ export class Passage {
   constructor(game) { this.game = game; this.on = false; }
   get dip() { return document.getElementById('dip'); }
 
-  // Away and back, from the time `from` to `to`; resolves once the eye is the body's again.
+  // Away and back, from the hour `from` to the time `to` (TIMES); resolves once the eye is the body's again.
   go(from, to) {
     const g = this.game, eng = g.engine, w = g.world, P = g.player.pos, cam = eng.camera;
     const house = g.audio?.houseAt?.(P.x, P.z) || w.placed.find((p) => (p.model === 'urasa' || p.model === 'balagan') && Math.hypot(P.x - p.x, P.z - p.z) < 6) || null;
-    const F = FLIGHTS[from === to ? 'round' : to], turn = turnOf(from, to), span = 6.5 + 7.5 * turn / 360;
+    const hours = hoursTo(from, TIMES[to].h), F = FLIGHTS[hours > 23 ? 'round' : to], turn = hours * 15, span = 6.5 + 7.5 * turn / 360;
     const body = { p: cam.position.clone(), q: cam.quaternion.clone(), fov: cam.fov };
     // where it starts over: the roof's smoke, or the body
     const mid = new THREE.Vector3(house ? house.x : P.x, 0, house ? house.z : P.z), box = house && new THREE.Box3().setFromObject(house.object);
@@ -69,8 +69,8 @@ export class Passage {
       eng.pass = landed ? 1 : 1 + 55 * run;
       if (g.audio) g.audio.aloft = clamp(Math.min(t / 1.6, (total - t) / 1.6), 0, 1);
       if (!landed) {
-        if (k >= 1) { landed = true; setTime(eng, to, false); eng.moveSun(...TIMES[to].sun); eng.bakeSky(); } else if (k > 0) {
-          passTime(eng, from, to, day);
+        if (k >= 1) { landed = true; lightAt(eng, TIMES[to].h); eng.bakeSky(); } else if (k > 0) {
+          lightAt(eng, from + hours * day);
           if ((baked += Math.min(dt, 0.1)) > step) { baked = 0; eng.bakeSky(); }
         }
       }
@@ -97,7 +97,7 @@ export class Passage {
       if (house) quat.setFromEuler(_e.set(-0.05, Math.atan2(_o.x - mid.x, _o.z - mid.z), 0, 'YXZ')).slerp(_q, ease(clamp(away * 1.3, 0, 1))); // over the roof: already turned the round's way
       else quat.slerpQuaternions(body.q, _q, ease(clamp(away * 1.15, 0, 1)));
       return mix(body.fov, F.fov, away);
-    });
+    }, () => { if (!landed) setHour(eng, TIMES[to].h); this.dip.classList.remove('on'); end(); }); // (cut short: src/ui/stage.js `close`)
     return new Promise((ok) => { done = ok; });
   }
 }

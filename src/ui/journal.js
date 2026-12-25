@@ -14,9 +14,11 @@ import { nameHTML } from './names.js';
 import { MapTiles } from './maptiles.js';
 import RIDDLES from '../data/riddles.json';
 import { WAYS } from '../world/ways.js';
+import { turnLeaf, flat } from './leaf.js';
 
 const BY_ID = Object.fromEntries(ENTRIES.map((e) => [e.id, e]));
-const M = JOURNAL.map; // { size, cx, cz, half }: the world square the picture covers
+export const MAP = JOURNAL.map;
+const M = MAP; // { size, cx, cz, half }: the world square the picture covers
 const U = 1000; // the map layer's own size, px
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const src = (s) => versioned(import.meta.env.BASE_URL + s);
@@ -49,14 +51,14 @@ export class Journal {
       <nav class="j-tabs">${TABS.map(([id, ic]) => `<button data-tab="${id}">${icon(ic)}<span></span></button>`).join('')}</nav>
       <div class="j-body">
         <div class="j-leaf j-map" data-leaf="map" data-map>
-          <div class="j-world"><img alt="" draggable="false"><div class="j-tiles"></div><svg viewBox="0 0 ${U} ${U}"></svg><div class="j-pins"></div></div>
+          <div class="j-world"><img alt="" draggable="false" decoding="sync"><div class="j-tiles"></div><svg viewBox="0 0 ${U} ${U}"></svg><div class="j-pins"></div></div>
           <div class="j-ctl"><button data-zoom="1">${icon('plus')}</button><button data-zoom="-1">${icon('minus')}</button><button data-zoom="0">${icon('me')}</button></div>
           <div class="j-sel pane"></div>
         </div>
         <div class="j-leaf j-list client" data-leaf="finds"></div>
         <div class="j-leaf j-list client work" data-leaf="work"></div>
         <div class="j-leaf j-list client riddles" data-leaf="riddles"></div>
-        <i class="j-fold"></i><i class="j-turn"></i>
+        <i class="j-fold"></i>
       </div>
     </div>`;
     const $ = (s) => this.el.querySelector(s);
@@ -83,10 +85,18 @@ export class Journal {
     }
     // the buildings, from their bounds
     const shapes = [];
+    this.shapes = []; // … and in metres, for the small map (src/ui/hud.js)
+    this.paths = []; // the paths trodden round the houses: [{w, pts: [[x, z] …]}] (the land's own are in the map's picture)
+    for (const p of game.world.placed) for (const path of p.object?.userData.paths || []) {
+      const pts = path.pts.map(([x, z]) => { const v = p.object.localToWorld(p.object.position.clone().set(x, 0, z)); return [v.x, v.z]; });
+      this.paths.push({ w: path.w, pts });
+      shapes.push(`<polyline class="m-path" points="${pts.map(([x, z]) => toMap(x, z).map((q) => (q * U).toFixed(2)).join(',')).join(' ')}"/>`);
+    }
     for (const p of game.world.placed) {
       const kind = SHAPES[p.model];
       if (!kind || !p.object) continue;
-      const b = game.guide.box(p.object), [u0, v0] = toMap(b.min.x, b.min.z), [u1, v1] = toMap(b.max.x, b.max.z);
+      const b = game.guide.box(p.object); if (kind !== 'post') this.shapes.push({ kind, x0: b.min.x, z0: b.min.z, x1: b.max.x, z1: b.max.z });
+      const [u0, v0] = toMap(b.min.x, b.min.z), [u1, v1] = toMap(b.max.x, b.max.z);
       const x = u0 * U, y = v0 * U, w = (u1 - u0) * U, h = (v1 - v0) * U, cx = x + w / 2, cy = y + h / 2;
       if (kind === 'round') shapes.push(`<circle class="m-house" cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(Math.min(w, h) / 2).toFixed(2)}"/><circle class="m-dot" cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r=".6"/>`);
       else if (kind === 'box') shapes.push(`<rect class="m-house" x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" rx=".8"/>`);
@@ -110,8 +120,14 @@ export class Journal {
   // ── the window ──
   // `here`: the map comes up round the player (at the scale it was left at)
   show(tab = this.tab, here = false, sel) {
+    if (!this.shown || tab === this.tab) { flat(); this.draw(tab, here, sel); return; }
+    const k = (id) => TABS.findIndex((t) => t[0] === id);
+    this.game?.audio?.play('page');
+    turnLeaf(this.el, () => this.draw(tab, here, sel), k(tab) > k(this.tab)); // a leaf of the book turns, forwards or back
+  }
+  closed() { flat(); this.tiles.clear(); this.shown = false; } // (their pictures go)
+  draw(tab, here, sel) {
     const ui = this.ui, found = ui.state.found, n = found.size;
-    if (this.shown && tab !== this.tab) this.turn(tab);
     this.shown = true;
     this.tab = tab; this.sz = this.rt = null;
     if (here && this.view && this.game) { this.sel = null; this.centre(this.game.player.pos, null); }
@@ -121,19 +137,12 @@ export class Journal {
     $('.j-count span').innerHTML = `<b>${n}</b> / ${ENTRIES.length}`;
     $('.j-lang').innerHTML = ui.langSelect(false);
     TABS.forEach(([id, , label], k) => { const b = this.el.querySelectorAll('.j-tabs button')[k]; b.classList.toggle('on', id === tab); b.lastChild.textContent = this.t(label); });
-    for (const l of this.el.querySelectorAll('.j-leaf')) l.classList.toggle('on', l.dataset.leaf === tab);
+    for (const l of this.el.querySelectorAll('.jw > .j-body > .j-leaf')) if (!l.closest('.leaf')) l.classList.toggle('on', l.dataset.leaf === tab);
     if (tab !== 'map') this.tiles.clear();
     if (tab === 'map') this.drawMap();
     else if (tab === 'finds') this.drawFinds($('[data-leaf=finds]'));
     else if (tab === 'work') this.drawWork($('[data-leaf=work]'));
     else this.drawRiddles($('[data-leaf=riddles]'), sel);
-  }
-  // a leaf of the book turns over its middle, forwards or back
-  turn(to) {
-    const el = this.el.querySelector('.j-turn'), k = (id) => TABS.findIndex((t) => t[0] === id);
-    el.className = 'j-turn'; void el.offsetWidth;
-    el.classList.add(k(to) > k(this.tab) ? 'fwd' : 'back');
-    this.game?.audio?.play('page');
   }
   // The riddles (src/interact/ways.js): each on its slip of bark; not found yet: a bare slip that shows its post on
   // the map; in hand: the riddle; solved: with the thing that answers it. `sel`: the slip just found.
@@ -366,7 +375,7 @@ export class Journal {
     this.world.style.transform = 'translate(0px,0px) scale(.6)';
     this.world.style.setProperty('--k', '1.6667');
   }
-  reset() { this.tiles.clear(); this.view = null; this.sel = null; this.pins = []; this.pinEls = []; this.pinBox.innerHTML = ''; this.selBox.className = 'j-sel pane'; this.selBox.innerHTML = ''; this.tab = 'map'; this.shown = false; }
+  reset() { flat(); this.tiles.clear(); this.view = null; this.sel = null; this.pins = []; this.pinEls = []; this.pinBox.innerHTML = ''; this.selBox.className = 'j-sel pane'; this.selBox.innerHTML = ''; this.tab = 'map'; this.shown = false; }
 
   wire() {
     const ui = this.ui;
