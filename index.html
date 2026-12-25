@@ -59,7 +59,7 @@
      over a tile of bare bark or leather. `--k`: px on screen to one of the picture's */
   :where(.book, .pane, .rs, .j-tabs button)::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 1px solid transparent; }
   .book::before { padding: calc(57px * var(--k)); background: url(/assets/ui/bark/paper.webp) 0 0 / calc(1800px * var(--k)) auto content-box; border-image: url(/assets/ui/bark/cover.webp) 135 / calc(135px * var(--k)) / calc(57px * var(--k)) round; }
-  .book::after { content: ''; position: absolute; z-index: -1; top: calc(46px * var(--k)); bottom: calc(46px * var(--k)); left: 50%; width: calc(390px * var(--k)); margin-left: calc(-195px * var(--k)); background: url(/assets/ui/bark/spine.webp) 50% 0 / auto calc(285px * var(--k)) no-repeat round; } /* the fold */
+  .book::after { content: ''; position: absolute; z-index: -1; top: calc(46px * var(--k)); bottom: calc(46px * var(--k)); left: 50%; width: calc(600px * var(--k)); margin-left: calc(-300px * var(--k)); background: url(/assets/ui/bark/spine.webp) 50% 0 / auto calc(285px * var(--k)) no-repeat round; } /* the fold (its box has room for the strip grown by half, as `round` may) */
   :is(.pane, .rs)::before { --k: .4; padding: 5px; background: url(/assets/ui/bark/white.webp) 0 0 / 360px auto content-box; border-image: url(/assets/ui/bark/slip.webp) 90 / 36px / 15px round; }
   .win { display: flex; flex-direction: column; padding: 14px 16px; }
   .win-head { position: relative; display: flex; align-items: center; gap: 12px; padding: 4px 8px 8px; }
@@ -519,7 +519,7 @@
   }
   @media (max-height: 520px) and (min-width: 701px) { /* a phone on its side */
     #journal { padding: 44px max(20px, env(safe-area-inset-right)) 8px max(20px, env(safe-area-inset-left)); }
-    .jw { padding: 16px 26px 20px; } .jw { --k: .3; }
+    .jw { padding: 16px 26px 20px; } .book { --k: .3; }
     .jw > .win-close { top: 10px; right: 12px; }
     .jw .win-head { padding-top: 0; padding-bottom: 2px; } .jw .win-head h2 { font-size: 20px; }
     .j-count .bar, .j-lang { display: none; }
