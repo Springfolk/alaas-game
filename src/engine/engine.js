@@ -222,10 +222,9 @@ export class Engine {
     this.haze.sun.value.copy(towardSun).sub(horizon).multiplyScalar(k);
     this.haze.sun.value.r = Math.max(0, this.haze.sun.value.r); this.haze.sun.value.g = Math.max(0, this.haze.sun.value.g); this.haze.sun.value.b = Math.max(0, this.haze.sun.value.b);
     this.haze.color.value.copy(horizon).sub(this.haze.sun.value.clone().multiplyScalar(hg(0)));
-    this.envRT?.dispose();
     this.sky.showSunDisc.value = 0;
     this.envScene.add(this.sky);
-    this.envRT = this.pmrem.fromScene(this.envScene);
+    this.envRT = this.pmrem.fromScene(this.envScene, 0, 0.1, 100, { renderTarget: this.envRT || null }); // into the same map: its pipelines stay
     this.scene.add(this.sky);
     this.sky.showSunDisc.value = 1;
     this.scene.environment = this.envRT.texture;

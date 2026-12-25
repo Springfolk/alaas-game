@@ -122,7 +122,8 @@ class Game {
     this.framed = new Framed(this); // a job's framed work view (src/interact/framed.js)
     this.ui.placed = new Set(this.world.interactables.map((i) => i.entry).filter(Boolean));
     this.ui.j.init(this); // the journal's map: where everything is
-    if (!params.has('sun') && !KEYART && timeOf(this.save) !== 'day') setTime(this.engine, timeOf(this.save)); // the time of the day last rested to
+    // the time of the day last rested to (for day too: a second sky builds the pipeline every later change draws with)
+    if (!params.has('sun') && !KEYART) setTime(this.engine, timeOf(this.save));
     if (params.has('sun')) { const [e, a] = params.get('sun').split(',').map(Number); this.engine.setSun(e, a ?? this.engine.sunAz); }
     await this.warmUp();
     await painted;
