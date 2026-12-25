@@ -189,26 +189,26 @@
   /* ---- the play view's furniture (src/ui/hud.js): the keys along the foot, the small map and the hour over it at the right ---- */
   #hud { position: fixed; inset: 0; z-index: 3; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .3s, visibility 0s .3s; }
   #hud.on { visibility: visible; opacity: 1; transition: opacity .3s; }
-  /* a light strip along the foot of the view: the keys and what they do, each lit while held; the journal's leather tab, the
-     book's own, stands up out of it (higher with something new in it) */
-  .h-keys { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; zoom: var(--ui); display: grid; grid-template: 44px / 1fr auto 1fr; align-items: center; gap: 22px; padding: 0 24px; color: #20180f; background: #f0ead8; box-shadow: 0 -1px 0 rgba(60,40,20,.35), 0 -5px 16px rgba(0,0,0,.18); }
+  /* a strip of dark glass along the foot of the view: the keys and what they do, each lit while held */
+  .h-keys { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; zoom: var(--ui); display: flex; align-items: center; justify-content: space-between; gap: 22px; padding: 0 24px; color: #fff; background: rgba(9,14,18,.66); box-shadow: inset 0 1px 0 rgba(244,240,228,.4); }
   .h-g { display: flex; align-items: center; gap: 24px; } .h-g:last-child { justify-content: flex-end; }
   .h-k { display: flex; align-items: center; gap: 8px; } .h-k > span { display: flex; gap: 3px; }
   .h-k em { font: 600 14.5px/1.2 var(--sans); white-space: nowrap; }
   .h-k kbd { font: 700 12.5px/1 var(--sans); display: grid; place-items: center; min-width: 25px; height: 25px; padding: 0 7px; color: #fff; background: #22292c; border-radius: 5px; box-shadow: none; }
-  .k-walk kbd { padding: 0; }
-  .h-k kbd.lit { color: #231500; background: #f0b53c; box-shadow: 0 0 0 2px #8a5a08; }
-  .k-journal { position: relative; align-self: end; height: 82px; min-width: 244px; margin-bottom: -10px; padding: 0 26px 12px; justify-content: center; gap: 11px; flex-direction: row-reverse; color: #fbecd0; transition: transform .35s var(--ease);
-    border: 1px solid transparent; border-image: url(/assets/ui/bark/tag.webp) 63 fill / 45px / 13px repeat stretch; } /* (the picture at one scale both ways: never stretched) */
-  .k-journal em { order: 1; font: 600 20px/1 var(--serif); text-shadow: 0 1px 2px rgba(30,12,2,.8); } .k-journal .ic { order: 2; width: 26px; height: 26px; }
-  .k-journal kbd { color: #11181c; background: #f3efe2; }
-  .k-journal.new { transform: translateY(-9px); }
-  .k-journal b { position: absolute; right: -20px; top: -18px; font: 700 13px/1 var(--sans); color: #231500; background: var(--au); border-radius: 11px; padding: 5px 9px; box-shadow: 0 1px 4px rgba(0,0,0,.4); } .k-journal b:empty { display: none; }
-  @media (max-width: 1080px) { .h-g { gap: 14px; } .h-keys { gap: 12px; padding: 0 14px; } .h-g em { font-size: 13px; } .k-journal { min-width: 0; padding: 0 8px 12px; } }
-  .k-hide em { font-weight: 500; }
-  @media (max-width: 1180px) { .k-hide em { display: none; } }
+  #hud .h-k kbd { color: #1a2024; background: #f0ece0; }
+  #hud .h-k kbd.lit { color: #231500; background: #f0b53c; box-shadow: 0 0 0 2px #8a5a08; }
+  .k-walk kbd { padding: 0; } .k-hide em { font-weight: 500; }
+  /* the journal itself at the top left, shut and small, its name on the label */
+  .h-book { position: absolute; left: 30px; top: 26px; zoom: var(--ui); }
+  .k-journal { display: block; position: relative; width: 132px; aspect-ratio: 400 / 459; background: url(/assets/ui/bark/mini.webp) 0 0 / 100% 100%; transform: rotate(-4deg); filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); transition: transform .35s var(--ease); }
+  .k-journal em { position: absolute; left: 9%; right: 13%; top: 21%; height: 22%; display: grid; place-items: center; font: 600 17px/1 var(--serif); color: #3b2110; }
+  :root[lang=sah] .k-journal em { font-size: 13.5px; }
+  .k-journal > span { position: absolute; right: -12px; bottom: -7px; } #hud .k-journal kbd { height: 28px; padding: 0 9px; font-size: 13.5px; box-shadow: 0 1px 4px rgba(0,0,0,.45); transform: rotate(4deg); }
+  .k-journal.new { transform: rotate(-1deg) scale(1.05); }
+  .k-journal b { position: absolute; right: -11px; top: -9px; font: 700 14px/1 var(--sans); color: #231500; background: var(--au); border-radius: 12px; padding: 5px 9px; box-shadow: 0 1px 4px rgba(0,0,0,.4); } .k-journal b:empty { display: none; }
+  @media (max-width: 1080px) { .h-g { gap: 14px; } .h-keys { gap: 12px; padding: 0 14px; } .h-g em { font-size: 13px; } }
   @media (max-width: 860px) { .h-g em { display: none; } }
-  /* the same strip under the open journal (src/ui/journal.js `drawFoot`) */
+  /* the same strip, light as the pause menu's, under the open journal (src/ui/journal.js `drawFoot`) */
   .j-foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; height: 44px; zoom: var(--ui); display: grid; grid-template: 44px / 1fr auto 1fr; align-items: center; gap: 22px; padding: 0 24px; color: #20180f; background: #f0ead8; box-shadow: 0 -1px 0 rgba(60,40,20,.35), 0 -5px 16px rgba(0,0,0,.18); }
   .j-foot button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; } .j-foot button:disabled { cursor: default; }
   .j-foot button:not(:disabled):is(:hover, .vh) kbd { background: #8a5a08; } .j-foot .mouse { width: 16px; height: 23px; }

@@ -1,5 +1,5 @@
-// The play view's quiet furniture (docs/ui.md): along the foot the keys and what they do, each lit while it is held, the
-// journal's leather tab in their middle with a count of what was found since it was last open; over it at the right a round
+// The play view's quiet furniture (docs/ui.md): along the foot the keys and what they do, each lit while it is held, at
+// the top left the journal itself, shut and small, with a count of what was found since it was last open; at the right a round
 // map of the land close by, north up, with the hour under it (a phone: top left; a tap on it opens the journal's map). The map is
 // one small canvas, larger than its window: it slides by transform and is drawn again only every ~25 m.
 import { icon } from './icons.js';
@@ -19,14 +19,14 @@ export class Hud {
     this.game = game; this.touch = !!game.touch;
     const el = this.el = document.createElement('div');
     el.id = 'hud';
-    const row = (id) => `<div class="h-k k-${id}"><span>${control(id).keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span><em></em>${id === 'journal' ? `${icon('book')}<b></b>` : ''}</div>`, ids = KEYS.map(([id]) => id), at = ids.indexOf('journal');
-    el.innerHTML = `<div class="h-keys kb"><div class="h-g">${ids.slice(0, at).map(row).join('')}</div>${row('journal')}<div class="h-g">${ids.slice(at + 1).map(row).join('')}</div></div>
+    const row = (id) => `<div class="h-k k-${id}"><span>${control(id).keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span><em></em>${id === 'journal' ? '<b></b>' : ''}</div>`, ids = KEYS.map(([id]) => id), at = ids.indexOf('journal');
+    el.innerHTML = `<div class="h-book kb">${row('journal')}</div><div class="h-keys kb"><div class="h-g">${ids.slice(0, at).map(row).join('')}</div><div class="h-g">${ids.slice(at + 1).map(row).join('')}</div></div>
       <div class="h-map"><div class="h-disc"><canvas></canvas><i class="h-route"></i><i class="h-me"></i></div><i class="h-dest"></i><b class="h-n"></b><span class="h-time"><i></i><span></span></span><kbd class="h-m kb">M</kbd></div>`;
     document.body.append(el);
     const $ = (s) => el.querySelector(s);
-    this.news = $('.h-k b'); this.jk = $('.k-journal'); this.route = $('.h-route');
-    this.says = [...el.querySelectorAll('.h-k em')]; this.lights = [];
-    KEYS.forEach(([, ...codes], i) => { const ks = el.querySelectorAll('.h-k')[i].querySelectorAll('kbd'); codes.forEach((c, k) => this.lights.push({ el: ks[k], codes: c, crouch: c[0] === 'KeyC', on: false })); }); this.map = $('.h-map'); this.cv = $('canvas'); this.me = $('.h-me'); this.dest = $('.h-dest'); this.north = $('.h-n'); this.timeIc = $('.h-time i'); this.timeTx = $('.h-time span');
+    this.news = $('.k-journal b'); this.jk = $('.k-journal'); this.route = $('.h-route');
+    this.says = ids.map((id) => $(`.k-${id} em`)); this.lights = [];
+    KEYS.forEach(([, ...codes], i) => { const ks = $('.k-' + KEYS[i][0]).querySelectorAll('kbd'); codes.forEach((c, k) => this.lights.push({ el: ks[k], codes: c, crouch: c[0] === 'KeyC', on: false })); }); this.map = $('.h-map'); this.cv = $('canvas'); this.me = $('.h-me'); this.dest = $('.h-dest'); this.north = $('.h-n'); this.timeIc = $('.h-time i'); this.timeTx = $('.h-time span');
     this.map.addEventListener('click', () => { if (this.on) { game.ui.showJournal('map', true); game.teach.note('journal'); } });
     addEventListener('resize', () => { this.D = 0; });
     this.at = null;

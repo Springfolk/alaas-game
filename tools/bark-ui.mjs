@@ -13,4 +13,5 @@ if (some('leaf')) webp(join(src, 'leaf.png'), 'leaf', '-q', '78');
 if (some('chart')) webp(join(src, 'chart.png'), 'chart', '-q', '74');
 for (const k of ['open0', 'open1', 'open2'].filter(some)) webp(join(src, k + '.png'), k, '-q', '70'); // on screen for a tenth of a second each
 for (const k of ['slip', 'strip', 'plate', 'tag'].filter(some)) webp(join(src, k + '.png'), k, '-q', '82');
+if (some('mini')) webp(join(src, 'mini.png'), 'mini', '-q', '84', '-alpha_q', '100', '-resize', '400', '0');
 if (some('leaf')) webp(join(src, 'leaf.png'), 'bark', '-q', '78', '-crop', '200', '420', '640', '480'); // bare bark, for small round and square things

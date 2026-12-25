@@ -231,14 +231,25 @@ def plate(rng, W, H, tone=('#4a2c17', '#7d5130')):  # a planed larch plate, its 
 def tag(rng, W, H):  # a tab of leather
     o = slab(W - 0.4, H - 0.4, 0, 0.08, 0.12, leather(), 0.05); stitch(rng, o, W - 0.4, H - 0.4, 0.1, [plain('hair', '#e8dcc2')], 0.17, 0.011, lean=0.04)
 
-PIECES = {'chart': (chart, 17.6, 10.8), **{f'open{k}': (lambda rng, W, H, d=d: cover_turned(rng, W, H, d), 17.6, 10.8) for k, d in enumerate((0, 52, 128))}, 'book': (book, 17.6, 10.8), 'leaf': (leaf, 7.2, 9.6), 'slip': (slip, 6.4, 2.0), 'strip': (strip, 13.4, 1.4), 'plate': (plate, 4.0, 1.2), 'tag': (tag, 3.6, 1.0)}
+def mini(rng, W, H):  # the journal shut, for the play view's corner: few big stitches and a wide label, to be read at 130 px
+    w, h = W - 0.3, H - 0.3; hair = plain('hair', '#efe4cb')
+    slab(w, h, 0, 0.1, 0.16, leather(), 0.04)
+    for k in range(4): sheet(rng, bark_inner(20 + k, calm=0.45), w - 0.13, h - 0.13, 0.03, -0.03, 0.13 + 0.05 * k, 0.02, 0.012, thick=0.03)
+    lid = slab(w - 0.12, h - 0.12, 0.34, 0.46, 0.16, leather(), 0.05, -0.06, 0.06)
+    stitch(rng, lid, w - 0.12, h - 0.12, 0.14, [hair], 0.27, 0.026, lean=0.06, cx=-0.06, cy=0.06, under=0.36)
+    sheet(rng, bark_outer(5, 0, 0.16), 2.62, 0.86, -0.06, 0.62, 0.49, 0.015, 0.02, thick=0.03, tear=0.01)
+    r = w / 2 - 0.12
+    cord([(r + 0.1, -0.62, 0.2), (r + 0.04, -0.62, 0.5), (r - 0.36, -0.58, 0.52), (r - 0.55, -0.46, 0.55), (r - 0.68, -0.62, 0.54), (r - 0.55, -0.78, 0.55), (r - 0.36, -0.66, 0.52), (r + 0.04, -0.62, 0.5)], 0.034, plain('thong', '#d0a068'))
+    cord([(r - 0.55, -0.34, 0.54), (r - 0.55, -0.62, 0.62), (r - 0.55, -0.9, 0.54)], 0.055, plain('bone', '#f0e6d0', 0.4))
+
+PIECES = {'mini': (mini, 3.4, 3.9), 'chart': (chart, 17.6, 10.8), **{f'open{k}': (lambda rng, W, H, d=d: cover_turned(rng, W, H, d), 17.6, 10.8) for k, d in enumerate((0, 52, 128))}, 'book': (book, 17.6, 10.8), 'leaf': (leaf, 7.2, 9.6), 'slip': (slip, 6.4, 2.0), 'strip': (strip, 13.4, 1.4), 'plate': (plate, 4.0, 1.2), 'tag': (tag, 3.6, 1.0)}
 
 def render(name):
     fn, W, H = PIECES[name]
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene; rng = random.Random(sum(map(ord, name)))
     fn(rng, W, H)
-    bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, -0.02)); bpy.context.object.is_shadow_catcher = True
+    if name != 'mini': bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, -0.02)); bpy.context.object.is_shadow_catcher = True  # (mini: its shadow is the page's)
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
     cam.location = (0, 0, 20)
     if name.startswith('open'):  # a cover that stands up needs its depth (the frame is the open book's at the table's height)
