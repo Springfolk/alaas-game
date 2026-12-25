@@ -1,6 +1,6 @@
-// The play view's quiet furniture (docs/ui.md): top left the keys and what they do, each lit while it is held (they come up
-// while walking, and dim at rest; the journal's counts what was found since it was last open); bottom right a round map of the
-// land close by, north up, with the hour under it (a phone: top left; a tap on it opens the journal's map). The map is
+// The play view's quiet furniture (docs/ui.md): along the foot the keys and what they do, each lit while it is held, the
+// journal's leather tab in their middle with a count of what was found since it was last open; over it at the right a round
+// map of the land close by, north up, with the hour under it (a phone: top left; a tap on it opens the journal's map). The map is
 // one small canvas, larger than its window: it slides by transform and is drawn again only every ~25 m.
 import { icon } from './icons.js';
 import { MAP } from './journal.js';
@@ -11,7 +11,7 @@ import { T, control } from './i18n.js';
 
 const TEX = 1400; // px the whole map is kept at (0.6 m a pixel, 8 MB)
 // the keys shown: a row of CONTROLS (i18n.js) and the codes that light each of its keys
-const KEYS = [['walk', ['KeyW', 'ArrowUp'], ['KeyA', 'ArrowLeft'], ['KeyS', 'ArrowDown'], ['KeyD', 'ArrowRight']], ['run', ['ShiftLeft', 'ShiftRight']], ['jump', ['Space']], ['crouch', ['KeyC', 'ControlLeft']], ['read', ['KeyE']], ['journal', ['KeyJ', 'Tab']], ['pause', ['KeyP']]];
+const KEYS = [['walk', ['KeyW', 'ArrowUp'], ['KeyA', 'ArrowLeft'], ['KeyS', 'ArrowDown'], ['KeyD', 'ArrowRight']], ['run', ['ShiftLeft', 'ShiftRight']], ['jump', ['Space']], ['crouch', ['KeyC', 'ControlLeft']], ['journal', ['KeyJ', 'Tab']], ['pause', ['KeyP']]];
 const MARGIN = 34; // px of drawn map outside the window
 
 export class Hud {
@@ -19,7 +19,8 @@ export class Hud {
     this.game = game; this.touch = !!game.touch;
     const el = this.el = document.createElement('div');
     el.id = 'hud';
-    el.innerHTML = `<div class="h-keys kb">${KEYS.map(([id]) => `<div class="h-k k-${id}"><span>${control(id).keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span><em></em>${id === 'journal' ? '<b></b>' : ''}</div>`).join('')}</div>
+    const row = (id) => `<div class="h-k k-${id}"><span>${control(id).keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span><em></em>${id === 'journal' ? `${icon('book')}<b></b>` : ''}</div>`, ids = KEYS.map(([id]) => id), at = ids.indexOf('journal');
+    el.innerHTML = `<div class="h-keys kb"><div class="h-g">${ids.slice(0, at).map(row).join('')}</div>${row('journal')}<div class="h-g">${ids.slice(at + 1).map(row).join('')}</div></div>
       <div class="h-map"><div class="h-disc"><canvas></canvas><i class="h-route"></i><i class="h-me"></i></div><i class="h-dest"></i><b class="h-n"></b><span class="h-time"><i></i><span></span></span><kbd class="h-m kb">M</kbd></div>`;
     document.body.append(el);
     const $ = (s) => el.querySelector(s);
@@ -28,7 +29,7 @@ export class Hud {
     KEYS.forEach(([, ...codes], i) => { const ks = el.querySelectorAll('.h-k')[i].querySelectorAll('kbd'); codes.forEach((c, k) => this.lights.push({ el: ks[k], codes: c, crouch: c[0] === 'KeyC', on: false })); }); this.map = $('.h-map'); this.cv = $('canvas'); this.me = $('.h-me'); this.dest = $('.h-dest'); this.north = $('.h-n'); this.timeIc = $('.h-time i'); this.timeTx = $('.h-time span');
     this.map.addEventListener('click', () => { if (this.on) { game.ui.showJournal('map', true); game.teach.note('journal'); } });
     addEventListener('resize', () => { this.D = 0; });
-    this.moved = 0; this.at = null;
+    this.at = null;
     fetch(versioned(import.meta.env.BASE_URL + 'assets/ui/journal/map.webp')).then((r) => r.blob())
       .then((b) => createImageBitmap(b, { resizeWidth: TEX, resizeHeight: TEX, resizeQuality: 'medium' })).then((b) => { this.pic = b; this.at = null; }).catch(() => {});
   }
@@ -68,12 +69,9 @@ export class Hud {
     if (on !== this.on) { this.on = on; this.el.classList.toggle('on', !!on); }
     if (!on) return;
     const p = g.player.pos;
-    // the shortcuts: brighter while walking, and a while after
-    this.moved = g.player.speed > 0.4 || this.show ? 5 : this.moved - dt;
-    const dim = this.moved <= 0; if (dim !== this.dim) { this.dim = dim; this.el.classList.toggle('dim', dim); }
     if (!this.touch) {
       for (const L of this.lights) { const lit = !!this.show || L.codes.some((c) => g.input.down(c)) || (L.crouch && g.player.crouch); if (lit !== L.on) { L.on = lit; L.el.classList.toggle('lit', lit); } }
-      if (g.state.lang !== this.lang) { this.lang = g.state.lang; KEYS.forEach(([id], i) => { this.says[i].textContent = g.tt(control(id).label); }); }
+      if (g.state.lang !== this.lang) { this.lang = g.state.lang; KEYS.forEach(([id], i) => { this.says[i].textContent = g.tt(control(id).label).split(' / ')[0]; }); }
     }
     const n = Math.max(0, g.state.found.size - (g.save.seen || 0)); if (n !== this.n) { this.n = n; this.news.textContent = n ? '+' + n : ''; this.jk.classList.toggle('new', n > 0); document.querySelector('.tc-top [data-b=journal]')?.classList.toggle('new', n > 0); }
     const h = clockText(g.clock.h); if (h !== this.h) { this.h = h; this.timeTx.textContent = h; }

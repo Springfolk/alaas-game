@@ -18,7 +18,7 @@ const ART = {
   do: (g) => { const k = actIcon(g.doAct); return [`<span class="t-press">${MOUSE.left}</span>${btn(k, 'do sq')}`, btn(k, 'do sq tap')]; },
   put: (g) => { const k = actIcon(g.putAct || { id: 'down' }); return [`<span class="t-press">${MOUSE.right}</span>${icon(k)}`, btn(k, 'tap')]; },
   back: () => [`<span class="t-wasd">${key('W', 'lit')}${key('A')}${key('S')}${key('D')}</span><span class="t-press">${MOUSE.right}</span>${icon('back')}`, btn('back', 'tap')],
-  journal: () => [`${key('J', 'lit')}${icon('book')}`, btn('book', 'sq tap')],
+  journal: () => [`${key('Tab', 'lit')}${icon('book')}`, btn('book', 'sq tap')],
   pause: () => [`${key('P', 'lit')}${icon('pause')}`, btn('pause', 'sq tap')],
 };
 // the phone button a lesson is about (src/ui/touch.js `data-b`)

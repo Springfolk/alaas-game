@@ -155,7 +155,7 @@
   .carded #dot { display: none; }
   #prompt { position: fixed; z-index: 4; left: 50%; top: calc(50% + 22px); transform: translateX(-50%); width: max-content; zoom: var(--ui); pointer-events: none;
     display: none; flex-direction: column; align-items: center; gap: 8px; color: #fff; } /* shown and hidden at once: no animation */
-  :root:not(.tc-live) #prompt { top: auto; bottom: 8vh; }
+  :root:not(.tc-live) #prompt { top: auto; bottom: max(10vh, 98px); }
   #prompt.show { display: flex; }
   .p-name { max-width: 92vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font: 600 17px var(--sans); text-shadow: 0 1px 2px rgba(0,0,0,.95), 0 0 9px rgba(0,0,0,.75); }
   .p-row { display: flex; align-items: center; gap: 10px; }
@@ -182,26 +182,31 @@
   .tc-live #prompt::before { content: ''; position: absolute; inset: -12px -26px; z-index: -1; border-radius: 50%; /* at the thing: a soft shade keeps it readable over flame, sky or white bark */
     background: radial-gradient(closest-side, rgba(9,14,18,.6), rgba(9,14,18,.42) 55%, rgba(9,14,18,0)); }
   /* what is carried can be put down: by the hands, low on the right */
-  #puthint { position: fixed; z-index: 4; right: 250px; bottom: 9vh; zoom: var(--ui); }
+  #puthint { position: fixed; z-index: 4; right: 250px; bottom: max(9vh, 90px); zoom: var(--ui); }
   #puthint.show { display: flex; }
   #puthint .ic { width: 20px; height: 20px; }
 
-  /* ---- the play view's furniture (src/ui/hud.js): the shortcuts top left, the small map and the hour bottom right ---- */
+  /* ---- the play view's furniture (src/ui/hud.js): the keys along the foot, the small map and the hour over it at the right ---- */
   #hud { position: fixed; inset: 0; z-index: 3; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .3s, visibility 0s .3s; }
   #hud.on { visibility: visible; opacity: 1; transition: opacity .3s; }
-  .h-keys { position: absolute; left: 18px; top: 18px; zoom: var(--ui); display: flex; flex-direction: column; gap: 6px; opacity: .82; transition: opacity .8s; }
-  #hud.dim .h-keys { opacity: .5; }
-  /* each key as it lies on a keyboard, and what it does; lit while it is held */
-  .h-k { display: grid; grid-template-columns: 58px auto auto; align-items: center; justify-content: start; gap: 9px; color: #fff; }
-  .h-k > span { display: grid; justify-content: end; justify-items: center; gap: 2px; }
-  .k-walk > span { grid-template-columns: repeat(3, 18px); } .k-walk kbd:first-child { grid-area: 1 / 2; } .k-walk kbd:not(:first-child) { grid-row: 2; }
-  .h-k kbd { font: 600 10.5px/16px var(--sans); min-width: 18px; height: 18px; padding: 0 5px; color: #fff; background: rgba(9,14,18,.58); border: 1px solid rgba(244,240,228,.5); border-radius: 4px; }
+  /* a light strip along the foot of the view: the keys and what they do, each lit while held; the journal's leather tab, the
+     book's own, stands up out of it (higher with something new in it) */
+  .h-keys { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; zoom: var(--ui); display: grid; grid-template: 44px / 1fr auto 1fr; align-items: center; gap: 22px; padding: 0 24px; color: #20180f; background: #f0ead8; box-shadow: 0 -1px 0 rgba(60,40,20,.35), 0 -5px 16px rgba(0,0,0,.18); }
+  .h-g { display: flex; align-items: center; gap: 24px; } .h-g:last-child { justify-content: flex-end; }
+  .h-k { display: flex; align-items: center; gap: 8px; } .h-k > span { display: flex; gap: 3px; }
+  .h-k em { font: 600 14.5px/1.2 var(--sans); white-space: nowrap; }
+  .h-k kbd { font: 700 12.5px/1 var(--sans); display: grid; place-items: center; min-width: 25px; height: 25px; padding: 0 7px; color: #fff; background: #22292c; border-radius: 5px; box-shadow: none; }
   .k-walk kbd { padding: 0; }
-  .h-k em { font: 600 12px/1.2 var(--sans); text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 5px rgba(0,0,0,.55); }
-  .h-k kbd.lit { color: #231500; background: var(--au); border-color: #fff3cf; box-shadow: 0 0 10px 3px rgba(255,214,120,.75); }
-  .h-k b { font: 700 14px var(--sans); color: var(--au); } .h-k b:empty { display: none; }
-  #hud.dim .h-k.new { filter: drop-shadow(0 0 5px rgba(236,208,140,.9)); }
-  .h-map { position: absolute; right: 24px; bottom: 24px; zoom: var(--ui); width: 168px; height: 168px; }
+  .h-k kbd.lit { color: #231500; background: #f0b53c; box-shadow: 0 0 0 2px #8a5a08; }
+  .k-journal { position: relative; align-self: end; height: 82px; min-width: 244px; margin-bottom: -10px; padding: 0 26px 12px; justify-content: center; gap: 11px; flex-direction: row-reverse; color: #fbecd0; transition: transform .35s var(--ease);
+    border: 1px solid transparent; border-image: url(/assets/ui/bark/tag.webp) 63 fill / 28px / 13px stretch; }
+  .k-journal em { order: 1; font: 600 20px/1 var(--serif); text-shadow: 0 1px 2px rgba(30,12,2,.8); } .k-journal .ic { order: 2; width: 26px; height: 26px; }
+  .k-journal kbd { color: #11181c; background: #f3efe2; }
+  .k-journal.new { transform: translateY(-9px); }
+  .k-journal b { position: absolute; right: -20px; top: -18px; font: 700 13px/1 var(--sans); color: #231500; background: var(--au); border-radius: 11px; padding: 5px 9px; box-shadow: 0 1px 4px rgba(0,0,0,.4); } .k-journal b:empty { display: none; }
+  @media (max-width: 1080px) { .h-g { gap: 14px; } .h-keys { gap: 12px; padding: 0 14px; } .h-g em { font-size: 13px; } .k-journal { min-width: 0; padding: 0 8px 12px; } }
+  @media (max-width: 860px) { .h-g em { display: none; } }
+  .h-map { position: absolute; right: 24px; bottom: 70px; zoom: var(--ui); width: 168px; height: 168px; }
   .h-disc { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
   .h-disc canvas { position: absolute; display: block; will-change: transform; }
   .h-map::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 5px solid rgba(9,14,18,.62); box-shadow: inset 0 0 0 1px rgba(244,240,228,.55), 0 0 0 1px rgba(244,240,228,.28), 0 4px 16px rgba(0,0,0,.3); }
@@ -417,22 +422,12 @@
   .rd-art { height: 42px; margin-bottom: 4px; display: flex; align-items: center; justify-content: center; gap: 5px; color: var(--c-head); } .rd-art .mm { width: 38px; height: 38px; } .rd-art .ic { width: 30px; height: 30px; } .rd-art kbd { background: #3a2614; color: #fff6e6; }
   .rs.new { animation: slipin .8s .25s var(--ease) both; }
   @keyframes slipin { from { transform: translateY(-46px) rotate(-5deg) scale(1.12); opacity: 0; } }
-  /* the map: one layer dragged and scaled (`--k` = 1 / scale keeps markers and lines their size); a layer of its own only
-     while it moves, so at rest it is drawn sharp at its scale (src/ui/journal.js `settle`) */
+  /* the map: one canvas as big as its window (src/ui/journal.js `redraw`), the markers over it */
   .j-map { touch-action: none; cursor: grab; overflow: hidden; user-select: none; -webkit-user-select: none; }
   .j-map::after { content: ''; position: absolute; inset: 0; pointer-events: none; border: 1.5px solid rgba(74,40,14,.75); box-shadow: inset 0 0 0 4px #e3bd86, inset 0 0 0 5px rgba(74,40,14,.6); } /* the drawing's ruled frame */
-  .j-world { position: absolute; left: 0; top: 0; width: 1000px; height: 1000px; transform-origin: 0 0; --k: 1; }
-  .j-world.moving { will-change: transform; }
-  .j-world > img, .j-world > svg, .j-tiles { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
-  .j-tiles { z-index: 0; } .j-tile { position: absolute; display: block; height: auto; }
-  .m-path { fill: none; stroke: rgba(134,84,38,.55); stroke-width: calc(2.4px * var(--k)); stroke-linejoin: round; stroke-linecap: round; }
-  .j-route line { stroke: rgba(255,243,214,.95); stroke-width: calc(6px * var(--k)); stroke-linecap: round; } .j-route line + line { stroke: #c46a00; stroke-width: calc(3.2px * var(--k)); stroke-dasharray: calc(9px * var(--k)) calc(8px * var(--k)); }
-  .m-house { fill: #fbf0d8; stroke: #3e2410; stroke-width: calc(2px * var(--k)); }
-  .m-pen { fill: none; stroke: #3e2410; stroke-width: calc(1.6px * var(--k)); stroke-dasharray: calc(5px * var(--k)) calc(4px * var(--k)); }
-  .m-post, .m-dot { fill: #3e2410; }
-  .m-tree { fill: rgba(88,112,48,.75); stroke: #3e2410; stroke-width: calc(1.4px * var(--k)); }
-  .j-pins { position: absolute; inset: 0; }
-  .j-pin { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; transform: scale(var(--k)); color: #3a200e; }
+  .j-map > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+  .j-pins { position: absolute; inset: 0; will-change: transform; }
+  .j-pin { position: absolute; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; color: #3a200e; }
   .j-pin::before { content: ''; position: absolute; inset: -8px; } /* a thumb's worth */
   /* painted on the bark: the drawing in ink, a rim of bare bark round it */
   .mm { display: block; width: 100%; height: 100%; fill: currentColor; stroke: none; overflow: visible; }
@@ -449,7 +444,7 @@
   .j-pin[data-lp=r] > span { left: 100%; top: 50%; transform: translateY(-50%); margin: 0 0 0 4px; }
   .j-pin[data-lp=l] > span { left: auto; right: 100%; top: 50%; transform: translateY(-50%); margin: 0 4px 0 0; }
   .j-pin.nolab > span { visibility: hidden; } /* (src/ui/journal.js `label`: no room for its name here) */
-  .j-pin.off { display: none; }
+  .j-pin.off { display: none; } .j-pin.away { visibility: hidden; }
   .j-pin:is(.on, .vh, :hover) { z-index: 3; }
   .j-pin:is(.on, .vh, :hover)::before { inset: -5px; border-radius: 50%; border: 2px solid rgba(90,50,20,.75); background: rgba(255,246,224,.45); z-index: -1; } .j-pin.on::before { border: 2.5px solid #c46a00; background: rgba(255,240,200,.7); }
   .j-pin.way.known:is(.on, .vh, :hover)::before { background: none; inset: -7px; }
@@ -459,7 +454,7 @@
     background: linear-gradient(135deg, #ffdf9a, var(--gold) 55%, #b8781c); border: 2px solid #5a3208; box-shadow: 0 0 10px 2px rgba(255,200,90,.7); }
   .j-pin.dest::after { content: ''; position: absolute; left: -4px; top: -19.5px; width: 8px; height: 8px; border-radius: 50%; background: #5a3208; }
   .j-pin.dest.on { display: block; }
-  .j-pin.me { width: 0; height: 0; margin: 0; border: 0; background: none; box-shadow: none; pointer-events: none; z-index: 5; transform: scale(var(--k)) rotate(var(--r, 0rad)); }
+  .j-pin.me { width: 0; height: 0; margin: 0; border: 0; background: none; box-shadow: none; pointer-events: none; z-index: 5; }
   /* the player: a location dot in a soft halo, with a beam the way they face */
   .j-pin.me::before { content: ''; position: absolute; inset: auto; left: -24px; top: -46px; width: 48px; height: 46px; clip-path: polygon(50% 100%, 0 0, 100% 0);
     background: radial-gradient(circle at 50% 100%, rgba(206,50,32,.9), rgba(206,50,32,.45) 55%, rgba(206,50,32,0) 100%); }

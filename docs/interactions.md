@@ -22,8 +22,8 @@ Code: input flow in `src/main.js` (`act`, `put`, `run`, `inspect`, `read`, `actO
 
 ## Inspect flow
 - E on a thing: the stage, with its name and one line (`mode: 'peek'`) → E: its text beside it (`'full'`) → E: closed, the view back in the body. You stand still throughout; WASD, Esc or close also close. `game.inspect(it)` is the one entry point; `game.read(id, it, back)` opens an entry (no `it`: its own view, as from the journal).
-- Stage and journal are mouse-driven: drag turns the thing or moves the map, the wheel moves nearer, zooms the map or scrolls the sheet under the cursor; photographs, names, related links, close and the language select are clickable. Keys: E next step, ← → turn, PgUp/PgDn/↑/↓ scroll, `[` `]` photographs, L language, J journal. Phones: drag to turn, native scrolling, the touch close and language buttons.
-- J (Tab) opens and closes the journal; M opens it at the map, turns to the map from another leaf, closes it on the map.
+- Stage and journal are mouse-driven: drag turns the thing or moves the map, the wheel moves nearer, zooms the map or scrolls the sheet under the cursor; photographs, names, related links, close and the language select are clickable. Keys: E next step, ← → turn, PgUp/PgDn/↑/↓ scroll, `[` `]` photographs, L language, Tab journal. Phones: drag to turn, native scrolling, the touch close and language buttons.
+- Tab (or J) opens the journal at the page it was last left at, the map aside (first: finds), and closes it; M opens it at the map, turns to the map from another leaf, closes it on the map.
 - Guide targets (`src/ui/guide.js`): `above()` keeps every one over the ground or floor; a hitching post's is its head.
 
 ## Pointer lock and pause
@@ -47,7 +47,7 @@ Code: input flow in `src/main.js` (`act`, `put`, `run`, `inspect`, `read`, `actO
 - Nine posts (`WAYS`, `src/world/ways.js`; model `waypost.js`): the act marks one (`save.ways`): its bark slip comes to the eye and the journal opens on its riddle; the post then wears a white mane tuft.
 - A marked post is ridden to from the map (`Ways.ride`, `src/interact/ways.js`): dark on the hooves, 2.1 s, set down beside it; from anywhere, nothing carried is lost.
 - Riddles (`src/data/riddles.json`, `docs/content.md`): solved by inspecting an answering thing in the world (`Ways.looked`; not from the journal); `save.riddles` { id: 0 in hand, 1 solved }.
-- Clock (`Clock`, `src/world/daytime.js`): an hour a minute of play, day and night 24 min; stands while a window or the menu is up; kept in `save.clock`; the sun steps every 0.5 s, the sky light on things every 7 s; `?auto` holds it at 13:30, `?clock=h` starts it at an hour.
+- Clock (`Clock`, `src/world/daytime.js`): an hour a minute of play, day and night 24 min; stands while a window or the menu is up; every visit begins at 9:00; the sun steps every 0.5 s, the sky light on things every 7 s; `?auto` holds it at 13:30, `?clock=h` starts it at an hour.
 - Rest (`src/interact/rest-until.js`): seated on a bench, or at a haystack, the hay camp's hut or the ox sledge, the do input opens the four times of the day (`src/world/daytime.js`); put down = stand up. The picked berries are back after it (`interact.passed`).
 - Time-lapse (`src/interact/passage.js`, `stage.fly`), 14–23 s: the view rises (indoors up with the hearth's smoke, a dip, out over the roof), goes round over the land while the sun crosses, clouds and shadows run and the sounds open, and settles back in the body. Every seat shows it, those indoors too. `FLIGHTS`: a path per waking (morning, day, evening, night; the same time again = a whole day). Any key or touch hurries it 5×. Camera motion ≤ 0.2 or reduced motion: eyes closed and opened instead.
 

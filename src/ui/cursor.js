@@ -68,12 +68,13 @@ export class VirtualCursor {
     if (sc && this.onScrollbar(sc)) { this.startDrag(sc); return; }
     if (t.matches('input[type=range]')) { this.drag = { range: t }; this.dragTo(); return; }
     if (t.closest('[data-orbit]') && !t.closest(CLICKABLE)) { this.drag = { orbit: true }; return; } // the open view of the inspect stage
-    if (t.closest('[data-map]') && !t.closest('.j-ctl, .j-sel')) { this.drag = { map: true, moved: 0, pin: t.closest('[data-pin]') }; return; } // the journal's map: a drag moves it (from a marker too), a click chooses the marker or marks a spot
+    if (t.closest('[data-map]') && !t.closest('.j-ctl, .j-sel')) { this.drag = { map: true, moved: 0, pin: t.closest('[data-pin]') }; this.onMapGrab?.(true); return; } // the journal's map: a drag moves it (from a marker too), a click chooses the marker or marks a spot
     this.down = t;
     this.hover?.classList.add('vdown');
   }
   release() {
     this.hover?.classList.remove('vdown');
+    if (this.drag?.map) this.onMapGrab?.(false);
     if (this.drag?.map && this.drag.moved < 6) { if (this.drag.pin) this.click(this.drag.pin); else this.onMapTap?.(this.x, this.y); }
     if (this.drag) { this.drag = null; return; }
     const t = this.at(), d = this.down;

@@ -90,6 +90,7 @@ export class UI {
     }, true);
     this.j = new Journal(this, CATS, L.journal); // (src/ui/journal.js; it takes its own clicks and drags)
     this.cursor.onMapPan = (dx, dy) => this.j.cursorPan(dx, dy);
+    this.cursor.onMapGrab = (on) => { if (on) this.j.grab(); else this.j.loose(); };
     this.cursor.onMapZoom = (d, x, y) => this.j.cursorZoom(d, x, y);
     this.cursor.onMapTap = (x, y) => this.j.cursorTap(x, y);
     this.lightbox.addEventListener('click', () => this.lightbox.classList.remove('show'));
@@ -161,6 +162,7 @@ export class UI {
     const e = BY_ID[id];
     if (!e) return;
     const lang = this.state.lang, full = mode === 'full';
+    this.quiet();
     const again = this.open === 'card' && this.current === id;
     if (!again) { this.img = 0; this.pic = false; this.fresh = fresh; }
     this.kind = kind;
@@ -301,7 +303,7 @@ export class UI {
   }
 
   // The journal (src/ui/journal.js): the map, the finds, the work. `tab`: which leaf (none: the last one);
-  // `here`: the map comes up round the player.
+  // 'book': the page it was last left at, the map aside; `here`: the map comes up round the player.
   showJournal(tab, here = false, sel) {
     this.card.classList.remove('show');
     this.journal.classList.add('show');
@@ -309,7 +311,7 @@ export class UI {
     const opens = this.open !== 'journal';
     if (opens) fade(this.journal);
     this.open = 'journal';
-    this.j.show(tab, here, sel);
+    this.j.show(tab === 'book' ? this.j.page || 'finds' : tab, here, sel);
     if (opens) { this.j.game?.audio?.play('book-open'); flip(this.journal, true, () => this.j.landed()); }
     this.cursor.sync();
   }
@@ -367,6 +369,6 @@ export class UI {
     if (this.open === 'rest' || document.body.classList.contains('aloft')) { setTimeout(() => this.discovered(id), 700); return; } // (once the view is back)
     const e = BY_ID[id], v = VIEWS[id] || {}, im = this.images[id]?.[0];
     const src = v.photo ? im && imgSrc(im.src) : imgSrc(`assets/ui/journal/${id}.webp`);
-    this.toast(`<div><em>${esc(this.t(T.newFind))}</em><b>${nameHTML(e, this.state.lang)}</b><small class="kb"><kbd>J</kbd>${esc(this.t(T.openJournal))}</small></div>${src ? `<img src="${esc(src)}" alt="">` : ''}`, 4200, 'found');
+    this.toast(`<div><em>${esc(this.t(T.newFind))}</em><b>${nameHTML(e, this.state.lang)}</b><small class="kb"><kbd>Tab</kbd>${esc(this.t(T.openJournal))}</small></div>${src ? `<img src="${esc(src)}" alt="">` : ''}`, 4200, 'found');
   }
 }

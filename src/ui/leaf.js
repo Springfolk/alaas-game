@@ -8,15 +8,20 @@ import { versioned } from '../load/assetv.js';
 const MS = 640, OUT = 70; // OUT: px of the book's edge outside its box
 let end = null;
 
+// (a canvas is copied blank: its drawing goes over by hand)
+function clone(el) {
+  const c = el.cloneNode(true), b = c.querySelectorAll('canvas');
+  el.querySelectorAll('canvas').forEach((a, i) => { if (a.width && a.height) b[i].getContext('2d').drawImage(a, 0, 0); });
+  return c;
+}
 function copy(book) {
-  const c = book.cloneNode(true), a = book.querySelectorAll('.j-list'), b = c.querySelectorAll('.j-list');
+  const c = clone(book), a = book.querySelectorAll('.j-list'), b = c.querySelectorAll('.j-list');
   a.forEach((el, i) => {
     if (!el.classList.contains('on')) { b[i].replaceChildren(); return; }
     const y = el.scrollTop; b[i].style.overflow = 'clip';
     if (y) for (const ch of b[i].children) { ch.style.position = 'relative'; ch.style.top = `${-y}px`; }
   });
   c.querySelectorAll('img').forEach((im) => { im.loading = 'eager'; im.decoding = 'sync'; });
-  c.querySelectorAll('.moving').forEach((el) => el.classList.remove('moving'));
   c.querySelector('.j-tabs')?.style.setProperty('visibility', 'hidden');
   return c;
 }
@@ -55,7 +60,7 @@ export function turnLeaf(box, change, fwd) {
     } else {
       // the page left lying (its other half opens on the new spread under it), the leaf's front, then its back
       cover.s.style.clipPath = PAGE[fwd ? 'l' : 'r']; cover.s.style.zIndex = 2;
-      const front = sheet(box, old.cloneNode(true), fwd ? 'r' : 'l'), back = sheet(box, copy(book), fwd ? 'l' : 'r'), h = MS / 2, s = fwd ? 1 : -1;
+      const front = sheet(box, clone(old), fwd ? 'r' : 'l'), back = sheet(box, copy(book), fwd ? 'l' : 'r'), h = MS / 2, s = fwd ? 1 : -1;
       rot(front, 0, -90 * s, 0, h, IN, '50% 50%');
       rot(back, 90 * s, 0, h, MS, OUTE, '50% 50%');
       go(front.s, [{ visibility: 'visible' }, { visibility: 'visible', offset: 0.999 }, { visibility: 'hidden' }], { duration: h });
