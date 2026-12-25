@@ -50,7 +50,7 @@ export class Ways {
     g.persist();
     const n = RIDDLE.filter((r) => this.held[r.id] === 1).length, all = n === RIDDLE.length;
     setTimeout(() => {
-      g.audio?.play(all ? 'khomus' : 'solved');
+      g.audio?.play(all ? 'khomus' : 'khomus-pluck');
       g.ui.toast(`<b>${g.tt(all ? T.allSolved : T.solved)}</b><small>${got.map((r) => `${r.sah} — ${r.answer}`).join('<br>')}</small>`, all ? 9000 : 5200, 'say');
     }, 700);
   }

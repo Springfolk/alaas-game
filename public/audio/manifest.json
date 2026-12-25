@@ -54,7 +54,13 @@
   "anvil",
   "khomus-pluck",
   "khomus-pluck-2",
-  "swallow"
+  "swallow",
+  "snipe",
+  "snipe-2",
+  "page",
+  "page-2",
+  "ride",
+  "quench"
  ],
  "steps": {
   "grass": {
