@@ -1,8 +1,8 @@
 // The inspect stage: the view leaves the body and goes to the thing itself, in the live world (docs/ui.md).
 // Nothing is built for it: it moves the game's own camera (position, aim, field of view), so no shader, target
 // or mesh is new. A small thing: the view glides up to it along the line it was seen on; a house, a tree or a
-// place: a cut (through a short dip) to a framed view from outside; inside a shell: the view stays and looks
-// round. Opened from the journal, the view goes to the thing wherever it stands. The player turns the thing by
+// place: a cut (through a short dip) to a view of the whole of it from outside, also when the player stands in it;
+// it rises over a house in its way. Opened from the journal, the view goes to the thing wherever it stands. The player turns the thing by
 // dragging (an orbit round it). `VIEWS` (src/data/views.json; directions baked by tools/bake-journal.mjs) says
 // which thing shows an entry and from where.
 import * as THREE from 'three/webgpu';
@@ -13,7 +13,8 @@ const D2R = Math.PI / 180;
 const FILL = 0.92; // of the free part of the screen, the share a thing's box fills
 const SMALL = 1.5; // m: a thing of at most this radius is gone up to; a bigger one is framed from outside
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _box = new THREE.Box3();
-const UP = new THREE.Vector3(0, 1, 0);
+const UP = new THREE.Vector3(0, 1, 0), _ray = new THREE.Ray();
+const HOUSES = new Set(['urasa', 'balagan', 'ampaar']); // (src/world/placements.js)
 
 // The things an entry is shown by: its interactables with a place, the summer homestead first.
 export function thingsOf(world, id) {
@@ -107,7 +108,7 @@ export class Stage {
     if (it?.target && v.cam && boundsOf(world, it).c.y > this.body.position.y + 0.2) it = null;
     // a thing with a view of its own, seen from beside it: that view, gone to at a glide
     const beside = it?.target && v.cam && boundsOf(world, it).r <= SMALL && Math.hypot(v.cam[0] - this.body.position.x, v.cam[2] - this.body.position.z) < 4;
-    if (beside) it = null;
+    if (beside || (it && !it.target && v.cam)) it = null; // (a place, a spot on the ground: its own view of the whole)
     it ||= v.cam || v.photo ? null : pickThing(world, id, v);
     const s = { id, it, t: 0, oy: 0, op: 0, zoom: 1, idle: 0, time: 0, yawMax: 50 * D2R, elMin: 6 * D2R, elMax: 68 * D2R, fov: this.portrait ? 56 : 40 };
     s.from = { pos: cam.position.clone(), quat: cam.quaternion.clone(), fov: cam.fov };
@@ -132,14 +133,12 @@ export class Stage {
         const up = b.c.y > eye.y + 0.2;
         s.yaw = Math.atan2(to.x, to.z); s.el = clamp(Math.asin(clamp(to.y / dist, -1, 1)), up ? -50 * D2R : 12 * D2R, up ? -8 * D2R : 62 * D2R);
         if (g.hints?.room(b.c)) s.maxD = Math.max(dist, b.r * 2.2); if (up) s.yawMax = 30 * D2R; // (against a wall: turned no further than it can be seen from inside)
-      } else if (inPerson && b.box?.clone().expandByScalar(0.3).containsPoint(eye)) { // inside it: look round from here
-        Object.assign(s, { mode: 'here', eye: eye.clone(), yaw: g.player.yaw, el: g.player.pitch, fov: this.body.fov, yawMax: Math.PI });
       } else {
         s.mode = b.r <= SMALL ? 'near' : 'out'; s.cut = true;
         if (preset) this.side(s, v, preset);
-        else { s.yaw = Math.atan2(to.x, to.z); s.el = 14 * D2R; }
+        else { s.yaw = b.box?.containsPoint(eye) ? g.player.yaw : Math.atan2(to.x, to.z); s.el = 18 * D2R; }
       }
-      if (s.mode === 'out') { s.elMin = 3 * D2R; s.elMax = 55 * D2R; world.optimized?.hold(b.box || new THREE.Box3().setFromCenterAndSize(b.c, new THREE.Vector3().setScalar(b.r * 2))); } // seen from above: the house itself, not its impostor
+      if (s.mode === 'out') { s.k = Math.max(1, s.k || 1); s.blocks = this.houses().filter((q) => !q.containsPoint(b.c)); s.posts = world.colliders.filter((k) => Math.hypot(k.x - b.c.x, k.z - b.c.z) < s.r * 6 && (k.r ?? Math.max(k.hw, k.hd)) < 1); s.elMin = 3 * D2R; s.elMax = 55 * D2R; world.optimized?.hold(b.box || new THREE.Box3().setFromCenterAndSize(b.c, new THREE.Vector3().setScalar(b.r * 2))); } // seen from above: the house itself, not its impostor
       if (s.el < 0) { s.elMin = s.el - 25 * D2R; s.elMax = 0; } // seen from below: it turns under, never over into the roof
     }
     // a small thing indoors: the walls the eye must stay within (thin long colliders; not one the thing itself is on)
@@ -153,6 +152,25 @@ export class Stage {
     if (s.mode === 'photo') { s.t = 1; return s.mode; }
     if (s.cut) { s.hold = true; this.cut(() => { s.t = 1; s.hold = false; }); } // (the view stays put until the dip hides the cut)
     return s.mode;
+  }
+  // the boxes of the houses and shelters, which a view from outside must not stand in or look through
+  houses() {
+    return (this.boxes ||= this.game.world.placed.filter((p) => p.object && HOUSES.has(p.model)).map((p) => this.game.guide.box(p.object).clone()));
+  }
+  // how much higher than `el` the eye must stand, `D` away at `turn`, to see the thing over them (rad)
+  lift(s, turn, el, D) {
+    for (let a = 0; a < 48; a += 4) {
+      if (el + a * D2R > 80 * D2R) break;
+      dirOf(turn, el + a * D2R, _w); _ray.origin.copy(s.c).addScaledVector(_w, D); _ray.direction.copy(_w).negate();
+      const far = Math.max(0.5, D - s.r * 0.7);
+      // (nor a post or a trunk right before the eye)
+      const y = this.game.world.groundAt(_ray.origin.x, _ray.origin.z) + 3, before = s.posts.some((k) => {
+        for (let t = 0; t < D * 0.45; t += 0.4) if (_ray.origin.y + _ray.direction.y * t < y && Math.hypot(_ray.origin.x + _ray.direction.x * t - k.x, _ray.origin.z + _ray.direction.z * t - k.z) < 0.7) return true;
+        return false;
+      });
+      if (!before && !s.blocks.some((q) => { _box.copy(q).expandByScalar(0.8); return _box.containsPoint(_ray.origin) || (_ray.intersectBox(q, _r)?.distanceTo(_ray.origin) ?? 1e9) < far; })) return a * D2R;
+    }
+    return 48 * D2R;
   }
   // the baked side of a thing: from where, how near, and how far it turns before something stands in the way
   side(s, v, [yaw, el], to = null) {
@@ -236,13 +254,18 @@ export class Stage {
       this.quat.setFromEuler(_e.set(el, s.yaw + s.oy + sway, 0, 'YXZ'));
       if (s.own) this.quat.multiply(_q.setFromEuler(_e.set(-Math.atan(this.ay * tv), Math.atan(this.ax * tv * aspect), 0, 'YXZ'))); // a view of its own: what it aims at sits in the part the type leaves free
     } else {
-      const el = clamp(s.el + s.op, s.elMin, s.elMax);
+      let el = clamp(s.el + s.op, s.elMin, s.elMax);
       s.op = el - s.el;
       // far enough that it fits its share of the screen
       // (as the card first laid it out; a reading sheet that leaves less room moves it back by half at most)
       const now = Math.min(a.w * aspect, a.h) * tv, back = 1 / clamp((s.fit ||= now) / now, 1, 1.5);
       if (s.fit === now) { s.fx = a.w * aspect * tv * FILL; s.fy = a.h * tv * FILL; }
       const turn = s.yaw + s.oy + sway;
+      if (s.blocks) { // over a house in the way (at once as it comes up, then eased)
+        const at = s.d || s.r * 3, up = Math.max(...[0, -0.22, 0.22].map((a) => this.lift(s, turn + a, el, at))); // (a little ahead of the turn)
+        s.up = s.up === undefined || s.d === undefined ? up : s.up + (up - s.up) * (1 - Math.exp(-(up > s.up ? 12 : 4) * dt));
+        el += s.up;
+      }
       let D0 = s.r * 1.3 / Math.sin(Math.atan(s.fit * back));
       if (s.q) { // at least as far as its first side needs, so that turning it end on does not rush in
         const F = s.D1 ??= fitDist(s.q, dirOf(s.yaw, s.el, this.pos), s.fx, s.fy);

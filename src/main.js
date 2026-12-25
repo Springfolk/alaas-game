@@ -8,7 +8,7 @@ import { releaseGeometry } from './load/release.js';
 import { offline } from './load/offline.js';
 import { World } from './world/world.js';
 import { START } from './world/layout.js';
-import { Clock, setHour, hourOf } from './world/daytime.js';
+import { Clock, setHour, OPENING } from './world/daytime.js';
 import { KEYART } from './util.js';
 import { Input } from './input.js';
 import { Player } from './player.js';
@@ -126,7 +126,7 @@ class Game {
     this.ui.j.init(this); // the journal's map: where everything is
     // the hour (at noon too: a second sky builds the pipeline every later change draws with)
     const auto = params.has('auto') && !params.has('clock'); // (tests: the clock stands unless ?clock=h)
-    this.clock = new Clock(this.engine, params.has('clock') ? +params.get('clock') || 0 : auto ? 13.5 : hourOf(this.save), auto || KEYART || params.has('sun'));
+    this.clock = new Clock(this.engine, params.has('clock') ? +params.get('clock') || 0 : auto ? 13.5 : OPENING, auto || KEYART || params.has('sun'));
     if (!params.has('sun') && !KEYART) setHour(this.engine, this.clock.h);
     if (params.has('sun')) { const [e, a] = params.get('sun').split(',').map(Number); this.engine.setSun(e, a ?? this.engine.sunAz); }
     load.stage('light', 1);
@@ -446,7 +446,7 @@ class Game {
 
   persist() {
     this.save.lang = this.state.lang;
-    if (this.clock && !this.clock.held) { this.save.clock = +this.clock.h.toFixed(3); delete this.save.time; }
+    delete this.save.clock; delete this.save.time; // (every visit begins at the same hour)
     this.save.found = [...this.state.found];
     this.save.done = [...this.done];
     try { localStorage.setItem(KEY, JSON.stringify(this.save)); } catch { /* ignore */ }
@@ -459,7 +459,7 @@ class Game {
     if (e.code === 'F3') { e.preventDefault(); document.getElementById('fps').classList.toggle('on'); return; }
     if (e.code === 'KeyP' && this.input.locked) { if (this.paused) this.resume(); else this.pause(); return; }
     if (this.paused || this.aloft) return;
-    // a card or the journal is up: E goes on (the thing → its text → closed), Esc / J / a step away close; the
+    // a card or the journal is up: E goes on (the thing → its text → closed), Esc / Tab / a step away close; the
     // pointer lock is kept throughout
     if (ui.modal) {
       if (e.code === 'KeyM' && ui.open === 'journal') { if (ui.j.tab === 'map') this.closeUI(); else ui.j.show('map', true); return; }
@@ -468,7 +468,7 @@ class Game {
       return;
     }
     if (!this.input.active) return;
-    if (e.code === 'KeyJ' || e.code === 'Tab') { ui.showJournal(undefined, true); this.teach.note('journal'); }
+    if (e.code === 'KeyJ' || e.code === 'Tab') { e.preventDefault(); ui.showJournal('book'); this.teach.note('journal'); }
     if (e.code === 'KeyM') ui.showJournal('map', true);
     if (e.code === 'KeyE') this.inspect(this.focus);
   }

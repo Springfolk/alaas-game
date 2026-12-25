@@ -1,6 +1,6 @@
 // The midsummer day at 62° N (the sun hardly sets): where the sun stands, how far the eye opens to it, the tint of the
 // light and the mist on the lake, at any hour. The clock runs in play, a minute a second; resting (src/interact/
-// rest-until.js) takes it on to one of four hours (`TIMES`). Kept in the save (`clock`, hours).
+// rest-until.js) takes it on to one of four hours (`TIMES`).
 const L = (sah, en, ru) => ({ sah, en, ru });
 export const TIMES = {
   morning: { h: 6, sun: [11, 72], open: 0.95, tint: [0.98, 1, 1.05], mist: 1, icon: 'rise', name: L('Сарсыарда', 'Morning', 'Утро') },
@@ -9,7 +9,7 @@ export const TIMES = {
   night: { h: 23.5, sun: [1.6, 344], open: 0.66, tint: [0.76, 0.95, 1.3], mist: 0.75, icon: 'night', name: L('Үрүҥ түүн', 'White night', 'Белая ночь') },
 };
 const wrap = (x, n) => ((x % n) + n) % n;
-export const hourOf = (save) => (save && Number.isFinite(save.clock) ? wrap(save.clock, 24) : (TIMES[save?.time] || TIMES.day).h);
+export const OPENING = 9; // the hour every visit begins at
 // the part of the day an hour belongs to
 export const partOf = (h) => (h < 3.5 || h >= 22 ? 'night' : h < 10 ? 'morning' : h < 18 ? 'day' : 'evening');
 export const clockText = (h) => { const m = Math.floor(wrap(h, 24) * 12 + 1e-6) * 5; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; }; // by five minutes

@@ -23,8 +23,14 @@ export const MAP = JOURNAL.map;
 const M = MAP; // { size, cx, cz, half }: the world square the picture covers
 const U = 1000; // the map layer's own size, px
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const CALM = matchMedia('(prefers-reduced-motion: reduce)');
 const src = (s) => versioned(import.meta.env.BASE_URL + s);
 const pic = (name) => esc(src(`assets/ui/journal/${name}.webp`));
+// the drawn things' ink: fill, line, its width and dashes in px of the page
+const INK = {
+  path: [null, 'rgba(134,84,38,.55)', 2.4], house: ['#fbf0d8', '#3e2410', 2], pen: [null, '#3e2410', 1.6, [5, 4]],
+  dot: ['#3e2410'], tree: ['rgba(88,112,48,.75)', '#3e2410', 1.4],
+};
 const TABS = [
   ['map', 'map', { sah: 'Хаарта', en: 'Map', ru: 'Карта' }],
   ['finds', 'book', { sah: 'Булумньу', en: 'Finds', ru: 'Находки' }],
@@ -53,7 +59,7 @@ export class Journal {
       <nav class="j-tabs">${TABS.map(([id, ic]) => `<button data-tab="${id}">${icon(ic)}<span></span></button>`).join('')}</nav>
       <div class="j-body">
         <div class="j-leaf j-map" data-leaf="map" data-map>
-          <div class="j-world"><img alt="" draggable="false" decoding="sync"><div class="j-tiles"></div><svg viewBox="0 0 ${U} ${U}"></svg><svg class="j-route" viewBox="0 0 ${U} ${U}"><line/><line/></svg><div class="j-pins"></div></div>
+          <canvas></canvas><div class="j-pins"></div>
           <div class="j-ctl"><button data-zoom="1">${icon('plus')}</button><button data-zoom="-1">${icon('minus')}</button><button data-zoom="0">${icon('me')}</button></div>
           <div class="j-sel pane"></div>
         </div>
@@ -63,9 +69,11 @@ export class Journal {
       </div>
     </div>`;
     const $ = (s) => this.el.querySelector(s);
-    this.map = $('.j-map'); this.world = $('.j-world'); this.pinBox = $('.j-pins'); this.selBox = $('.j-sel'); this.svg = $('.j-world svg'); this.route = [...this.el.querySelectorAll('.j-route line')];
-    $('.j-world img').src = src('assets/ui/journal/map.webp');
-    this.tiles = new MapTiles($('.j-tiles'), M); // close up: drawn squares over it
+    this.map = $('.j-map'); this.cv = $('.j-map canvas'); this.pinBox = $('.j-pins'); this.selBox = $('.j-sel');
+    this.land = new Image(); this.land.src = src('assets/ui/journal/map.webp'); // the baked picture
+    this.land.decode().then(() => this.redraw(), () => {});
+    this.shapesUp = []; // what is drawn over it: { k (`INK`), p (Path2D, in the layer's px) }
+    this.tiles = new MapTiles(M, () => this.redraw()); // close up: drawn squares over it
     this.wire();
   }
   t(o) { return this.ui.t(o); }
@@ -85,13 +93,13 @@ export class Journal {
       if (at.length) this.jobAt[j.id] = at;
     }
     // the buildings, from their bounds
-    const shapes = [];
+    const add = (k, f) => { const p = new Path2D(); f(p); this.shapesUp.push({ k, p }); }, ring = (p, x, y, r) => p.arc(x, y, r, 0, 7);
     this.shapes = []; // … and in metres, for the small map (src/ui/hud.js)
     this.paths = []; // the paths trodden round the houses: [{w, pts: [[x, z] …]}] (the land's own are in the map's picture)
     for (const p of game.world.placed) for (const path of p.object?.userData.paths || []) {
       const pts = path.pts.map(([x, z]) => { const v = p.object.localToWorld(p.object.position.clone().set(x, 0, z)); return [v.x, v.z]; });
       this.paths.push({ w: path.w, pts });
-      shapes.push(`<polyline class="m-path" points="${pts.map(([x, z]) => toMap(x, z).map((q) => (q * U).toFixed(2)).join(',')).join(' ')}"/>`);
+      add('path', (q) => pts.forEach(([x, z], k) => { const [u, v] = toMap(x, z); if (k) q.lineTo(u * U, v * U); else q.moveTo(u * U, v * U); }));
     }
     for (const p of game.world.placed) {
       const kind = SHAPES[p.model];
@@ -99,23 +107,20 @@ export class Journal {
       const b = game.guide.box(p.object); if (kind !== 'post') this.shapes.push({ kind, x0: b.min.x, z0: b.min.z, x1: b.max.x, z1: b.max.z });
       const [u0, v0] = toMap(b.min.x, b.min.z), [u1, v1] = toMap(b.max.x, b.max.z);
       const x = u0 * U, y = v0 * U, w = (u1 - u0) * U, h = (v1 - v0) * U, cx = x + w / 2, cy = y + h / 2;
-      if (kind === 'round') shapes.push(`<circle class="m-house" cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${(Math.min(w, h) / 2).toFixed(2)}"/><circle class="m-dot" cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r=".6"/>`);
-      else if (kind === 'box') shapes.push(`<rect class="m-house" x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" rx=".8"/>`);
-      else if (kind === 'pen') shapes.push(`<rect class="m-pen" x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" rx=".5"/>`);
-      else if (kind === 'post') shapes.push(`<circle class="m-post" cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r=".9"/>`);
-      else shapes.push(`<circle class="m-tree" cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${Math.max(3, Math.min(w, h) / 2).toFixed(2)}"/>`);
+      if (kind === 'round') { add('house', (q) => ring(q, cx, cy, Math.min(w, h) / 2)); add('dot', (q) => ring(q, cx, cy, 0.6)); }
+      else if (kind === 'box' || kind === 'pen') add(kind === 'box' ? 'house' : 'pen', (q) => q.rect(x, y, w, h));
+      else if (kind === 'post') add('dot', (q) => ring(q, cx, cy, 0.9));
+      else add('tree', (q) => ring(q, cx, cy, Math.max(3, Math.min(w, h) / 2)));
     }
     // open shelters (the smithy, the saddle's): their roofs round the thing they cover, turned as it stands
     for (const it of its) {
       const r = SHEDS[it.entry];
       if (!r || !it.target?.isMesh) continue;
-      const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => {
-        const w = it.target.localToWorld(it.target.position.clone().set(a * r[0], 0, b * r[1])), [u, v] = toMap(w.x, w.z);
-        return `${(u * U).toFixed(2)},${(v * U).toFixed(2)}`;
+      add('house', (q) => {
+        for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const w = it.target.localToWorld(it.target.position.clone().set(a * r[0], 0, b * r[1])), [u, v] = toMap(w.x, w.z); q.lineTo(u * U, v * U); }
+        q.closePath();
       });
-      shapes.push(`<polygon class="m-house" points="${pts.join(' ')}"/>`);
     }
-    this.svg.innerHTML = shapes.join('');
   }
 
   // ── the window ──
@@ -126,7 +131,7 @@ export class Journal {
     this.game?.audio?.play('page');
     turnLeaf(this.el, () => this.draw(tab, here, sel), k(tab) > k(this.tab)); // a leaf of the book turns, forwards or back
   }
-  closed() { flat(); this.tiles.clear(); this.shown = false; } // (their pictures go)
+  closed() { flat(); this.still(); this.tiles.clear(); this.shown = false; setTimeout(() => { if (!this.shown) this.cv.width = this.cv.height = 0; }, 900); } // (their pictures go, once the book is away)
   draw(tab, here, sel) {
     const ui = this.ui, found = ui.state.found, n = found.size;
     this.shown = true;
@@ -139,7 +144,8 @@ export class Journal {
     $('.j-lang').innerHTML = ui.langSelect(false);
     TABS.forEach(([id, , label], k) => { const b = this.el.querySelectorAll('.j-tabs button')[k]; b.classList.toggle('on', id === tab); b.lastChild.textContent = this.t(label); });
     for (const l of this.el.querySelectorAll('.jw > .j-body > .j-leaf')) if (!l.closest('.leaf')) l.classList.toggle('on', l.dataset.leaf === tab);
-    if (tab !== 'map') this.tiles.clear();
+    this.still(); if (tab !== 'map') this.tiles.clear(); else this.tiles.open();
+    if (tab !== 'map') this.page = tab; // where Tab opens the book
     if (tab === 'map') this.drawMap();
     else if (tab === 'finds') this.drawFinds($('[data-leaf=finds]'));
     else if (tab === 'work') this.drawWork($('[data-leaf=work]'));
@@ -213,18 +219,14 @@ export class Journal {
     this.pins = this.collect();
     const dest = g?.guide.dest;
     this.pinBox.innerHTML = this.pins.map((m, k) => {
-      const [u, v] = toMap(m.p.x, m.p.z);
-      if (m.kind === 'way') return `<button class="j-pin way${m.known ? ' known' : ''}" data-pin="${k}" style="left:${(u * 100).toFixed(3)}%;top:${(v * 100).toFixed(3)}%">${mapmark(m.known ? 'horse' : 'post')}${m.known ? `<span>${esc(this.t(m.name))}</span>` : ''}</button>`;
+      if (m.kind === 'way') return `<button class="j-pin way${m.known ? ' known' : ''}" data-pin="${k}">${mapmark(m.known ? 'horse' : 'post')}${m.known ? `<span>${esc(this.t(m.name))}</span>` : ''}</button>`;
       const name = m.kind === 'found' && m.rank === 2 ? `<span>${nameHTML(BY_ID[m.id], this.ui.state.lang)}</span>` : ''; // a found house or place is named
-      return `<button class="j-pin ${m.kind}" data-pin="${k}" style="left:${(u * 100).toFixed(3)}%;top:${(v * 100).toFixed(3)}%">${m.kind === 'job' ? mapmark(m.icon) : m.kind === 'q' ? '?' : mapmark(m.id === 'serge' ? 'post' : BY_ID[m.id].category)}${name}</button>`;
+      return `<button class="j-pin ${m.kind}" data-pin="${k}">${m.kind === 'job' ? mapmark(m.icon) : m.kind === 'q' ? '?' : mapmark(m.id === 'serge' ? 'post' : BY_ID[m.id].category)}${name}</button>`;
     }).join('') + '<i class="j-pin dest"></i><i class="j-pin me"></i>';
     this.pinEls = [...this.pinBox.children];
     this.destEl = this.pinEls[this.pins.length]; this.meEl = this.pinEls[this.pins.length + 1];
-    if (g) {
-      const [u, v] = toMap(g.player.pos.x, g.player.pos.z);
-      this.meEl.style.left = `${u * 100}%`; this.meEl.style.top = `${v * 100}%`;
-      this.meEl.style.setProperty('--r', `${-g.player.yaw}rad`);
-    }
+    for (const m of this.pins) m.uv = toMap(m.p.x, m.p.z);
+    this.me = g ? toMap(g.player.pos.x, g.player.pos.z) : [0.5, 0.5]; this.pinSc = 0;
     this.placeDest(dest);
     if (!this.view) this.centre(g ? g.player.pos : { x: M.cx, z: M.cz }, 190);
     this.apply(true);
@@ -233,15 +235,14 @@ export class Journal {
   placeDest(dest) {
     const p = dest?.at;
     this.destEl.classList.toggle('on', !!p);
-    if (p) { const [u, v] = toMap(p.x, p.z); this.destEl.style.left = `${u * 100}%`; this.destEl.style.top = `${v * 100}%`; }
-    // the dashes from the player to it
-    const me = this.game?.player.pos, a = p && me && toMap(me.x, me.z), b = a && toMap(p.x, p.z);
-    for (const l of this.route) { l.style.display = b ? '' : 'none'; if (b) [['x1', a[0]], ['y1', a[1]], ['x2', b[0]], ['y2', b[1]]].forEach(([k, q]) => l.setAttribute(k, (q * U).toFixed(2))); }
+    this.dest = p ? toMap(p.x, p.z) : null; // (the dashes run from the player to it: `redraw`)
+    this.pinSc = 0;
+    if (this.view) this.apply();
   }
   // the map's box and the local px per px of the screen (the window is zoomed on a big screen), measured once a
   // showing or resize: a read per mouse event would force a layout each time
   size() { return (this.sz ||= this.map.clientWidth ? { w: this.map.clientWidth, h: this.map.clientHeight || 1 } : null) || { w: 1, h: 1 }; }
-  landed() { this.sz = this.rt = null; } // the book has come to rest: where the map lies is measured afresh
+  landed() { this.sz = this.rt = null; if (this.tab === 'map' && this.view) this.apply(true); } // the book has come to rest: where the map lies is measured afresh
   ratio() { if (!this.rt) { const r = this.map.getBoundingClientRect(); if (!r.width) return 1; this.rt = { k: this.map.clientWidth / r.width, x: r.left, y: r.top }; } return this.rt.k; }
   limits() { const { w, h } = this.size(); return { min: Math.min(w, h) / U, max: (2 * M.half / U) / 0.1 }; } // from the whole alaas to 10 cm a pixel
   // show `span` metres across (null: the scale as it is), centred on a world point
@@ -250,47 +251,146 @@ export class Journal {
     const sc = span ? Math.min(L.max, Math.max(L.min, Math.min(w, h) / (span / (2 * M.half) * U))) : this.view.sc;
     this.view = { sc, tx: w / 2 - u * U * sc, ty: h / 2 - v * U * sc };
   }
-  zoom(f, x, y) {
-    const v = this.view, { w, h } = this.size(), L = this.limits();
-    x ??= w / 2; y ??= h / 2;
-    const sc = Math.min(L.max, Math.max(L.min, v.sc * f)), k = sc / v.sc;
+  // the scale glides to where it is asked, round the point under the cursor; `now`: at once (two fingers)
+  zoom(f, x, y, now) {
+    const v = this.view, { w, h } = this.size(), L = this.limits(), from = this.goal?.sc || v.sc;
+    const sc = Math.min(L.max, Math.max(L.min, from * f));
+    this.vel = this.fly = null; this.run = false;
+    this.goal = { sc, x: x ?? w / 2, y: y ?? h / 2 };
+    if (now || CALM.matches) { this.scale(sc); this.goal = null; this.apply(); } else this.glide();
+  }
+  scale(sc) {
+    const v = this.view, { x, y } = this.goal, k = sc / v.sc;
     v.tx = x - (x - v.tx) * k; v.ty = y - (y - v.ty) * k; v.sc = sc;
-    this.apply();
   }
-  pan(dx, dy) { this.view.tx += dx; this.view.ty += dy; this.apply(); }
-  apply(force = false) {
+  pan(dx, dy) {
+    const t = performance.now(), p = this.vel, d = Math.max(4, t - (p?.t || 0)), k = p && d < 80 ? 0.35 : 1;
+    this.vel = { t, x: (p && k < 1 ? p.x : 0) * (1 - k) + dx / d * k, y: (p && k < 1 ? p.y : 0) * (1 - k) + dy / d * k };
+    if (k === 1) this.vel.x = this.vel.y = 0; // (the first move of a drag)
+    if (this.goal) { this.goal.x += dx; this.goal.y += dy; }
+    this.view.tx += dx; this.view.ty += dy; this.apply();
+  }
+  grab() { this.vel = null; this.run = false; this.fly = null; }
+  // let go while it moves: it runs on a little and comes to rest
+  loose() {
+    const v = this.vel;
+    this.run = !!v && performance.now() - v.t < 60 && Math.hypot(v.x, v.y) > 0.12 && !CALM.matches;
+    if (this.run) this.glide();
+  }
+  // the view goes over to a world point, `span` metres across
+  glideTo(p, span) {
+    const a = { ...this.view };
+    this.still(); this.centre(p, span);
+    const b = this.view;
+    if (CALM.matches) { this.apply(true); return; }
+    const { w, h } = this.size(), at = (v) => [(w / 2 - v.tx) / v.sc, (h / 2 - v.ty) / v.sc];
+    this.view = a; this.fly = { t: 0, a: [...at(a), Math.log(a.sc)], b: [...at(b), Math.log(b.sc)] };
+    this.glide();
+  }
+  still() { this.goal = this.fly = this.vel = null; this.run = false; }
+  glide() { this.last ??= performance.now(); this.raf ||= requestAnimationFrame((t) => this.frame(t)); }
+  // a displayed frame of the map: its gliding, then the drawing, once however many mouse events there were
+  frame(t) {
+    this.raf = 0;
+    if (this.tab !== 'map' || !this.view || !this.shown) { this.still(); this.last = null; return; }
+    const v = this.view, dt = Math.min(0.05, Math.max(0, (t - (this.last ?? t)) / 1000)) || 1 / 120;
+    this.last = t;
+    if (this.fly) {
+      const f = this.fly, { w, h } = this.size();
+      f.t = Math.min(1, f.t + dt / 0.45);
+      const e = 1 - (1 - f.t) ** 3, [x, y, l] = f.a.map((q, k) => q + (f.b[k] - q) * e);
+      v.sc = Math.exp(l); v.tx = w / 2 - x * v.sc; v.ty = h / 2 - y * v.sc;
+      if (f.t === 1) this.fly = null;
+    }
+    if (this.goal) {
+      const l = Math.log(this.goal.sc / v.sc), end = Math.abs(l) < 0.003;
+      this.scale(end ? this.goal.sc : v.sc * Math.exp(l * (1 - Math.exp(-dt / 0.065))));
+      if (end) this.goal = null;
+    }
+    if (this.run) {
+      const q = this.vel, k = Math.exp(-dt / 0.24);
+      v.tx += q.x * dt * 1000; v.ty += q.y * dt * 1000; q.x *= k; q.y *= k;
+      if (Math.hypot(q.x, q.y) < 0.02) { this.run = false; this.vel = null; }
+    }
+    this.clamp(); this.paint();
+    if (this.fly || this.goal || this.run) this.glide(); else this.last = null;
+  }
+  // the map fills the window; where it is smaller it sits in the middle
+  clamp() {
     const v = this.view, { w, h } = this.size(), S = U * v.sc;
-    // the map fills the window; where it is smaller it sits in the middle
     v.tx = S < w ? (w - S) / 2 : Math.min(0, Math.max(w - S, v.tx)); v.ty = S < h ? (h - S) / 2 : Math.min(0, Math.max(h - S, v.ty));
-    if (force) { cancelAnimationFrame(this.raf); this.raf = 0; this.paint(true); } else this.raf ||= requestAnimationFrame(() => { this.raf = 0; this.paint(); });
   }
-  // the view on the page, once a displayed frame however many mouse events moved it
+  apply(force = false) {
+    if (force) { this.still(); cancelAnimationFrame(this.raf); this.raf = 0; this.last = null; this.clamp(); this.paint(true); } else this.glide();
+  }
+  // the world in view, metres from the map's corner, `m` px wider all round
+  inView(m = 0) { const v = this.view, { w, h } = this.size(), k = 2 * M.half / (U * v.sc); return { x0: (-v.tx - m) * k, x1: (w - v.tx + m) * k, z0: (-v.ty - m) * k, z1: (h - v.ty + m) * k }; }
   paint(force = false) {
     const v = this.view;
     if (!v) return;
-    this.world.style.transform = `translate(${v.tx.toFixed(1)}px,${v.ty.toFixed(1)}px) scale(${v.sc.toFixed(4)})`;
+    if (force) this.pinSc = 0;
+    this.redraw();
+    this.movePins();
     const step = Math.round(Math.log2(v.sc) * 4);
-    if (step !== this.step || force) { this.step = step; this.world.style.setProperty('--k', (1 / v.sc).toFixed(4)); this.thin(); }
-    // a layer of its own while it moves (cheap to move, drawn at the scale it had); at rest drawn again at its own
-    // scale, and the close squares for what is in view
-    this.world.classList.add('moving');
+    if (step !== this.step || force) { this.step = step; this.thin(); }
+    // the close squares for what is in view, a few times a second while it moves and once at rest
+    const t = performance.now();
+    if (t - (this.asked || 0) > 140) this.ask(t);
     clearTimeout(this.settleT);
-    this.settleT = setTimeout(() => this.settle(), 180);
+    this.settleT = setTimeout(() => { if (this.view && this.ui.open === 'journal' && this.tab === 'map') { this.sz = this.rt = null; this.ask(performance.now()); this.thin(); } }, 160);
   }
-  settle() {
-    const v = this.view;
-    if (!v || this.ui.open !== 'journal' || this.tab !== 'map') return;
-    this.world.classList.remove('moving');
-    this.sz = this.rt = null; // measured afresh for the next move
-    const { w, h } = this.size(), S = U * v.sc, span = 2 * M.half, m = (px) => px / S * span;
-    const dev = Math.min(2, devicePixelRatio || 1) / this.ratio(); // device px per local px
-    this.tiles.update(span / S / dev, { x0: m(-v.tx), x1: m(w - v.tx), z0: m(-v.ty), z1: m(h - v.ty) });
+  ask(t) { this.asked = t; this.tiles.update(2 * M.half / (U * this.view.sc) / this.dev(), this.inView(40)); }
+  dev() { return Math.min(2, devicePixelRatio || 1) / this.ratio(); } // device px a local px
+  // The land, the houses and the way to the goal, on one canvas as big as the window onto them.
+  redraw() {
+    const v = this.view, c = this.cv, { w, h } = this.size();
+    if (!v || w < 2 || this.tab !== 'map') return;
+    const d = this.dev(), W = Math.round(w * d), H = Math.round(h * d), g = this.g2 ||= c.getContext('2d');
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+    const S = U * v.sc * d, X = v.tx * d, Y = v.ty * d, r = this.inView(), n = this.land.naturalWidth;
+    if (n) { // (only the part in view)
+      const k = n / S, x0 = Math.max(0, X), y0 = Math.max(0, Y), x1 = Math.min(W, X + S), y1 = Math.min(H, Y + S);
+      g.imageSmoothingQuality = k > 1.5 ? 'high' : 'low';
+      g.drawImage(this.land, (x0 - X) * k, (y0 - Y) * k, (x1 - x0) * k, (y1 - y0) * k, x0, y0, x1 - x0, y1 - y0);
+    }
+    const m = S / (2 * M.half);
+    this.tiles.each(r, (pic, x, z, s) => { const a = Math.round(X + x * m), b = Math.round(Y + z * m); g.drawImage(pic, a, b, Math.round(X + (x + s) * m) - a, Math.round(Y + (z + s) * m) - b); });
+    g.setTransform(v.sc * d, 0, 0, v.sc * d, X, Y);
+    g.lineCap = g.lineJoin = 'round';
+    for (const { k, p } of this.shapesUp) this.ink(g, INK[k], p);
+    if (this.dest && this.me) {
+      const p = new Path2D(); p.moveTo(this.me[0] * U, this.me[1] * U); p.lineTo(this.dest[0] * U, this.dest[1] * U);
+      this.ink(g, [null, 'rgba(255,243,214,.95)', 6], p); this.ink(g, [null, '#c46a00', 3.2, [9, 8]], p);
+    }
+  }
+  ink(g, [fill, line, width, dash], p) {
+    const px = 1 / this.view.sc;
+    if (fill) { g.fillStyle = fill; g.fill(p); }
+    if (line) { g.strokeStyle = line; g.lineWidth = width * px; g.setLineDash(dash ? dash.map((q) => q * px) : []); g.stroke(p); }
+  }
+  // The markers keep their size: moved with the map as one, placed anew only when the scale changes; those far out of view are not drawn.
+  movePins() {
+    const v = this.view, d = this.dev(), r = (q) => Math.round(q * d) / d;
+    if (!this.pinEls?.length || !this.me) return;
+    this.pinBox.style.transform = `translate(${r(v.tx)}px,${r(v.ty)}px)`;
+    const far = !this.cull || Math.abs(v.tx - this.cull[0]) + Math.abs(v.ty - this.cull[1]) > 160, S = U * v.sc;
+    if (this.pinSc === v.sc && !far) return;
+    const { w, h } = this.size(), place = (el, [a, b], more = '') => {
+      const x = a * S, y = b * S, out = x + v.tx < -320 || x + v.tx > w + 320 || y + v.ty < -240 || y + v.ty > h + 240;
+      if (el.out !== out) { el.out = out; el.classList.toggle('away', out); }
+      if (!out) el.style.transform = `translate(${r(x)}px,${r(y)}px)${more}`;
+    };
+    this.pins.forEach((m, k) => place(this.pinEls[k], m.uv));
+    place(this.meEl, this.me, ` rotate(${-(this.game?.player.yaw || 0)}rad)`);
+    if (this.dest) place(this.destEl, this.dest);
+    this.pinSc = v.sc; this.cull = [v.tx, v.ty];
   }
   // Markers that would sit on one another: the more important one stays, the others wait for a closer look.
   thin() {
     const sc = this.view.sc, kept = [], order = this.pins.map((m, k) => k).sort((a, b) => this.rankOf(this.pins[a]) - this.rankOf(this.pins[b]));
     for (const k of order) {
-      const m = this.pins[k], [u, v] = toMap(m.p.x, m.p.z), x = u * U * sc, y = v * U * sc;
+      const m = this.pins[k], [u, v] = m.uv, x = u * U * sc, y = v * U * sc;
       const hide = kept.some(([kx, ky]) => Math.abs(kx - x) < 24 && Math.abs(ky - y) < 24);
       if (!hide) kept.push([x, y, k]);
       this.pinEls[k].classList.toggle('off', hide);
@@ -301,7 +401,8 @@ export class Journal {
   // no other name (the more important first); with no room, none until a closer look.
   label(kept) {
     const sc = this.view.sc, R = 2, boxes = kept.map(([x, y, k]) => { const h = /job|way/.test(this.pins[k].kind) ? 15 : 12; return [x - h, y - h, x + h, y + h]; });
-    for (const el of [this.meEl, this.destEl]) if (el && (el === this.meEl || el.classList.contains('on'))) { const x = parseFloat(el.style.left) / 100 * U * sc, y = parseFloat(el.style.top) / 100 * U * sc; if (x === x) boxes.push(el === this.meEl ? [x - 15, y - 15, x + 15, y + 15] : [x - 12, y - 30, x + 12, y + 2]); }
+    const [a, b] = this.me.map((q) => q * U * sc); boxes.push([a - 15, b - 15, a + 15, b + 15]);
+    if (this.dest) { const [x, y] = this.dest.map((q) => q * U * sc); boxes.push([x - 12, y - 30, x + 12, y + 2]); }
     const hit = (a) => boxes.some((b) => a[0] < b[2] + R && a[2] > b[0] - R && a[1] < b[3] + R && a[3] > b[1] - R);
     for (const [x, y, k] of kept) {
       const m = this.pins[k], el = this.pinEls[k], sp = el.querySelector(':scope > span');
@@ -382,12 +483,9 @@ export class Journal {
     this.selBox.className = 'j-sel pane on';
     this.selBox.innerHTML = `<span class="j-thumb"></span><span class="j-name"><b><span class="nm"><span class="nm-s">Алаас</span><span class="nm-l">Alaas</span></span></b><small><span>${icon('log')}1</span></small><em>Алаас</em></span><span class="j-dos"><button class="j-do read">${icon('eye')}<span>Алаас</span></button><button class="j-do ride">${mapmark('horse')}<span>Алаас</span></button>
       <button class="j-do go">${icon('nav')}<span>Алаас</span></button><button class="j-do go on">${icon('nav')}<span>Алаас</span></button></span>`;
-    this.route.forEach((l) => { l.style.display = ''; l.setAttribute('x2', 400); l.setAttribute('y2', 500); });
-    this.view = { sc: 0.6, tx: 0, ty: 0 };
-    this.world.style.transform = 'translate(0px,0px) scale(.6)';
-    this.world.style.setProperty('--k', '1.6667');
+    this.tiles.open(); this.me = null; this.view = { sc: 0.6, tx: 0, ty: 0 }; this.redraw();
   }
-  reset() { flat(); this.tiles.clear(); this.view = null; this.sel = null; this.pins = []; this.pinEls = []; this.pinBox.innerHTML = ''; this.selBox.className = 'j-sel pane'; this.selBox.innerHTML = ''; this.tab = 'map'; this.shown = false; }
+  reset() { flat(); this.still(); this.tiles.clear(); this.cv.width = this.cv.height = 0; this.dest = null; this.view = null; this.sel = null; this.pins = []; this.pinEls = []; this.pinBox.innerHTML = ''; this.selBox.className = 'j-sel pane'; this.selBox.innerHTML = ''; this.tab = 'map'; this.page = null; this.shown = false; }
 
   wire() {
     const ui = this.ui;
@@ -398,7 +496,7 @@ export class Journal {
       const tab = t.closest('[data-tab]'), z = t.closest('[data-zoom]'), pin = t.closest('[data-pin]'), go = t.closest('[data-go]'), open = t.closest('[data-open]'), ride = t.closest('[data-ride]'), way = t.closest('[data-way]'), seek = t.closest('[data-seek]');
       const job = t.closest('[data-job]'), entry = t.closest('[data-entry]');
       if (tab) this.show(tab.dataset.tab);
-      else if (z) { if (+z.dataset.zoom) this.zoom(+z.dataset.zoom > 0 ? 1.6 : 1 / 1.6); else if (this.game) { this.centre(this.game.player.pos, 120); this.apply(true); } }
+      else if (z) { if (+z.dataset.zoom) this.zoom(+z.dataset.zoom > 0 ? 1.6 : 1 / 1.6); else if (this.game) { this.glideTo(this.game.player.pos, 120); } }
       else if (pin) { if (e.isTrusted) return; this.select(this.pins[+pin.dataset.pin]); } // (the drawn cursor's click; a real pointer's tap is taken on the map below)
       else if (go) this.go(go.dataset.go);
       else if (ride) this.game?.interact.ways.ride(ride.dataset.ride);
@@ -414,7 +512,7 @@ export class Journal {
     const local = (e) => { const k = this.ratio(), r = this.rt || { x: 0, y: 0 }; return [(e.clientX - r.x) * k, (e.clientY - r.y) * k]; };
     this.map.addEventListener('pointerdown', (e) => {
       if (document.pointerLockElement || e.target.closest('.j-ctl, .j-sel')) return;
-      pts.set(e.pointerId, local(e));
+      pts.set(e.pointerId, local(e)); this.grab();
       if (pts.size === 1) { moved = 0; t0 = performance.now(); onPin = e.target.closest('[data-pin]'); } // (a drag may start on a marker)
       pinch = 0;
       this.map.setPointerCapture?.(e.pointerId);
@@ -427,7 +525,7 @@ export class Journal {
       pts.set(e.pointerId, p);
       if (pts.size === 2) {
         const [p1, p2] = [...pts.values()], d = Math.hypot(p1[0] - p2[0], p1[1] - p2[1]);
-        if (pinch) this.zoom(d / pinch, (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2);
+        if (pinch) this.zoom(d / pinch, (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, true);
         pinch = d; moved += 99;
       }
     });
@@ -435,6 +533,7 @@ export class Journal {
       const a = pts.get(e.pointerId);
       if (!a) return;
       pts.delete(e.pointerId); pinch = 0;
+      if (!pts.size) this.loose();
       if (pts.size || moved >= 8 || performance.now() - t0 > 400 || e.type !== 'pointerup') return;
       if (onPin) this.select(this.pins[+onPin.dataset.pin]); else this.tapAt(a[0], a[1]);
     };
