@@ -17,7 +17,7 @@ Principle: a visual show, not explanation; portrait phone first. Styles in `inde
 | Surface | Shows |
 |---|---|
 | HUD (`src/ui/hud.js`, `#hud`) | desktop: a strip of dark glass along the foot with the keys for moving, hiding the interface (H) and pause and what they do, each lit gold while held; top left the journal itself, shut and small (`bark/mini.webp`), its name on the label, `Tab` and a count of what is new (`src/ui/news.js`: finds, jobs, riddles not looked at yet; in the journal each tab shows its own until its leaf is left); at the right a round map, north up (paths, houses, posts, blue = marked; the destination at its rim with dashes to it from the player), its key `M`, and the hour under it. Phone: no keys, the map top left, a tap opens the journal's map. Hidden with a window, a framed work view or the time-lapse |
-| Dot |
+| Dot (`#dot`) | small and white; a green ring when the hands can do something |
 | Look prompt (`#prompt`, `ui.setPrompt`) | the thing's name on top; under it, apart: blue lens + `E` = it can be looked at closer; green plate = the act's tool, its verb, the mouse glyph. Desktop: low in the screen, small and soft; touch: under the dot, on a soft dark shade. With nothing in view the plate alone, when what is carried can be used. Its parts are permanent elements; on touch it is words, not a button |
 | Put-down hint (`#puthint`) | low on the right while something is carried: where it goes (down / back) + right mouse |
 | Found by doing (`ui.discovered`) | notice between gold lines, right side: the thing's journal picture, its name, `Tab` = open the journal; waits until the rest chooser or time-lapse is over, goes when a window opens |
