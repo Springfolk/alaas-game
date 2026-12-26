@@ -5,8 +5,8 @@ First-person walk through a traditional Sakha summer homestead (сайылык) 
 ## Commands
 - `npm install` · `npm run dev` → http://127.0.0.1:5190 · `npm run build` → `dist/` · `npm run lint` (ESLint: undefined/unused names only)
 - Branches: PRs merge into `canary` (testing, where the maintainer playtests): merge your own verified PR at once; `main` holds only released code. `package.json` on `canary` carries the next version as `<v>-rc.<n>`, raised with each pre-release.
-- Hosting: GitHub Pages, `.github/workflows/pages.yml` rebuilds both on a push to `main` or `canary`: `main` at https://springfolk.github.io/alaas-game/, `canary` at https://springfolk.github.io/alaas-game/canary/ (`BASE=/alaas-game/[canary/] npm run build`; one origin, so both share `localStorage`)
-- `npm run desktop` — on a Mac: builds the site, then the macOS, Windows and Linux installers into `desktop/out/`; uploaded to the release by hand (`docs/offline.md`)
+- Hosting: the main address is https://springfolk.itch.io/alaas (`npm run itch`, `docs/release.md`); GitHub Pages is the fallback: `.github/workflows/pages.yml` rebuilds both on a push to `main` or `canary`: `main` at https://springfolk.github.io/alaas-game/, `canary` at https://springfolk.github.io/alaas-game/canary/ (`BASE=/alaas-game/[canary/] npm run build`; one origin, so both share `localStorage`)
+- `npm run desktop` — on a Mac: builds the site, then the macOS, Windows and Linux installers into `desktop/out/` (`docs/offline.md`)
 - `npm run shot -- "<path?query>" out.png [w h waitMs]` — headless screenshot (system Chrome, WebGPU); `PORT`, `EVAL`, `CHROME` env
 - Checks against a dev server (`PORT`): `npm run walkcheck|smooth|hitch|loadprof|loadtrace|bench -- chrome|webkit|phone` (`docs/testing.md`)
 - Icon and README art: `node tools/make-icon.mjs` (→ `docs/img/icon.svg`) → `node tools/readme-art.mjs` (icon PNGs, `public/icon.svg`, `docs/img/banner.webp`; no dev server) · `node tools/og-image.mjs` (link-preview `public/og.jpg`; meta tags in `index.html`)
@@ -34,7 +34,8 @@ First-person walk through a traditional Sakha summer homestead (сайылык) 
 - `docs/patterns.md` — every drawn ornament: motif, where it is used, source.
 - `docs/credits.md` — third-party assets and licences.
 - `docs/testing.md` — headless checks, iOS.
-- `docs/offline.md` — service worker and installed web app, the Electron desktop app, release builds.
+- `docs/offline.md` — service worker and installed web app, the Electron desktop app.
+- `docs/release.md` — release steps: itch.io, GitHub Pages, desktop installers.
 - `docs/roadmap.md` — planned features (forest and lake life) and open items.
 
 ## Constraints

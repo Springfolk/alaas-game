@@ -54,14 +54,10 @@ Research behind the Sakha and Russian words (`docs/content.md`). Sources: sakhat
 | chips, kindling | мас сыыһа, сүгэ олуга; саҕаһа | chips; kindling · щепки; растопка | sakhatyla щепка, растопка |
 | bark | хатырык; birch bark туос | bark · кора, береста | sakhatyla кора |
 
-## Interface label alternatives
-| Where | Label | Proposal |
+## Interface labels with an open alternative
+| Where | Label | Alternative |
 |---|---|---|
 | `CATS.animals` | Сүөһү | **Сүөһү-сылгы**: сүөһү is often cattle only, and the entry is about horses and cows |
 | `CATS.household` | Тэрил | **Дьиэ тэрилэ** or **Иһит-хомуос** |
 | `CATS.music` | Муусука | **Музыка** (current spelling) or **Ырыа-тойук** |
-| `L.related` | Сибээстээх | fine; **Ситимнээх** is more native |
-| `L.sources` | Сигэлэр | fine for URLs (сигэ = link); alternative: **Хантан ылыллыбыта** |
-| `index.html` pause | Тохтобул | fine ('break, stop'); alternative: **Тохтотуу** |
-
-Checked and correct: Дойду, Дьиэ-уот, Аһылык, Таҥас, Итэҕэл, Сиэр-туом, Бэлиэтээһин, булулунна, сап, Сахалыы.
+| `L.related` | Сибээстээх | **Ситимнээх**, more native |

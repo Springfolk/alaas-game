@@ -5,7 +5,7 @@
   "license": "MIT",
   "author": "Springfolk",
   "repository": "github:Springfolk/alaas-game",
-  "homepage": "https://springfolk.github.io/alaas-game/",
+  "homepage": "https://springfolk.itch.io/alaas",
   "bugs": "https://github.com/Springfolk/alaas-game/issues",
   "keywords": [
     "sakha",
@@ -27,6 +27,7 @@
     "dev": "vite --host 127.0.0.1 --port 5190",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1 --port 5190",
+    "itch": "node tools/itch.mjs",
     "desktop": "npm run build && npm --prefix desktop install && npm --prefix desktop run dist",
     "fetch-assets": "node tools/fetch-assets.mjs && node tools/webp.mjs && node tools/tex-sizes.mjs",
     "shot": "node tools/shot.mjs",

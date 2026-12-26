@@ -14,7 +14,8 @@ const OUT = new URL('../.cache/clips/', import.meta.url).pathname;
 const QUERY = 'auto&q=high';
 
 // A shot: `dur` s; `cam(u)` (u 0–1) → { p: [x, height over the ground, z], t: the point looked at, the same way, fov }
-// or `play`: the player's own body, driven through `start(g)` and `each(g, s)` in the page; `hud`: the interface shows.
+// or `play`: the player's own body, driven through `start(g)` and `each(g, s)` in the page; `hud`: the interface shows;
+// `hour`: of the day (else midday).
 const drift = (p0, t0, p1, t1, fov = 50, fov1 = fov) => (u) => ({
   p: p0.map((v, i) => v + (p1[i] - v) * u), t: t0.map((v, i) => v + (t1[i] - v) * u), fov: fov + (fov1 - fov) * u,
 });
@@ -51,10 +52,24 @@ const SHOTS = {
   // walk up to the serge, look closer (E), read on (E): the card
   read: read(9, 2.4, 6.2),
   readShort: read(6.4, 2.0, 4.6),
+  // the white cranes of the far meadow, dancing for who comes near
+  cranes: { dur: 14, cam: drift([112, 1.25, 175.5], [122, 1.0, 168], [112, 1.25, 175.5], [122, 1.0, 168], 24) },
+  // the sun going down over the lake
+  evening: { dur: 1, hour: 20.3, cam: drift([60, 1.7, 10], [-20, 6, -40], [60, 1.7, 10], [-20, 6, -40], 60) },
+  // the journal open at its finds, some of them made
+  journal: {
+    dur: 4, play: true, hud: true,
+    start: (g) => {
+      for (const id of ['serge', 'urasa', 'balagan', 'ampaar', 'choron', 'kymys', 'alaas', 'khoton', 'kuruo', 'hay-making', 'sacred-birch', 'blacksmith', 'saddle', 'khomus', 'sele', 'tuu']) g.state.found.add(id);
+      g.ui.showJournal('finds');
+    },
+    end: (g) => g.closeUI(),
+  },
 };
 // The README's stills (`node tools/clip.mjs readme` → docs/img/<name>.webp): a shot, the second it is taken at, the language
 const STILLS = {
-  lake: ['shore', 4.4], serge: ['sergeYard', 0], balagan: ['balagan', 1], 'urasa-inside': ['hearthWide', 0], choron: ['choron', 0.2], card: ['read', 8, 'sah'],
+  serge: ['sergeYard', 0], 'urasa-inside': ['hearthWide', 0], evening: ['evening', 0],
+  cranes: ['cranes', 9], card: ['read', 8, 'sah'], journal: ['journal', 3],
 };
 // A clip: its shots in order, cross-faded
 const CLIPS = {
@@ -100,12 +115,13 @@ const step = async (view) => { await page.clock.runFor(DT); await page.evaluate(
 // `only`: just that frame, as a PNG
 async function shoot(id, dir, only) {
   const s = SHOTS[id], frames = only != null ? only + 1 : stills ? 1 : Math.round(s.dur * FPS);
-  await page.evaluate(([hud, start]) => {
+  await page.evaluate(([hud, start, hour]) => {
     const g = window.game;
     document.documentElement.classList.toggle('nohud', !hud);
     g.input.keys.clear(); g.engine.adaptFast = 1;
+    if (g.clock.at !== hour) { const c = g.clock; c.at = hour; c.held = false; c.set(hour); c.run(8); c.held = true; } // 8 s: the sun and the sky light both step
     if (start) (0, eval)(`(${start})`)(g);
-  }, [!!s.hud, s.start?.toString()]);
+  }, [!!s.hud, s.start?.toString(), s.hour ?? 13.4]);
   const each = s.each?.toString();
   const drive = (n) => (each ? page.evaluate(([fn, t, k, a]) => (0, eval)(`(${fn})`)(window.game, t, k, ...a), [each, n / FPS, n, s.args || []]) : null);
   if (each) await drive(0);

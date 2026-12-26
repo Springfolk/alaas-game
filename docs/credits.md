@@ -19,7 +19,7 @@
 
 ## Project's own (original, CC BY-SA 4.0)
 - The key art (`public/assets/ui/keyart-*`, also in `public/og.jpg`): a render of the game (`tools/key-art.mjs`).
-- The icon (`docs/img/icon.svg`, `icon-256.png`; `public/icon.svg`, `public/apple-touch-icon.png`), the README banner and screenshots in `docs/img/`; `card.webp` shows `urasa-1` (Il-Gil, CC BY-SA 4.0).
+- The icon (`docs/img/icon.svg`, `icon-256.png`; `public/icon.svg`, `public/apple-touch-icon.png`), the README banner and screenshots in `docs/img/`; `card.webp` shows `serge-1` (Trevbus, CC0) and `serge-2` (Ministry of Culture of the Republic of Tatarstan, CC BY 4.0).
 
 ## Fonts (SIL OFL 1.1)
 - Open Sans, Noto Serif: Google Fonts, self-hosted in `public/assets/ui/fonts/` (latin, latin-ext, cyrillic, cyrillic-ext).
