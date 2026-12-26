@@ -8,9 +8,9 @@ Planned, not built. No people, no hunting, sacred acts explained never played (`
 - Fox (саһыл): trots the treeline far off, stops, looks, leaves.
 - Elk (тайах): rare silhouette at first/last light, gone if approached.
 - ★ Bear signs only (clawed bark, dug anthill), never the bear; card on respect for Эһэ.
-- ★ Woodpecker (тоҥсоҕой): drumming you can trace to a trunk, chips falling.
+- ★ Woodpecker (тоҥсоҕой): the drumming traced to a bird on a trunk, chips falling.
 - Capercaillie / hazel grouse: flushes from the undergrowth.
-- ★ Cuckoo (кэҕэ): calling deep in the forest; card (summer, fate).
+- ★ Cuckoo (кэҕэ): a card (summer, fate); its call is in.
 - Owl: on a branch, head follows you.
 
 ## Forest — acts and places
@@ -30,25 +30,21 @@ Planned, not built. No people, no hunting, sacred acts explained never played (`
 - Distant thunder and a passing summer shower (large).
 
 ## Lake — animals
-- Fish rises with ripple rings: more variety.
-- ★ Ducks with ducklings in a line, dabbing and diving.
+- ★ Ducklings in a line behind the ducks.
 - ★ Swan pair (куба) far out, never disturbed; card (sacred bird).
 - Grebe diving and resurfacing elsewhere.
 - ★ Heron wading the shallows, slow strike.
 - Muskrat V-wake crossing.
 - Frogs at evening, plop on approach.
-- Dragonflies and water striders by the reeds.
 
 ## Lake — acts and objects
-- Stone skimming: against the lake's etiquette (`docs/actions.md`); maintainer to decide.
 - Look into the water: fish shadows; card on lake fish (мунду, собо) and мунха, explained only.
-- ★ Dugout / birch-bark boat (тыы) on the shore; card; sit-in later.
+- ★ The dugout (тыы) on the shore: a card; sitting in it later.
 - Wash hands / splash at the edge.
 
 ## Lake — atmosphere
 - ★ Swaying reeds and water lilies, pads moving in your wake.
 - Lapping, reed rustle, distant loons (no free recording found).
-- Evening frogs and owl.
 
 ## Both
 - ★ Animal sightings logged as journal "seen" entries, found through the finder.
@@ -69,5 +65,4 @@ Planned, not built. No people, no hunting, sacred acts explained never played (`
 - Balagan alcove curtain: vec3 colour + alphaTest, so it casts no shadow (`docs/models.md`).
 - Choron: add the arch band (сарбынньах ойуу) beside the combed ribs, with a line in its card.
 - Ornament motif names in Sakha (сүрэх ойуу, муос ойуу?): maintainer to confirm (`docs/patterns.md`).
-- Key art: a higher or golden-light variant if wanted; the title overlaps the left haystacks at 720p.
 - Kites are silent (no free recording).
