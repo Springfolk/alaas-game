@@ -69,16 +69,16 @@ export class Passage {
       eng.pass = landed ? 1 : 1 + 55 * run;
       if (g.audio) g.audio.aloft = clamp(Math.min(t / 1.6, (total - t) / 1.6), 0, 1);
       if (!landed) {
-        if (k >= 1) { landed = true; lightAt(eng, TIMES[to].h); eng.bakeSky(); } else if (k > 0) {
+        if (k >= 1) { landed = true; lightAt(eng, TIMES[to].h); eng.bakeSkySoon(); } else if (k > 0) {
           lightAt(eng, from + hours * day);
-          if ((baked += Math.min(dt, 0.1)) > step) { baked = 0; eng.bakeSky(); }
+          if ((baked += Math.min(dt, 0.1)) > step) { baked = 0; eng.bakeSkySoon(); }
         }
       }
       // indoors the eye looks up after the smoke, the view goes dark a moment, and it is over the roof
       if (house && (t < 0 || t > total)) {
         const u = t < 0 ? ease(clamp((t + ROOM) / ROOM, 0, 1)) : 1 - ease(clamp((t - total) / ROOM, 0, 1));
         if (t > -0.22 && t < 0 && !dipped) { dipped = true; this.dip.classList.add('on'); }
-        if (t > total && dipped) { dipped = false; eng.adaptFast = 0.5; setTimeout(() => this.dip.classList.remove('on'), 160); }
+        if (t > total && dipped) { dipped = false; eng.adaptFast = 0.5; setTimeout(() => this.dip.classList.remove('on'), eng.phone ? 340 : 160) /* (a phone: the room's first frames stay in the dark) */; }
         pos.copy(body.p); pos.y += u * 0.35;
         _e.setFromQuaternion(body.q, 'YXZ'); _e.x = mix(_e.x, 0.95, u); _e.z = 0;
         quat.setFromEuler(_e);

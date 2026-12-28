@@ -186,14 +186,14 @@ export class UI {
           <p class="lead">${esc(this.t(e.short))}</p>
           ${say ? `<p class="say">${esc(this.t(say))}</p>` : ''}
         </div>
-        ${imgs.length ? `<div class="st-strip">${imgs.map((m, k) => `<button data-img="${k}"><img src="${esc(imgSrc(m.src))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
+        ${imgs.length ? `<div class="st-strip">${imgs.map((m, k) => `<button data-img="${k}"><img decoding="async" src="${esc(imgSrc(m.src))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
         <div class="st-go"><button class="btn primary" data-act="more">${kb('E')} ${esc(this.t(T.readMore))}</button>${this.langSelect()}</div>
       </div></div>`;
     const book = () => `
       <div class="rdw"><div class="rd book win">${x}
         <div class="rd-in"><div class="rd-l"><div class="cat">${cat}</div><h2>${nameHTML(e, lang)}</h2>
-          <figure class="rd-pic">${imgs.length ? '' : `<div class="hero own"><img src="${esc(imgSrc(`assets/ui/journal/${id}.webp`))}" alt=""></div>`}</figure><div class="rd-cap"></div>
-          ${imgs.length > 1 ? `<div class="rd-gal">${imgs.map((m, k) => `<button data-img="${k}"><img src="${esc(imgSrc(m.src))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
+          <figure class="rd-pic">${imgs.length ? '' : `<div class="hero own"><img decoding="async" src="${esc(imgSrc(`assets/ui/journal/${id}.webp`))}" alt=""></div>`}</figure><div class="rd-cap"></div>
+          ${imgs.length > 1 ? `<div class="rd-gal">${imgs.map((m, k) => `<button data-img="${k}"><img decoding="async" src="${esc(imgSrc(m.src))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
         </div><div class="rd-r client">
           ${title === nameHTML(e, lang) ? '' : `<h3>${title}</h3>`}
           <p class="lead">${esc(this.t(e.short))}</p>
@@ -227,7 +227,7 @@ export class UI {
     const imgs = this.images[this.current] || [], fig = this.card.querySelector('.st-fig'), page = this.card.querySelector('.rd-pic');
     if (page && imgs.length) { // the book's left page: always one of them
       const im = imgs[this.img = (i + imgs.length) % imgs.length];
-      page.innerHTML = `<button class="hero"><img src="${esc(imgSrc(im.src))}" ${im.w ? `width="${im.w}" height="${im.h}"` : ''} alt=""></button>`;
+      page.innerHTML = `<button class="hero"><img decoding="async" src="${esc(imgSrc(im.src))}" ${im.w ? `width="${im.w}" height="${im.h}"` : ''} alt=""></button>`;
       this.card.querySelector('.rd-cap').innerHTML = this.capHTML(im);
       for (const b of this.card.querySelectorAll('.rd-gal button')) b.classList.toggle('on', +b.dataset.img === this.img);
       return;
@@ -240,7 +240,7 @@ export class UI {
     const im = imgs[i], cap = im.caption?.[this.state.lang] || im.caption?.en || '';
     const hero = this.card.querySelector('.st-hero');
     if (hero) hero.src = imgSrc(im.src);
-    fig.innerHTML = show ? `${photo ? '' : `<button class="hero"><img src="${esc(imgSrc(im.src))}" ${im.w ? `width="${im.w}" height="${im.h}"` : ''} alt="${esc(cap)}"></button>`}
+    fig.innerHTML = show ? `${photo ? '' : `<button class="hero"><img decoding="async" src="${esc(imgSrc(im.src))}" ${im.w ? `width="${im.w}" height="${im.h}"` : ''} alt="${esc(cap)}"></button>`}
       <figcaption>${this.capHTML(im)}</figcaption>` : '';
     this.card.classList.toggle('pic', show && !photo);
     for (const b of this.card.querySelectorAll('.st-strip button')) b.classList.toggle('on', show && +b.dataset.img === i);
