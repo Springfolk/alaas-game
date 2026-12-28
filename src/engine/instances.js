@@ -8,7 +8,7 @@ import * as THREE from 'three/webgpu';
 import { attribute, mat4, positionLocal, positionPrevious, normalLocal, transformNormal } from 'three/tsl';
 
 const K = ['iM0', 'iM1', 'iM2', 'iM3'];
-const matrix = mat4(...K.map((k) => attribute(k, 'vec4')));
+export const matrix = mat4(...K.map((k) => attribute(k, 'vec4')));
 const setup = THREE.NodeMaterial.prototype.setupPosition;
 THREE.NodeMaterial.prototype.setupPosition = function (builder) {
   if (builder.object.isInstances) {

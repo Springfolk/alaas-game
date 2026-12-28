@@ -19,13 +19,14 @@ export const T = {
   restUntil: { sah: 'Хаһааҥҥа диэри сынньанаҕын?', en: 'Rest until…', ru: 'Отдохнуть до…' },
   north: { sah: 'Х', en: 'N', ru: 'С' }, // on the small map
   newFind: { sah: 'Саҥа булумньу', en: 'New find', ru: 'Новая находка' },
+  isNew: { sah: 'Саҥа', en: 'New', ru: 'Новое' },
   openJournal: { sah: 'Бэлиэтээһини ас', en: 'Open the journal', ru: 'Открыть дневник' },
   journal: { sah: 'Бэлиэтээһин', en: 'Journal', ru: 'Дневник' },
   solved: { sah: 'Таабырын таайылынна', en: 'Riddle solved', ru: 'Загадка отгадана' },
   allSolved: { sah: 'Таабырын барыта таайылынна', en: 'Every riddle solved', ru: 'Все загадки отгаданы' },
   // the journal: a chosen marker on the map, and what its buttons do
   rideHere: { sah: 'Айаннаа', en: 'Ride there', ru: 'Поехать туда' },
-  rideHint: { sah: 'Бу сэргэни булбутуҥ: күөх тимэҕи баттаатаххына, онно тута тиийиэҥ.', en: 'You have found this post: the blue button takes you there at once.', ru: 'Это сэргэ вы уже нашли: синяя кнопка сразу перенесёт вас туда.' },
+  rideHint: { sah: 'Бу сэргэни булбутуҥ: баттаатаххына, онно тута тиийиэҥ.', en: 'You have found this post: press it and you are there at once.', ru: 'Это сэргэ вы уже нашли: нажмите, и вы сразу там.' },
   lead: { sah: 'Суолу көрдөр', en: 'Show the way', ru: 'Показать дорогу' },
   leadStop: { sah: 'Тохтот', en: 'Stop', ru: 'Не вести' },
   leadHint: { sah: 'Көмүс тимэҕи баттаа: көмүс бэлиэ онно сирдиэҕэ.', en: 'Need help getting there? Press the gold button and a gold mark leads the way.', ru: 'Помочь дойти? Нажмите золотую кнопку, и золотая метка приведёт вас.' },

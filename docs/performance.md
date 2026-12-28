@@ -38,7 +38,7 @@
 - Judge memory by the processes, not by summed textures and buffers (`docs/testing.md`: footprint, jetsam reports).
 - A live shader module holds ~1 MB of the GPU process: `src/load/stream.js` keeps them weakly, remade from the program's code if another pipeline needs one (`?keepmodules` off).
 - The `mobile` tier pans sounds by loudness: HRTF filters are ~40 MB.
-- `TIER.release` closes each texture image once uploaded (WebKit keeps ImageBitmaps as IOSurfaces); ≤3 load workers on coarse-pointer or ≤4 GB devices.
+- `TIER.release` closes each texture image once uploaded (WebKit keeps ImageBitmaps as IOSurfaces); ≤2 load workers on coarse-pointer or ≤4 GB devices.
 - Indices go up 16-bit under 65536 vertices (`Engine.init`, three r186 internals: its WebGPU upload widens them; `?wideindex` off).
 - Sounds are decoded at ≤48 kHz, on the phone tier 32 kHz and the looping beds 22 (`AudioScape.decode`), not at the device's rate.
 - The `mobile` tier draws colour and normal maps as GPU-compressed ASTC at 512, `LITE` too (an eighth of RGBA's memory; `src/load/astc.js`, `?noastc` off); a GPU without ASTC gets the WebP.

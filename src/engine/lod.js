@@ -75,6 +75,7 @@ export async function buildImpostors(world, { skip = () => false, cell = 128, mi
   const renderer = world.engine.renderer;
   const list = [], lone = []; // lone: models among the trees (`userData.amongTrees`), not drawn past `far`, no picture kept
   for (const { object } of world.placed) {
+    if (object.userData.noPicture) continue; // thin enough to draw as it is: no atlas cells
     object.updateMatrixWorld(true);
     const inv = object.matrixWorld.clone().invert();
     for (const parts of clusters(object, inv, skip)) {

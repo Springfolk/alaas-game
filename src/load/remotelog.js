@@ -4,9 +4,9 @@
 // every 8th frame: iOS has no GPU timer queries; high gpu with low cpu = GPU-bound)
 // to /__log on the same origin; tools/phonelog.mjs prints them. A hang shows as the heartbeat stopping (main
 // thread) or frames still ticking with `rendered` stuck (the GPU side).
-import { TIER } from '../engine/tier.js';
+import { TIER, lastRestart } from '../engine/tier.js';
 
-const LOG = `${import.meta.env.BASE_URL}__log`;
+const LOG = '/__log';
 const q = [];
 const push = (kind, msg) => q.push({ t: Math.round(performance.now()), kind, msg: String(msg).slice(0, 4000) });
 const text = (x) => (x instanceof Error ? `${x.name}: ${x.message} | ${x.stack}` : typeof x === 'object' ? (() => { try { return JSON.stringify(x); } catch { return String(x); } })() : x);
@@ -45,4 +45,4 @@ const send = () => {
 };
 setInterval(send, 2000);
 addEventListener('pagehide', send);
-push('info', `remotelog on · ${innerWidth}×${innerHeight} @${devicePixelRatio} · ${location.search}`);
+push('info', `remotelog on · ${innerWidth}×${innerHeight} @${devicePixelRatio} · ${location.search} · ${sessionStorage.length ? JSON.stringify({ ...sessionStorage }) : 'new tab'} · ${localStorage.getItem('alaas-boot5')} · ${lastRestart()}`);

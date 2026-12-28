@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { Engine } from './engine/engine.js';
 import { setAnisotropy, setTextureRenderer, sharpenTextures } from './engine/materials.js';
-import { bootDone, bootFailed, restoreLost, resumeSpot, noteLive, lastRestart, PRESETS } from './engine/tier.js';
+import { bootDone, bootFailed, restoreLost, resumeSpot, noteLive, lastRestart, PRESETS, TIER } from './engine/tier.js';
 import { VIDEO, fromOpts, toOpts, needsReload, applyLive } from './engine/video.js';
 import { releaseGeometry } from './load/release.js';
 import { bakeReady } from './load/geocache.js';
@@ -138,12 +138,12 @@ class Game {
     mark('warm');
 
     this.audio = await this.loadAudio();
-    this.audio?.fetchClips();
+    if (TIER.name !== 'mobile') this.audio?.fetchClips(); // (phones: once the pictures are sharp, below)
     releaseGeometry(this); // again: meshes first drawn in the warm-up
     // pick and hit boxes (an invisible material) leave the render passes: three still frustum-tests a visible
     // object per pass before it reads the material (raycasts and bounds ignore `visible`)
     this.engine.scene.traverse((o) => { if (o.isMesh && o.material?.visible === false && !o.children.length) o.visible = false; });
-    this.sharpening = sharpenTextures().then(() => { this.sharp = true; mark('sharp'); closeWorkers(); }); // 256 → the tier's size, in play
+    this.sharpening = sharpenTextures().then(() => { this.sharp = true; mark('sharp'); closeWorkers(); this.audio?.fetchClips(); }); // 256 → the tier's size, in play
     offline(this); // the service worker; the installed app fetches the rest (src/load/offline.js)
     if (params.has('perftest')) this.sharpening.then(() => import('./load/perftest.js')).then((m) => m.perfTest(this)); // per-layer frame cost on a device
     this.player.onStep = (surface, speed) => this.audio?.step(surface, speed);

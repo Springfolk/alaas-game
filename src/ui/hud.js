@@ -64,7 +64,8 @@ export class Hud {
       const a = X(v.x), b = Z(v.z);
       if (a < -9 || b < -9 || a > w + 9 || b > w + 9) continue;
       const on = have?.has(v.id);
-      q.beginPath(); q.arc(a, b, 4.2, 0, 7); q.fillStyle = on ? '#2b78ab' : '#f8ecd0'; q.fill(); q.strokeStyle = on ? '#fff6e0' : '#6d4322'; q.lineWidth = 1.6; q.stroke();
+      q.beginPath(); q.arc(a, b, 5.6, 0, 7); q.fillStyle = on ? '#2b78ab' : '#fff3cf'; q.fill(); q.strokeStyle = on ? '#fff6e0' : '#a4451c'; q.lineWidth = 2.2; q.stroke();
+      q.beginPath(); q.arc(a, b, 1.7, 0, 7); q.fillStyle = q.strokeStyle; q.fill(); // (its post seen from above)
     }
     this.at = [x, z]; this.ways = have?.size || 0;
   }

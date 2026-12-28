@@ -77,19 +77,29 @@ export class AudioScape {
     const rate = Math.min(this.ctx.sampleRate, TIER.name !== 'mobile' ? 48000 : BEDS.includes(name) ? 22050 : 32000);
     if (rate === this.ctx.sampleRate) return this.ctx.decodeAudioData(data);
     const d = this.decoders[rate] ||= new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, rate);
-    return d.decodeAudioData(data);
+    return d.decodeAudioData(data).then((b) => (TIER.name === 'mobile' && b.numberOfChannels > 1 ? this.mono(b) : b));
+  }
+  // phones: a stereo bed as one channel, half the memory
+  mono(b) {
+    const m = this.ctx.createBuffer(1, b.length, b.sampleRate), out = m.getChannelData(0), l = b.getChannelData(0), r = b.getChannelData(1);
+    for (let i = 0; i < out.length; i++) out[i] = (l[i] + r[i]) * 0.5;
+    return m;
   }
   // the clips (4.5 MB) download from ready on (Game.boot): before it they would share the link with the world
   fetchClips() { return (this.ready ||= this.load()); }
 
   async load() {
     try { this.manifest = await (await fetch(BASE + 'manifest.json', { cache: 'no-cache' })).json(); } catch (e) { console.warn('audio: no manifest', e); return; }
-    await Promise.all(this.manifest.files.map(async (name) => {
+    // phones: one clip at a time, the beds first (all at once held ~150 MB of half-decoded sound in the page)
+    const phone = TIER.name === 'mobile', files = phone ? [...this.manifest.files].sort((a, b) => BEDS.includes(b) - BEDS.includes(a)) : this.manifest.files;
+    const one = async (name) => {
       try {
         const data = await (await fetch(versioned(`${BASE}${name}.ogg`))).arrayBuffer();
         this.buffers[name] = await this.decode(data, name);
       } catch (e) { console.warn(`audio: ${name} failed`, e); }
-    }));
+    };
+    if (phone) for (const name of files) { await one(name); if (this.started && !this.bedsOn && BEDS.every((b) => this.buffers[b] || !files.includes(b))) this.startBeds(); }
+    else await Promise.all(files.map(one));
     if (this.started) this.startBeds();
   }
 
