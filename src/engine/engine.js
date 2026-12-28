@@ -155,12 +155,12 @@ export class Engine {
     this.cloudCover = cloudCover;    // noise threshold: lower = more of the ground in shadow
     // The coarse cloud field is rendered into a small texture around the view (cloudMap, 4×/s) and
     // sampled per pixel, instead of three noise octaves in every lit pixel.
-    const cm = this.cloudMap = makeCloudMap(() => this.did('cloudmap'));
+    const cm = this.cloudMap = makeCloudMap(() => this.did('cloudmap')); if (this.phone) cm.strips = CLOUD_STRIPS;
     sun.colorNode = Fn(() => {
       const L = this.sky.sunPosition;
       const up = max(L.y, 0.08);
       const q = positionWorld.xz.add(L.xz.mul(float(CLOUD_Y).sub(positionWorld.y).div(up)));
-      const n = texture(cm.rt.texture, q.sub(cm.origin).div(CLOUD_SPAN).add(0.5)).r;
+      const n = texture(cm.rt.texture, q.div(CLOUD_SPAN)).r;
       const c = smoothstep(cloudCover, cloudCover.add(0.16), n);
       return this.sunColor.mul(float(1).sub(c.mul(this.cloudShadow))).mul(sunMask); // per-material sun mask (master.js)
     })();
@@ -286,12 +286,13 @@ export class Engine {
   update(dt) {
     this.dynamicResolution(dt);
     if ((this.opts.lazyShadows || this.lazyKnob) && !KEYART && !NOLAZY) this.lazyShadows(dt); // ?nolazy: A/B; lazyKnob: dynamic quality (pacing.js)
-    if (this.skyJobs && !this.sun.shadow.needsUpdate) { this.skyJobs.shift()(); this.did('sky'); if (!this.skyJobs.length) this.skyJobs = null; } // (not in a frame that draws a shadow map)
+    if (this.skyJobs && !this.sun.shadow.needsUpdate && !this.busy) { this.skyJobs.shift()(); this.did('sky'); if (!this.skyJobs.length) this.skyJobs = null; } // (not in a frame that draws a shadow map)
     cloudClock.value += dt * this.pass;
     this.clouds.update(dt, this.renderer, this.camera);
-    if (this.cloudMap) this.cloudMap.hurry = this.pass > 1 ? (this.phone ? 130 : 60) : 0;
-    if (!this.sun.shadow.needsUpdate || !this.phone) this.cloudMap?.render(this.renderer, this.camera, this.sky.sunPosition.value); // (a phone: not in a frame that draws a shadow map)
+    if (this.cloudMap) this.cloudMap.hurry = this.pass > 1 ? 60 : 0;
+    if (!this.phone || !(this.sun.shadow.needsUpdate || this.busy)) this.cloudMap?.render(this.renderer, this.camera, this.sky.sunPosition.value); // (a phone: not in a frame that draws a shadow map or fills the tree lists)
     this.syncInteriors?.();
+    this.busy = false;
     this.meterDt = dt;
     const m = this.meter?.log2;
     const target = m != null
@@ -324,7 +325,7 @@ export class Engine {
       const moved = c.position.distanceToSquared(m.p) > 2.25 || s.f.dot(m.d) < 0.99, wait = pass ? WAIT.pass[i] : moved ? WAIT.moved[i] : s.sun ? WAIT.sun[i] : 2;
       if (m.t / wait > most) { most = m.t / wait; due = i; }
     });
-    if (jump ? s.t < 0.125 : due < 0 || s.t < APART) return;
+    if (jump ? s.t < 0.125 : due < 0 || s.t < APART || (this.busy && most < 1.5)) return; // (busy: the tree lists were filled this frame, world.update)
     sh.needsUpdate = true; sh.only = jump || !sh.apart ? null : due; s.t = 0; s.n++;
     s.maps.forEach((m, i) => { if (jump || i === due) { m.t = 0; m.p.copy(c.position); m.d.copy(s.f); } });
     if (jump || due) s.sun = false;
@@ -449,33 +450,43 @@ const WEBKIT = typeof navigator !== 'undefined' && /AppleWebKit/.test(navigator.
 
 // The coarse cloud field (sky.js cloudField, what cloud shadows use) over CLOUD_SPAN m of the cloud plane
 // around where the view's ground looks up to through the sun, in a 512² half-float texture (16 m texels;
-// the finest octave is ~110 m), centred on a texel-snapped origin. Re-rendered 4×/s or when the origin moves a texel:
-// the clouds drift a texel in ~3 s, and every frame was ~30% of a phone-tier frame's GPU time.
-const CLOUD_SPAN = 8192;
+// the finest octave is ~110 m). Its texels stand on the plane and wrap round (a place is always the same texel), so a
+// moved view only changes what the far edge, 4 km off, holds. Redrawn whole 4×/s or when the view moves a texel;
+// on phones a strip at a time, the whole in ~1 s (the clouds drift a texel in ~3 s): whole, it was the commonest cause
+// of a late frame there.
+const CLOUD_SPAN = 8192, CLOUD_STRIPS = 16;
 function makeCloudMap(onDraw) {
   const N = 512;
   const rt = new THREE.RenderTarget(N, N, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
-  rt.texture.wrapS = rt.texture.wrapT = THREE.ClampToEdgeWrapping;
+  rt.texture.wrapS = rt.texture.wrapT = THREE.RepeatWrapping;
   const origin = uniform(new THREE.Vector2());
   const mat = new THREE.NodeMaterial();
   mat.toneMapped = false;
-  // texel centres: uv (0,0) is the texture's first row, the same convention the sampling uses
-  mat.fragmentNode = Fn(() => vec4(cloudField(origin.add(uv().sub(0.5).mul(CLOUD_SPAN))), 0, 0, 1))();
+  // a texel's place on the plane: the one of its repeats nearest the origin (uv (0,0) is the texture's first row, the
+  // same convention the sampling uses)
+  mat.fragmentNode = Fn(() => {
+    const o = origin.div(CLOUD_SPAN);
+    return vec4(cloudField(uv().sub(o).add(0.5).fract().sub(0.5).add(o).mul(CLOUD_SPAN)), 0, 0, 1);
+  })();
   const quad = new THREE.QuadMesh(mat);
   const step = CLOUD_SPAN / N;
+  let strip = 0;
   return {
-    rt, origin, at: -1e9,
+    rt, at: -1e9, strips: 1,
     render(renderer, camera, L) {
       const up = Math.max(L.y, 0.08), k = (CLOUD_Y - camera.position.y) / up;
       const x = Math.round((camera.position.x + L.x * k) / step) * step, z = Math.round((camera.position.z + L.z * k) / step) * step;
-      const now = performance.now();
-      if (x === origin.value.x && z === origin.value.y && now - this.at < (this.hurry || 250)) return;
-      this.at = now; onDraw?.();
+      const now = performance.now(), far = Math.max(Math.abs(x - origin.value.x), Math.abs(z - origin.value.y)), n = far > CLOUD_SPAN / 4 || this.at < 0 ? 1 : this.strips; // (a jump: all of it)
+      if ((n > 1 || (x === origin.value.x && z === origin.value.y)) && now - this.at < (this.hurry || 250) / (n > 1 ? 4 : 1)) return;
+      this.at = now; if (n === 1) onDraw?.();
       origin.value.set(x, z);
-      const prev = renderer.getRenderTarget();
+      if (n > 1) { rt.scissor.set(strip * N / n, 0, N / n, N); strip = (strip + 1) % n; }
+      rt.scissorTest = n > 1;
+      const prev = renderer.getRenderTarget(), clear = renderer.autoClear;
+      renderer.autoClear = n === 1;
       renderer.setRenderTarget(rt);
       quad.render(renderer);
-      renderer.setRenderTarget(prev);
+      renderer.setRenderTarget(prev); renderer.autoClear = clear;
     },
   };
 }
