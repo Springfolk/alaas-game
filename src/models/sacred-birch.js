@@ -279,7 +279,7 @@ export default async function build(ctx, placement) {
   mineGeo.attributes.color.setUsage(THREE.DynamicDrawUsage); // painted at the act (src/load/release.js keeps it)
   const mineBase = Float32Array.from(mineGeo.attributes.color.array);
   const mine = new THREE.Mesh(mineGeo, cloth('sacred-birch-mine', 0.045));
-  mine.visible = false; mine.castShadow = false;
+  mine.visible = false; mine.castShadow = false; mine.userData.bySave = true;
   object.add(mine);
   const paint = (c) => {
     const a = mineGeo.attributes.color;
@@ -297,7 +297,7 @@ export default async function build(ctx, placement) {
     }
     const g = merge(parts); g.translate(-s.p.x, -s.p.y, -s.p.z);
     const m = new THREE.Mesh(g, cloth('sacred-birch-mine', 0.045));
-    m.position.copy(s.p); m.castShadow = false; m.name = 'sacred-birch-' + id; m.userData.dynamic = true;
+    m.position.copy(s.p); m.castShadow = false; m.name = 'sacred-birch-' + id; m.userData.dynamic = m.userData.bySave = true;
     object.add(m);
     return { id, m };
   });
