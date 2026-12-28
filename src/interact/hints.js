@@ -47,7 +47,6 @@ const WORDS = 14, LIGHT = 30, AGAIN = 50, RARE = 2.2;
 const L = (sah, en, ru) => ({ sah, en, ru });
 const SAY = {
   trap: L('Туу хамсыыр.', 'Something stirs in the trap.', 'В верше что-то плещется.'),
-  bark: L('Туос сылааска сымныыр.', 'Birch bark softens in the warmth.', 'Береста в тепле становится мягкой.'),
   berries: L('Дьэдьэн буспут.', 'The strawberries are ripe.', 'Земляника поспела.'),
   hot: L('Тимир өссө итии.', 'The iron is still hot.', 'Железо ещё горячее.'),
   cold: L('Тимир сойбут.', 'The iron has cooled: the bellows would wake the fire.', 'Железо остыло: мехи раздуют огонь.'),
@@ -142,6 +141,8 @@ export class Hints {
     if (best !== this.fire && bd > kept * 0.8) best = this.fire;
     return (this.fire = best);
   }
+  // the hearth the bark sheet in the hands is to be made at (the small map marks it), or null
+  barkFire() { const T = this.tuos; return T?.held && !T.made && !T.busy ? this.hearth()?.fireplace.pos() : null; }
   // the spot on the hearth's rim before the player where a thing is held to the heat (src/interact/work/tuos.js)
   rim(it) {
     const f = it.fireplace.pos?.() || this.centre(it), P = this.game.player.pos, dx = P.x - f.x, dz = P.z - f.z, d = Math.hypot(dx, dz) || 1;
@@ -263,7 +264,7 @@ export class Hints {
     if (!c) return;
     const d = this.game.player.pos.distanceTo((c.to || c).at);
     if (d < this.best - 1.2) { this.best = d; this.wait = Math.max(0, Math.min(this.wait, LIGHT) - 6); } else this.wait += 0.2;
-    if (key && this.wait > WORDS && performance.now() - this.told > AGAIN * 1000) { this.told = performance.now(); this.game.ui.murmur(SAY[key]); }
+    if (key && this.wait > WORDS && performance.now() - this.told > AGAIN * 1000 && SAY[key]) { this.told = performance.now(); this.game.ui.murmur(SAY[key]); }
   }
 
   update(dt) {
@@ -278,7 +279,7 @@ export class Hints {
       this.cur = c;
     }
     const c = this.cur, cam = g.engine.camera, H = innerHeight;
-    if (c && BEAT[c.kind] && this.wait > (c.near ? LIGHT / 4 : LIGHT) && (this.beat -= dt) <= 0) { const [lo, hi] = BEAT[c.kind]; this.beat = rand(lo, hi) * RARE; this.pulse(c); }
+    if (c && BEAT[c.kind] && this.wait > (c.say === 'bark' ? 0 : c.near ? LIGHT / 4 : LIGHT) && (this.beat -= dt) <= 0) { const [lo, hi] = BEAT[c.kind]; this.beat = rand(lo, hi) * RARE; this.pulse(c); }
     const lit = this.lit, L = lit && LOOK[lit.kind];
     if (lit && this.left > 0 && (this.again -= dt) <= 0) { this.left--; this.again = rand(0.3, 0.6); this.flash = 0; this.place(lit); }
     // how much the hint is needed: full far off, fading on the way in, faint once the eye is on it (eased: no pop)

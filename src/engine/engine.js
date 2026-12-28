@@ -8,6 +8,8 @@ import { buildPost } from './post.js';
 import { packOnFirstDraw } from './pack.js';
 import { fastPMREM } from '../load/pmrem.js';
 import { leanEnvironment } from './leanenv.js';
+import { poolBuffers } from './bufpool.js';
+import { drawApart } from './sunmaps.js';
 import { PRESETS, TIER, LITE, setTier, detectTier, bootStep, restoreLost, webgpuAdapter, gpuBroken, isPhone } from './tier.js';
 import { setTextureMax } from './materials.js';
 import { makeSky, updateSky, cloudField, cloudCover, cloudClock, CLOUD_Y } from './sky.js';
@@ -21,6 +23,8 @@ import { pace, govern, knob, frameDone, setRate } from './pacing.js';
 
 // exposure for a sunlit scene; METER_REF = its metered mean log2 luminance (post.js meter)
 const EXPOSURE = 0.98, METER_REF = -1.75;
+// (Engine.lazyShadows) s before a map is drawn again: near, far; and between the two
+const WAIT = { moved: [0.125, 0.16], sun: [0.4, 1] }, APART = 0.045;
 const NOLAZY = urlFlag('nolazy'); // ?nolazy: every frame's shadow maps (A/B)
 const SUN_DAY = new THREE.Color(0xfff5ea), SUN_LOW = new THREE.Color(0xffa060);
 
@@ -64,10 +68,10 @@ export class Engine {
     const step = this.bootStep = KEYART ? 0 : bootStep(auto);
     // WebGPU wherever the browser gives an adapter, phones too (an iPhone 14 Pro: 17 ms a frame at the urasa where
     // WebGL2 took 45, its per-draw cost far lower); WebGL2 only without one (or ?webgl)
-    // (a device that broke 3× within 2 min in this tab: WebGL2 for the tab's session, tier.js restoreLost)
+    // (a device that broke 2× within 2 min in this tab: WebGL2 for the tab's session, tier.js restoreLost)
     // why WebGL2 (the F3 / ?fps meter shows it): ?webgl, the tab's GPU losses, or no adapter
     if (this.requested.webgl) this.fallback = '?webgl';
-    else if (gpuBroken()) this.fallback = '3 GPU losses in this tab';
+    else if (gpuBroken()) this.fallback = '2 GPU losses in this tab';
     else if (!(await webgpuAdapter())) this.fallback = 'no WebGPU adapter';
     if (this.fallback) { this.requested = { ...this.requested, webgl: true }; console.warn(`[alaas] WebGL2: ${this.fallback}`); }
     if (auto) { // 'auto' (default): pick by device
@@ -125,6 +129,7 @@ export class Engine {
     // createCommandEncoder then throws and the canvas freezes. Treated as a loss at the first throw.
     const dev = r.backend.device;
     if (dev) {
+      if (!urlFlag('nopool')) poolBuffers(dev); // ?nopool: A/B
       const make = dev.createCommandEncoder.bind(dev);
       dev.createCommandEncoder = (d) => { try { return make(d); } catch (err) { r.onDeviceLost({ api: 'WebGPU', message: String(err), reason: 'broken' }); throw err; } };
       // iOS: a reload's new device came up broken (every buffer mapped 0 bytes) while this page still held the
@@ -150,7 +155,7 @@ export class Engine {
     this.cloudCover = cloudCover;    // noise threshold: lower = more of the ground in shadow
     // The coarse cloud field is rendered into a small texture around the view (cloudMap, 4×/s) and
     // sampled per pixel, instead of three noise octaves in every lit pixel.
-    const cm = this.cloudMap = makeCloudMap();
+    const cm = this.cloudMap = makeCloudMap(() => this.did('cloudmap'));
     sun.colorNode = Fn(() => {
       const L = this.sky.sunPosition;
       const up = max(L.y, 0.08);
@@ -163,6 +168,7 @@ export class Engine {
     if (urlFlag('hardshadow')) sun.shadow.filterNode = BasicShadowFilter; // A/B: one hardware-filtered tap per cascade
     sun.shadow.normalBias = 0.035;
     sun.shadow.bias = -0.0002;
+    if (this.opts.lazyShadows === true && !KEYART && !NOLAZY) { drawApart(); sun.shadow.apart = true; }
     scene.add(sun);
 
     // aerial perspective: distance haze that thins with height (airlight from the horizon sky),
@@ -235,12 +241,37 @@ export class Engine {
     this.haze.color.value.copy(horizon).sub(this.haze.sun.value.clone().multiplyScalar(hg(0)));
   }
   // the sun has moved on a little (src/world/daytime.js Clock): the kept shadow maps are drawn anew with it
-  sunStep() { if (this._lazy) { if (this._lazy.watch) this._lazy.sun = true; else this._lazy.t = Math.max(this._lazy.t, 1.95); } }
+  sunStep() { if (this._lazy) this._lazy.sun = true; }
+  // What this frame did besides drawing the view (?remotelog names it beside a slow frame).
+  did(what) { if (this.doing) this.doing.push(what); }
+  // The sky into the environment map, a piece a frame (the running clock): the sky itself, its rougher and rougher
+  // levels, then the panoramas made from them. At once in one frame it cost as much as the frame. The levels not
+  // reached yet are the last sky's, 7 s old. PMREMGenerator r186 internals: recheck on upgrade.
+  bakeSkySoon() {
+    const p = this.pmrem, rt = this.envRT;
+    if (!rt || !p._applyGGXFilter || !p._lodMeshes?.length) { this.bakeSky(); return; }
+    const r = this.renderer, piece = (fn) => () => {
+      const at = r.getRenderTarget(), clear = r.autoClear;
+      r.autoClear = false;
+      try { fn(); } finally { p._cleanup(rt); r.autoClear = clear; r.setRenderTarget(at); }
+    };
+    const levels = p._lodMeshes.map((_, i) => i).slice(1);
+    this.skyJobs = [
+      piece(() => {
+        this.sky.showSunDisc.value = 0; this.envScene.add(this.sky);
+        p._sceneToCubeUV(this.envScene, 0.1, 100, rt, this.envScene.position);
+        this.scene.add(this.sky); this.sky.showSunDisc.value = 1;
+      }),
+      ...levels.map((i) => piece(() => p._applyGGXFilter(rt, i - 1, i))),
+      () => this.leanEnv?.bake(r, rt.texture),
+    ];
+  }
   // The sky into the environment map.
   bakeSky() {
+    this.skyJobs = null;
     this.sky.showSunDisc.value = 0;
     this.envScene.add(this.sky);
-    this.envRT = this.pmrem.fromScene(this.envScene, 0, 0.1, 100, { renderTarget: this.envRT || null }); // into the same map: its pipelines stay
+    this.envRT = this.pmrem.fromScene(this.envScene, 0, 0.1, 100, { renderTarget: this.envRT || null, size: this.leanEnv ? 128 : 256 }); // (lean: read only blurred) into the same map: its pipelines stay
     this.scene.add(this.sky);
     this.sky.showSunDisc.value = 1;
     this.scene.environment = this.envRT.texture;
@@ -255,6 +286,7 @@ export class Engine {
   update(dt) {
     this.dynamicResolution(dt);
     if ((this.opts.lazyShadows || this.lazyKnob) && !KEYART && !NOLAZY) this.lazyShadows(dt); // ?nolazy: A/B; lazyKnob: dynamic quality (pacing.js)
+    if (this.skyJobs && !this.sun.shadow.needsUpdate) { this.skyJobs.shift()(); this.did('sky'); if (!this.skyJobs.length) this.skyJobs = null; } // (not in a frame that draws a shadow map)
     cloudClock.value += dt * this.pass;
     this.clouds.update(dt, this.renderer, this.camera);
     if (this.cloudMap) this.cloudMap.hurry = this.pass > 1;
@@ -273,19 +305,29 @@ export class Engine {
     this.renderer.toneMappingExposure = this.exposure;
   }
 
-  // opts.lazyShadows (phones): the sun's maps re-render only when the view moved 1.5 m or turned 8°, at most every
-  // 1/8 s, else every 2 s; between, the last maps and their matrices keep (shadows of swaying leaves pause).
-  // Both cascades every frame was the largest single cost on an iPhone on WebGL2 (frozen: 10 → 25 fps).
+  // opts.lazyShadows (phones): each of the sun's two maps re-renders only when the view moved 1.5 m or turned 8° since
+  // it was drawn (at most every 1/8 s, the far one 1/6 s), when the sun or a near bird moved (0.4 s, 1 s), else every
+  // 2 s; one a frame and APART s between them (sunmaps.js), both at once only after a jump or in the time-lapse.
+  // Between, the last maps and their matrices keep (shadows of swaying leaves pause).
   // 'watch' (medium, low): on any move or turn of the view, or when a caster moved, showed or hid: `watchShadows`.
   lazyShadows(dt) {
-    const sh = this.sun.shadow, c = this.camera, s = (this._lazy ||= { p: new THREE.Vector3(1e9, 0, 0), d: new THREE.Vector3(), f: new THREE.Vector3(), t: 9, n: 0 });
+    const sh = this.sun.shadow, c = this.camera, s = (this._lazy ||= { maps: [0, 1].map(() => ({ p: new THREE.Vector3(1e9, 0, 0), d: new THREE.Vector3(), t: 9 })), f: new THREE.Vector3(), t: 9, n: 0 });
     sh.autoUpdate = false;
     s.t += dt;
     if ((s.watch = this.opts.lazyShadows === 'watch')) return; // (lazyKnob there: watchShadows)
     c.getWorldDirection(s.f);
-    if (s.t > 0.125 && (s.t > 2 || this.pass > 1 || c.position.distanceToSquared(s.p) > 2.25 || s.f.dot(s.d) < 0.99)) {
-      sh.needsUpdate = true; s.t = 0; s.p.copy(c.position); s.d.copy(s.f); s.n++;
-    }
+    let due = -1, most = 1;
+    const jump = this.pass > 1 || c.position.distanceToSquared(s.maps[0].p) > 64;
+    s.maps.forEach((m, i) => {
+      m.t += dt;
+      const moved = c.position.distanceToSquared(m.p) > 2.25 || s.f.dot(m.d) < 0.99, wait = moved ? WAIT.moved[i] : s.sun ? WAIT.sun[i] : 2;
+      if (m.t / wait > most) { most = m.t / wait; due = i; }
+    });
+    if (jump ? s.t < 0.125 : due < 0 || s.t < APART) return;
+    sh.needsUpdate = true; sh.only = jump || !sh.apart ? null : due; s.t = 0; s.n++;
+    s.maps.forEach((m, i) => { if (jump || i === due) { m.t = 0; m.p.copy(c.position); m.d.copy(s.f); } });
+    if (jump || due) s.sun = false;
+    this.did('shadow' + (jump ? 's' : due));
   }
 
   // After the frame's world matrices: the maps re-render when the view or any shadow caster (world matrix, vertices,
@@ -327,6 +369,7 @@ export class Engine {
     return Math.min(1, Math.max(resMin ? resMin / base : 0.55, devicePixelRatio * MIN_RES / base));
   }
   applyResolution() {
+    this.did('res');
     this.renderer.setPixelRatio(this.pixelRatio());
     this.renderer.setSize(innerWidth, innerHeight, false);
   }
@@ -408,7 +451,7 @@ const WEBKIT = typeof navigator !== 'undefined' && /AppleWebKit/.test(navigator.
 // the finest octave is ~110 m), centred on a texel-snapped origin. Re-rendered 4×/s or when the origin moves a texel:
 // the clouds drift a texel in ~3 s, and every frame was ~30% of a phone-tier frame's GPU time.
 const CLOUD_SPAN = 8192;
-function makeCloudMap() {
+function makeCloudMap(onDraw) {
   const N = 512;
   const rt = new THREE.RenderTarget(N, N, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
   rt.texture.wrapS = rt.texture.wrapT = THREE.ClampToEdgeWrapping;
@@ -426,7 +469,7 @@ function makeCloudMap() {
       const x = Math.round((camera.position.x + L.x * k) / step) * step, z = Math.round((camera.position.z + L.z * k) / step) * step;
       const now = performance.now();
       if (x === origin.value.x && z === origin.value.y && now - this.at < (this.hurry ? 60 : 250)) return;
-      this.at = now;
+      this.at = now; onDraw?.();
       origin.value.set(x, z);
       const prev = renderer.getRenderTarget();
       renderer.setRenderTarget(rt);

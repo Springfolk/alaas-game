@@ -2,7 +2,8 @@
 import * as THREE from 'three/webgpu';
 import { Engine } from './engine/engine.js';
 import { setAnisotropy, setTextureRenderer, sharpenTextures } from './engine/materials.js';
-import { bootDone, bootFailed, restoreLost, resumeSpot, noteLive, lastRestart, PRESETS } from './engine/tier.js';
+import { found, looked } from './ui/news.js';
+import { bootDone, bootFailed, restoreLost, resumeSpot, noteLive, lastRestart, PRESETS, TIER } from './engine/tier.js';
 import { VIDEO, fromOpts, toOpts, needsReload, applyLive } from './engine/video.js';
 import { releaseGeometry } from './load/release.js';
 import { bakeReady } from './load/geocache.js';
@@ -138,12 +139,12 @@ class Game {
     mark('warm');
 
     this.audio = await this.loadAudio();
-    this.audio?.fetchClips();
+    if (TIER.name !== 'mobile') this.audio?.fetchClips(); // (phones: once the pictures are sharp, below)
     releaseGeometry(this); // again: meshes first drawn in the warm-up
     // pick and hit boxes (an invisible material) leave the render passes: three still frustum-tests a visible
     // object per pass before it reads the material (raycasts and bounds ignore `visible`)
     this.engine.scene.traverse((o) => { if (o.isMesh && o.material?.visible === false && !o.children.length) o.visible = false; });
-    this.sharpening = sharpenTextures().then(() => { this.sharp = true; mark('sharp'); closeWorkers(); }); // 256 → the tier's size, in play
+    this.sharpening = sharpenTextures().then(() => { this.sharp = true; mark('sharp'); closeWorkers(); this.audio?.fetchClips(); }); // 256 → the tier's size, in play
     offline(this); // the service worker; the installed app fetches the rest (src/load/offline.js)
     if (params.has('perftest')) this.sharpening.then(() => import('./load/perftest.js')).then((m) => m.perfTest(this)); // per-layer frame cost on a device
     this.player.onStep = (surface, speed) => this.audio?.step(surface, speed);
@@ -275,7 +276,7 @@ class Game {
     for (let round = 0; round < 8; round++) {
       const n = s.total;
       // the sun's maps re-render every round, lazy or not (phones: Engine.lazyShadows), so each caster's shadow shader is built
-      meshes = await this.inFrame(() => s.collect(e.scene, cam, () => { e.sun.shadow.needsUpdate = true; e.render(); }));
+      meshes = await this.inFrame(() => s.collect(e.scene, cam, () => { e.sun.shadow.needsUpdate = true; e.sun.shadow.only = null; e.render(); }));
       await s.drain();
       if (s.total === n) break;
     }
@@ -324,7 +325,7 @@ class Game {
     this.title = false;
     document.getElementById('title').classList.remove('show');
     this.audio?.start();
-    if (!auto) this.input.lock();
+    if (!auto || this.input.touchMode) this.input.lock(); // (touch needs no gesture; a mouse is caught by a click)
   }
   // Pause. P (or the touch button) keeps the pointer lock, and the menu takes the drawn cursor, so Continue
   // needs no new lock (and no browser banner). Esc: the browser drops the lock; Continue re-locks once.
@@ -463,13 +464,14 @@ class Game {
     // a card or the journal is up: E goes on (the thing → its text → closed), Esc / Tab / a step away close; the
     // pointer lock is kept throughout
     if (ui.modal) {
+      if (ui.open === 'journal' && ui.j.asking && /^(KeyE|Enter|Escape)$/.test(e.code)) { ui.j.answer(e.code !== 'Escape'); return; } // "ride there?"
       if (e.code === 'KeyM' && ui.open === 'journal') { if (ui.j.tab === 'map') this.closeUI(); else ui.j.show('map', true); return; }
       if (e.code === 'KeyE' && ui.open === 'card') this.inspect(null);
       else if (e.code === 'Escape' || e.code === 'KeyE' || e.code === 'KeyJ' || e.code === 'Tab' || (ui.open === 'card' && /^Key[WASD]$/.test(e.code))) this.closeUI();
       return;
     }
     if (!this.input.active) return;
-    if (e.code === 'KeyJ' || e.code === 'Tab') { e.preventDefault(); ui.showJournal('book'); this.teach.note('journal'); }
+    if (e.code === 'KeyJ' || e.code === 'Tab') { e.preventDefault(); this.teach.note('journal'); if (ui.noticed) this.read(ui.noticed); else ui.showJournal('book'); } // (the notice of a find still up: its text at once)
     if (e.code === 'KeyM') ui.showJournal('map', true);
     if (e.code === 'KeyH') this.hud?.hide(!this.hud.away);
     if (e.code === 'KeyE') this.inspect(this.focus);
@@ -479,6 +481,7 @@ class Game {
   discover(id, quiet = false) {
     if (!BY_ID[id] || this.state.found.has(id)) return false;
     this.state.found.add(id);
+    found(this, id);
     if (!quiet) this.ui.discovered(id);
     if (this.guide?.id === id) this.guide.clear();
     this.audio?.play('discover');
@@ -498,7 +501,7 @@ class Game {
     if (this.framed?.on) { this.framed.leave(); return; }
     if (!this.cardOpen() && !this.stage?.on) return;
     if (this.cardOpen()) this.ui.close();
-    if (r?.fresh && r.back !== 'journal') this.ui.discovered(r.id); // where it now is: the journal
+    if (r?.fresh && r.mode === 'peek' && r.back !== 'journal') this.ui.discovered(r.id); // where it now is: the journal
     this.stage.close();
     if (r?.back === 'journal' && !this.paused && !this.title) this.ui.showJournal();
   }
@@ -511,21 +514,23 @@ class Game {
     if (r && (!it || !it.entry || r.it === it || it.entry === r.id)) { this.read(r.id, r.it); return; }
     if (it?.entry) this.read(it.entry, it);
   }
-  // `it`: the thing looked at (none: the entry's own view, as from the journal or a link); `back`: where closing returns
+  // `it`: the thing looked at in person: first its name and one line, the view gone to it. None (the journal, a link,
+  // the notice of a find): its text at once, the view left where it is. `back`: where closing returns
   read(id, it = null, back = null) {
     if (!BY_ID[id]) return;
     const r = this.cardOpen() ? this.reading : null;
     if (r?.id === id && (!it || r.it === it)) { // the same thing again: its text, then closed
       if (r.mode === 'full') { this.closeCard(); return; }
-      r.mode = 'full';
+      r.mode = 'full'; looked(this, id); this.persist();
       this.ui.showEntry(id, { mode: 'full' });
       return;
     }
     const fresh = this.discover(id, true);
     this.teach.note('read');
-    const kind = this.stage.open(id, it);
-    this.ui.showEntry(id, { mode: 'peek', kind, fresh });
-    this.reading = { id, it, mode: 'peek', back: back || r?.back, fresh };
+    const mode = it ? 'peek' : 'full', kind = it ? this.stage.open(id, it) : 'near';
+    if (!it) { looked(this, id); this.persist(); }
+    this.ui.showEntry(id, { mode, kind, fresh });
+    this.reading = { id, it, mode, back: back || r?.back, fresh };
     this.interact?.ways.looked(id, it); // the answer to a riddle in hand?
   }
   // The act the hands do on `it` now (what you carry can change it), or null.
@@ -716,6 +721,12 @@ const fail = (e) => {
 };
 addEventListener('error', (e) => { if (!window.game?.ready) fail(e.error || e.message); });
 addEventListener('unhandledrejection', (e) => { if (!window.game?.ready) fail(e.reason); });
+// the graphics were lost again and again: a tap tries once more (tier.js restoreLost)
+addEventListener('alaas-lost', () => {
+  document.getElementById('title').classList.add('show');
+  loadFailed('This device ran out of graphics memory. Close other tabs and tap to try again.');
+  addEventListener('click', () => location.reload(), { once: true });
+});
 new Game().boot().catch(fail);
 
 // Frame pacing (perf): the chosen frame rate (src/engine/pacing.js) in play, on the title and in menus;
@@ -728,7 +739,7 @@ Game.prototype.tick = function (now) {
   this.pausedFrames = paused ? (this.pausedFrames || 0) + 1 : 0;
   // the journal covers the world: once its fade is over the world waits, and the map has the whole machine
   this.journalFrames = this.ui.open === 'journal' ? (this.journalFrames || 0) + 1 : 0;
-  const held = this.pausedFrames > 45 || this.journalFrames > 20;
+  const held = this.pausedFrames > 45 || this.journalFrames > (e.phone ? 2 : 20); // (a phone: at once, the book's opening then has the GPU to itself)
   if (held) this.input.endFrame(); // (the world stands: what the mouse and keys did meanwhile is not play)
   if (e.pace(now, held ? 0 : e.fpsCap)) this.frame(now);
 };

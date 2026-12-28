@@ -123,8 +123,9 @@ export async function buildFlock(world, birds, { W, eye }) {
     sets,
     write(dt) {
       let stir = false;
-      for (const { kind, list, ib, size } of sets) {
+      for (const { kind, list, ib, size, mesh } of sets) {
         const a = ib.array;
+        if (kind === 'crow') { mesh.castShadow = list.some((b) => b.shown && Math.hypot(b.pos.x - eye.x, b.pos.z - eye.z) < (engine.opts?.shadowFar || 150) + 15); mesh.userData.shadowCulled = !mesh.castShadow; } // (14k triangles in each shadow map; shadowCulled: the loader still builds its shader)
         list.forEach((b, i) => {
           if (!b.frozen) pose(b, kind, dt);
           const o = i * STRIDE, v = b.pos, f = b.fwd, up = kind === 'duck' && b.mode === 'swim' ? 0.035 : 0, s = b.shown ? size : 0;

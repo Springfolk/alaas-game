@@ -7,6 +7,7 @@ import { strHash, urlFlag } from '../util.js';
 import { TIER } from '../engine/tier.js';
 import { work } from './workers.js';
 import { loadBitmap } from './bitmap.js';
+import { loadAstc, takesAstc, useAstc } from './astc.js';
 
 const BASE = (import.meta.env?.BASE_URL || '/') + 'assets/impostors/';
 export const baking = urlFlag('bakeimpostors');
@@ -27,13 +28,23 @@ const load = (file) => image(new URL(BASE + file, location.href).href, TIER.atla
   return t;
 });
 
+// phones: the same atlas GPU-compressed (tools/atlas-astc.mjs), while it was made from the shipped one
+const loadPacked = (file) => loadAstc(BASE + file).then((a) => {
+  const t = new THREE.CompressedTexture(a.mipmaps, a.width, a.height);
+  useAstc(t, a);
+  t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+  return t;
+});
+
 // [albedo, normal] textures for atlas `name` if the shipped one matches `key`, else null
-export async function shippedAtlas(name, key) {
+export async function shippedAtlas(name, key, renderer) {
   const m = (await meta)[name];
   if (!m || m.key !== key) {
     if (m) console.warn(`impostors ${name}: the shipped atlas is stale (baked at load instead): npm run bake-impostors`);
     return null;
   }
+  if (m.astc === key && takesAstc(renderer)) try { return await Promise.all(['albedo', 'normal'].map((k) => loadPacked(`${name}-${k}.astc?k=${key}`))); } catch (e) { console.warn('impostors', e); }
   try { return await Promise.all([load(`${name}-albedo.webp?k=${key}`), load(`${name}-normal.webp?k=${key}`)]); } catch { return null; } // key: no cached old atlas
 }
 

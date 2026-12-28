@@ -76,6 +76,8 @@ export class Player {
         wantRun = Math.hypot(mx, mz) > 0.92;
       }
       if (inp.hit('KeyC') || inp.hit('ControlLeft') || inp.hit('Crouch')) this.crouch = !this.crouch;
+      if (wantRun && !this.ran) this.crouch = false; // setting off at a run stands up
+      this.ran = wantRun;
       if ((inp.hit('Space') || inp.hit('Jump')) && this.grounded && !this.vault && this.jumpT < 0) {
         if (this.crouch) this.crouch = false; // from a crouch, the first press stands up
         else this.startJump();

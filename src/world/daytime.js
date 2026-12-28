@@ -63,6 +63,6 @@ export class Clock {
     const e = this.engine;
     lightAt(e, this.h);
     e.sunStep();
-    if (this.s > SKY) { this.s = 0; e.bakeSky(); }
+    if (this.s > SKY) { this.s = 0; e.bakeSkySoon(); }
   }
 }

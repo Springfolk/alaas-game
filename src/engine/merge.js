@@ -65,11 +65,11 @@ const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return f
 // The proxy's triangles simplified in a load worker (src/load/simplify.js: ~1.5 cm, under a shadow texel; the
 // shadow pass drew the models' full detail per cascade): a new geometry of the kept vertices, the swap the
 // watchdog's rebuild does too (no new shader). Resolves when done; none on the main thread.
-const SHADOW_ERROR = 0.015;
+const SHADOW_ERROR = 0.015, LITE_ERROR = 0.035; // (LITE: 512 maps, a near texel is 4 cm)
 function simplified(proxy) {
   if (KEYART || urlFlag('fullshadow')) return null; // ?keyart: exact shadows; ?fullshadow: A/B
   const g = proxy.geometry, pos = g.attributes.position.array, idx = Uint32Array.from(g.index.array);
-  return work('simplify', { pos, idx, error: SHADOW_ERROR }, () => null).then((out) => {
+  return work('simplify', { pos, idx, error: TIER.lite ? LITE_ERROR : SHADOW_ERROR }, () => null).then((out) => {
     if (!out || proxy.geometry !== g || out.idx.length > idx.length) return;
     const s = new THREE.BufferGeometry();
     s.setAttribute('position', new THREE.BufferAttribute(out.pos, 3));
@@ -77,8 +77,35 @@ function simplified(proxy) {
     s.boundingSphere = g.boundingSphere;
     proxy.geometry = s;
     g.dispose();
+    inCells(proxy);
     console.info(`${proxy.name}: shadow ${idx.length / 3} → ${out.idx.length / 3} triangles, ${pos.length / 3} → ${out.pos.length / 3} vertices`);
   }).catch((e) => console.warn('shadow simplify', e));
+}
+
+// A wide model's casters (the yard: 80k triangles over 60 m) in cells of CELL m over the same vertices, the first in
+// the proxy itself, the rest its children: a cascade then draws only the cells it reaches, not the whole yard twice.
+const CELL = 14, CELLS_FROM = 20000;
+function inCells(proxy) {
+  const g = proxy.geometry, P = g.attributes.position, ix = g.index.array;
+  if (ix.length < CELLS_FROM * 3 || g.boundingSphere.radius < CELL) return;
+  const cells = new Map(), at = (v) => Math.floor(v / 3 / CELL);
+  for (let t = 0; t < ix.length; t += 3) {
+    const [a, b, c] = [ix[t] * 3, ix[t + 1] * 3, ix[t + 2] * 3], p = P.array, k = `${at(p[a] + p[b] + p[c])},${at(p[a + 2] + p[b + 2] + p[c + 2])}`;
+    let l = cells.get(k); if (!l) cells.set(k, l = []);
+    l.push(ix[t], ix[t + 1], ix[t + 2]);
+  }
+  if (cells.size < 2) return;
+  let first = true;
+  for (const l of cells.values()) {
+    const s = new THREE.BufferGeometry(), box = new THREE.Box3();
+    s.setAttribute('position', P); s.setIndex(new THREE.BufferAttribute(new ix.constructor(l), 1));
+    for (const i of l) box.expandByPoint(_v.fromBufferAttribute(P, i));
+    s.boundingBox = box; s.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    if (first) { proxy.geometry = s; first = false; continue; }
+    const m = new THREE.Mesh(s, proxy.material);
+    m.name = proxy.name; m.castShadow = true; m.receiveShadow = false; m.layers.set(SHADOW_LAYER); m.userData.shadowProxy = true;
+    proxy.add(m);
+  }
 }
 
 // Merged shadow proxies for one placed model root. `dynamic` = Object3Ds whose subtrees stay separate.
@@ -113,8 +140,8 @@ function shadowProxies(root, dynamic) {
     proxy.name = `${root.name || 'model'}-shadow`;
     proxy.castShadow = true; proxy.receiveShadow = false;
     proxy.layers.set(SHADOW_LAYER);
-    const rebuild = () => { proxy.geometry.dispose(); proxy.geometry = merged(); };
-    proxy.userData.rebuild = rebuild;
+    const rebuild = () => { proxy.clear(); proxy.geometry.dispose(); proxy.geometry = merged(); };
+    proxy.userData.rebuild = rebuild; // (its cells: gone with the geometry they shared)
     for (const o of list) o.castShadow = false;
     root.add(proxy);
     out.push(proxy);

@@ -67,7 +67,7 @@ export async function prewarmUI(game) {
     ui.showJournal('map'); // the journal: its map with a marker of every kind, then its two lists
     ui.j.demo();
     await frames(3);
-    for (const tab of ['finds', 'work', 'riddles']) { ui.showJournal(tab); await frames(3); } // (a leaf turns to each)
+    for (const tab of ['finds', 'work', 'riddles']) { ui.showJournal(tab); if (touch) pictures(ui.journal); await frames(3); } // (a leaf turns to each)
     pictures(ui.journal.querySelector('.jw .j-leaf.on')); await frames(3);
     ui.j.reset();
     ui.close();

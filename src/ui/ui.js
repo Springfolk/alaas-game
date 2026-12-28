@@ -323,6 +323,9 @@ export class UI {
     return bare || this.menu || !el ? null : el;
   }
 
+  // the find whose notice is still up
+  get noticed() { return this.toasts.querySelector('.found:not(.out)') ? this.lastFind : null; }
+
   // resting (src/interact/rest-until.js): the four times of the day
   openRest() { this.quiet(); this.rest.classList.add('show'); this.open = 'rest'; this.cursor.sync(); }
 
@@ -361,11 +364,13 @@ export class UI {
   }
   // the hour after a rest
   hour(name) { this.murmur(name, 3200); }
-  toast(html, ms = 3600, cls = 'say') {
+  // `press`: what a tap on it does (touch: with the mouse caught there is no pointer to press it with)
+  toast(html, ms = 3600, cls = 'say', press) {
     const d = document.createElement('div');
     d.className = `toast ${cls === 'found' ? '' : 'pane '}${cls}`;
     d.innerHTML = html;
     if (d.querySelector('.nm')) fade(d);
+    if (press) d.addEventListener('click', () => { if (!this.open) press(); });
     this.toasts.appendChild(d);
     while (this.toasts.children.length > 4) this.toasts.firstChild.remove();
     setTimeout(() => d.classList.add('out'), ms);
@@ -376,6 +381,7 @@ export class UI {
     if (this.open === 'rest' || document.body.classList.contains('aloft')) { setTimeout(() => this.discovered(id), 700); return; } // (once the view is back)
     const e = BY_ID[id], v = VIEWS[id] || {}, im = this.images[id]?.[0];
     const src = v.photo ? im && imgSrc(im.src) : imgSrc(`assets/ui/journal/${id}.webp`);
-    this.toast(`<div><em>${esc(this.t(T.newFind))}</em><b>${nameHTML(e, this.state.lang)}</b><small class="kb"><kbd>Tab</kbd>${esc(this.t(T.openJournal))}</small></div>${src ? `<img src="${esc(src)}" alt="">` : ''}`, 4200, 'found');
+    this.toast(`<div><em>${esc(this.t(T.newFind))}</em><b>${nameHTML(e, this.state.lang)}</b><small class="kb"><kbd>Tab</kbd>${esc(this.t(T.openJournal))}</small></div>${src ? `<img src="${esc(src)}" alt="">` : ''}`, 4200, 'found', () => this.onAction?.('open', id));
+    this.lastFind = id;
   }
 }

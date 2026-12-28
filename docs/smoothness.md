@@ -3,7 +3,7 @@
 Targets: 60 fps, on phones as many as they hold without heating (adaptive: 30, 45, 60). Priorities in order: no late frame, then a shorter frame and input-to-picture time. Never a higher average at the cost of a steady frame.
 
 ## Pacing and dynamic quality (`src/engine/pacing.js`)
-- `Game.tick` → `Engine.pace` at the chosen rate (setting `fps`: `auto`, 30, 45, 60, 75, 90; `setRate`), everywhere (title, menus, cards, idle); no frames once the pause menu has settled (45 frames) or the journal is up (20 frames): the world waits, the map has the whole machine. `frame(now)` steps time by the rAF timestamp.
+- `Game.tick` → `Engine.pace` at the chosen rate (setting `fps`: `auto`, 30, 45, 60, 75, 90; `setRate`), everywhere (title, menus, cards, idle); no frames once the pause menu has settled (45 frames) or the journal is up (20 frames, phones 2): the world waits, the map has the whole machine. `frame(now)` steps time by the rAF timestamp.
 - Adaptive (default): up to 60; phones start at 30 and climb a beat only while frames are measured to fit; a beat that fails within 90 s waits 4× longer (≤ 8 min), one that held and then failed (a warm phone) at least 4 min.
 - `beats`: what a rate allows on this display, in refreshes per frame, fastest first. Adaptive draws even beats (120 Hz: every 2nd; 75 and 90 Hz: every one) and 45 on a 60 Hz display (3 of 4 refreshes); a chosen rate is held on average. Refreshes are counted on the display's clock from the last drawn frame (interval from 31 rAF deltas): jitter and late callbacks do not shift the beat; a callback up to 0.65 of a refresh late (Safari: 5–10 ms now and then) counts for the refresh before it.
 - `pace` holds a frame back while the GPU still has three (Chrome queues 3–4 before it slows rAF).

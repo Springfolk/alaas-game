@@ -3,12 +3,14 @@
     "key": "eb2536c4",
     "width": 2048,
     "height": 896,
-    "cover": 0.1064
+    "cover": 0.1064,
+    "astc": "eb2536c4"
   },
   "forest": {
     "key": "68feb567",
     "width": 2048,
     "height": 2816,
-    "cover": 0.1001
+    "cover": 0.1001,
+    "astc": "68feb567"
   }
 }

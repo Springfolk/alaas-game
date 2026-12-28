@@ -44,6 +44,7 @@ export class Tuos {
     this.onHide = true; // lying on the work hide
     this.n = 0;         // berries in it
     this.pose = null; this.folding = -1;
+    this.trying = 0;    // the hands try to bend the stiff sheet: its walls come up and spring back flat (s since)
     const own = hands.pose;
     hands.pose = (dt, cam) => (hands.held === this.thing ? this.pose || (this.made ? null : WORK) : own?.(dt, cam));
     const fires = []; this.game.engine.scene.traverse((o) => { if (o.isLight && o.userData.fire) fires.push(o); });
@@ -135,10 +136,17 @@ export class Tuos {
   // when stiff.
   bend() {
     if (this.made || this.step >= 2) return;
-    const d = this.warm > 0 ? 0.28 : 0.25 * this.heat / PASSES;
+    const d = this.warm > 0 ? 0.28 : Math.max(0.25 * this.heat / PASSES, this.spring());
     let changed = false;
     for (let i = this.step; i < 2; i++) if (i !== this.folding && Math.abs(this.fold[i] - d) > 1e-3) { this.fold[i] = d; changed = true; }
     if (changed) this.parts.setFold(this.fold);
+  }
+
+  // the try: up over a second, slipping from the fingers, a quiver as it lies flat again
+  spring() {
+    const t = this.trying - 0.6;
+    if (t <= 0 || t > 2) return 0;
+    return t < 1.1 ? 0.62 * ease(t / 1.1) : 0.62 * Math.exp(-(t - 1.1) * 7) * Math.abs(Math.cos((t - 1.1) * 16));
   }
 
   layAct = {
@@ -171,16 +179,6 @@ export class Tuos {
   }
 
   tween(dur, step) { return new Promise((res) => { let k = 0; this.tick = (dt) => { k = Math.min(1, k + dt / dur); step(k); if (k >= 1) { this.tick = null; res(); } }; }); }
-  // How the unfolded long walls stand by themselves: a step up with each pass, standing while it stays soft, flat
-  // when stiff.
-  bend() {
-    if (this.made || this.step >= 2) return;
-    const d = this.warm > 0 ? 0.28 : 0.25 * this.heat / PASSES;
-    let changed = false;
-    for (let i = this.step; i < 2; i++) if (i !== this.folding && Math.abs(this.fold[i] - d) > 1e-3) { this.fold[i] = d; changed = true; }
-    if (changed) this.parts.setFold(this.fold);
-  }
-
   // called by the berry picking (src/interact/index.js): each berry into the vessel, if it is in the hands;
   // `gathered` once the hands leave the patch
   picked(n) {
@@ -193,6 +191,12 @@ export class Tuos {
 
   update(dt) {
     this.tick?.(dt);
+    // stiff in the hands: tried soon after it is taken, then now and then until it is brought to a fire
+    if (this.held && !this.made && !this.busy && this.warm <= 0) {
+      const t0 = this.trying; this.trying += dt;
+      if (t0 < 1.7 && this.trying >= 1.7) this.game.audio?.play('ribbon', this.thing.obj.position);
+      if (this.trying > 14) this.trying = 0;
+    } else this.trying = 0;
     if (!this.tick && this.heat > 0 && !this.nearFire()) this.heat = Math.max(0, this.heat - dt / 40); // away from the fire it slowly gives the heat up
     if (this.warm > 0 && !this.made && (this.warm -= dt) <= 0) this.game.promptKey = null;
     this.bend();

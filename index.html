@@ -140,6 +140,7 @@
   #title.ready .load { opacity: 0; }
   #title.error .load .now { font-size: 15px; color: #ffc9b8; text-align: left; }
   #title.error .go .hd i { animation: none; opacity: 0; }
+  #title.error #load-log, #title.error #load-pct, #title.error #load-sum { display: none; }
   .lang-top { position: absolute; zoom: var(--ui); right: max(18px, env(safe-area-inset-right)); top: max(18px, env(safe-area-inset-top)); cursor: default; animation: fadein 1.4s .5s both; }
   .lang-top .sel-btn { background: rgba(9,14,18,.5); }
   .lang-top .sel-menu { left: auto; right: 0; }
@@ -231,6 +232,19 @@
   .h-route { position: absolute; left: 50%; top: 50%; width: 0; height: 3px; margin-top: -1.5px; transform-origin: 0 50%; background: repeating-linear-gradient(to left, #c46a00 0 6px, rgba(255,240,205,.75) 6px 10px); }
   .h-m { position: absolute; z-index: 1; right: 6px; bottom: 2px; font-size: 11px; padding: 1px 6px; min-width: 20px; box-shadow: 0 0 0 3px rgba(9,14,18,.62); }
   .h-dest { position: absolute; z-index: 1; left: 50%; top: 50%; width: 13px; height: 13px; margin: -6.5px; background: #ffd77a; border: 1.5px solid #5a3208; box-shadow: 0 0 8px rgba(255,214,120,.9); display: none; } .h-dest.on { display: block; }
+  /* the hearth the bark sheet is for */
+  .h-fire { position: absolute; z-index: 1; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px; padding: 4px; border-radius: 50%; color: #fff3d0; background: #c4481a; box-shadow: 0 0 0 1.5px #ffe7b8, 0 0 10px rgba(255,150,60,.9); display: none; } .h-fire.on { display: block; }
+  .h-fire .mm { display: block; width: 100%; height: 100%; } .h-fire .u { stroke: #ffb45a; }
+  .tc-live .h-fire { width: 20px; height: 20px; margin: -10px; padding: 3px; }
+  /* what the thing in the hands becomes: the sheet, the fire it needs now (it glows), the vessel to come */
+  .h-make { position: absolute; left: 50%; top: 24px; transform: translate(-50%, -14px); zoom: var(--ui); display: flex; align-items: center; gap: 9px; padding: 9px 12px; background: var(--sy); border: 1px solid var(--ln); border-radius: 4px; opacity: 0; visibility: hidden; transition: opacity .4s, transform .4s var(--ease), visibility 0s .4s; }
+  .h-make.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .4s, transform .4s var(--ease); }
+  .h-make span { width: 92px; height: 92px; border-radius: 3px; overflow: hidden; border: 1.5px solid rgba(244,240,228,.4); } .h-make img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .h-make > i { width: 9px; height: 14px; background: #fff; opacity: .8; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+  .h-make .m-fire { border-color: #ffb45a; animation: mfire 1.6s ease-in-out infinite; } .h-make .m-vessel { opacity: .8; border-style: dashed; }
+  @keyframes mfire { 50% { box-shadow: 0 0 14px 3px rgba(255,150,60,.85); } }
+  .tc-live .h-make { top: calc(16px + env(safe-area-inset-top)); padding: 6px 8px; gap: 6px; } .tc-live .h-make span { width: 60px; height: 60px; }
+  @media (orientation: portrait) { .tc-live .h-make { top: calc(146px + env(safe-area-inset-top)); } }
   .h-n { position: absolute; z-index: 1; left: 50%; top: -14px; width: 20px; margin-left: -10px; text-align: center; font: 700 11px/18px var(--sans); color: #11181c; background: rgba(244,240,228,.93); border-radius: 9px; }
   .h-time { position: absolute; z-index: 1; left: -34px; bottom: -6px; display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; background: rgba(9,14,18,.86); border: 1px solid var(--ln); border-radius: 3px; font: 600 14px/1.2 var(--sans); font-variant-numeric: tabular-nums; color: #fff; }
   .h-time i { display: contents; } .h-time .ic { width: 18px; height: 18px; color: var(--au); }
@@ -425,6 +439,11 @@
   /* not found yet: its picture without the colours */
   #journal img.grey { filter: grayscale(1); }
   .jt.q i { position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 1; display: grid; place-items: center; font: 400 30px var(--serif); color: var(--light); text-shadow: 0 1px 4px rgba(40,18,4,.9); }
+  /* not looked at yet: a gold frame and a ribbon with the word */
+  .jt.new img { border-color: #f2c65a; box-shadow: 0 0 0 2px #a4451c, 0 0 16px 5px rgba(242,190,80,.85); animation: jnew 1.5s ease-in-out 3; }
+  .jt.new::after { content: attr(data-new); position: absolute; top: -7px; right: -6px; padding: 4px 9px 4px; font: 700 12.5px/1 var(--sans); color: #fff8e6; background: #a4451c; border-radius: 3px; box-shadow: 0 1px 4px rgba(50,24,4,.55); transform: rotate(4deg); }
+  .jt.new b { font-weight: 700; }
+  @keyframes jnew { 50% { box-shadow: 0 0 0 3px #a4451c, 0 0 28px 11px rgba(242,190,80,1); } }
   .jt.vh img, .jt:hover img { border-color: #fff; box-shadow: 0 0 0 1.5px #5a3214, 0 5px 12px rgba(50,24,4,.5); }
   /* the riddles, each on its slip */
   .rg { display: grid; grid-template-columns: 1fr 1fr; column-gap: 120px; row-gap: 16px; padding: 10px 12px; }
@@ -457,10 +476,14 @@
   .j-pin > .mm { stroke: #f3dcb0; stroke-width: 5; stroke-linejoin: round; paint-order: stroke; } .j-pin > .mm .u { stroke-width: 1.7; } .j-pin > .mm .l { stroke: currentColor; stroke-width: 2.6; }
   .j-pin.q { width: 20px; height: 20px; margin: -10px 0 0 -10px; color: #7d4a20; font: italic 700 18px/1 var(--serif); text-shadow: 0 0 3px #f6e4bd, 0 0 3px #f6e4bd, 0 0 5px #f6e4bd; }
   .j-pin.job { width: 32px; height: 32px; margin: -16px 0 0 -16px; color: #3f6416; }
-  .j-pin.way { width: 34px; height: 34px; margin: -17px 0 0 -17px; color: #7d5a3a; }
-  /* found: a daub of blue paint with the horse on it: ride there from anywhere */
-  .j-pin.way.known { width: 38px; height: 38px; margin: -19px 0 0 -19px; padding: 6px; color: #fff8e6; border-radius: 52% 48% 47% 53% / 48% 53% 47% 52%; background: radial-gradient(circle at 38% 30%, #4b9ccb, #2b78ab 55%, #1c5a86); box-shadow: 0 0 0 2.5px #fff6e0, 0 0 0 4px rgba(24,58,82,.75), 0 3px 7px rgba(30,16,4,.5); }
-  .j-pin.way.known > .mm { stroke: none; } .j-pin.way.known .u { stroke: #2b78ab; }
+  /* a hitching post: a picture of its place, a badge on it; still to find: in greys */
+  .j-pin.way { width: 48px; height: 48px; margin: -24px 0 0 -24px; padding: 0; color: #7d5a3a; border-radius: 50%; }
+  .j-pin.way > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; border: 2.5px solid #fff6e0; box-shadow: 0 0 0 1.5px #7d5a3a, 0 3px 7px rgba(30,16,4,.5); }
+  .j-pin.way > i { position: absolute; right: -8px; bottom: -5px; width: 25px; height: 25px; padding: 4px; border-radius: 50%; background: #f8ecd0; box-shadow: 0 0 0 1.5px #7d5a3a; }
+  .j-pin.way > i .mm { width: 100%; height: 100%; display: block; }
+  /* found: ridden to from anywhere, its badge a daub of blue paint with the horse on it */
+  .j-pin.way.known > img { box-shadow: 0 0 0 2.5px #2b78ab, 0 3px 8px rgba(30,16,4,.55); }
+  .j-pin.way.known > i { color: #fff8e6; background: radial-gradient(circle at 38% 30%, #4b9ccb, #2b78ab 55%, #1c5a86); box-shadow: 0 0 0 1.5px #fff6e0; } .j-pin.way.known .u { stroke: #2b78ab; }
   .j-pin > span { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 3px; white-space: nowrap; pointer-events: none; font: 600 14.5px/1.1 var(--serif); color: #2a1604; text-shadow: 0 0 3px #f6e4bd, 0 0 3px #f6e4bd, 0 0 6px #f6e4bd; }
   .j-pin[data-lp=t] > span { top: auto; bottom: 100%; margin: 0 0 3px; }
   .j-pin[data-lp=r] > span { left: 100%; top: 50%; transform: translateY(-50%); margin: 0 0 0 4px; }
@@ -469,7 +492,7 @@
   .j-pin.off { display: none; } .j-pin.away { visibility: hidden; }
   .j-pin:is(.on, .vh, :hover) { z-index: 3; }
   .j-pin:is(.on, .vh, :hover)::before { inset: -5px; border-radius: 50%; border: 2px solid rgba(90,50,20,.75); background: rgba(255,246,224,.45); z-index: -1; } .j-pin.on::before { border: 2.5px solid #c46a00; background: rgba(255,240,200,.7); }
-  .j-pin.way.known:is(.on, .vh, :hover)::before { background: none; inset: -7px; }
+  .j-pin.way:is(.on, .vh, :hover)::before { background: none; inset: -7px; }
   /* the destination: an ochre map pin, its tip on the spot */
   .j-pin.dest { display: none; width: 0; height: 0; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; pointer-events: none; z-index: 4; }
   .j-pin.dest::before { content: ''; position: absolute; inset: auto; left: -11px; top: -26.5px; width: 22px; height: 22px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
@@ -489,6 +512,10 @@
   /* the chosen marker: what it is, look closer (blue), be led there (ochre), ride there (the plate) */
   .j-sel { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); display: none; align-items: center; gap: 12px; padding: 9px 14px 9px 12px; max-width: calc(100% - 28px); z-index: 2; }
   .j-sel.on { display: flex; }
+  /* "travel here?": its picture, the question, two buttons, in the middle of the map */
+  #journal .j-sel.ask { bottom: auto; top: 50%; transform: translate(-50%, -50%); width: auto; flex-flow: column; gap: 12px; padding: 20px 26px 22px; text-align: center; filter: drop-shadow(0 8px 22px rgba(40,18,4,.55)); }
+  .j-sel.ask .j-thumb { width: 230px; height: 150px; } .j-sel.ask .j-name { flex: none; padding: 0; } .j-sel.ask .j-name b { font-size: 24px; } .j-sel.ask .j-name em { font: 600 17px/1.3 var(--sans); max-width: none; }
+  .j-sel.ask .j-dos { width: auto; flex-direction: row; gap: 12px; } .j-sel.ask .j-do { height: 50px; min-width: 124px; justify-content: center; }
   .j-thumb { position: relative; flex: none; width: 56px; height: 56px; overflow: hidden; border: 3px solid #fbf3e0; background: #cda873; box-shadow: 0 1px 5px rgba(50,24,4,.5); }
   .j-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .j-name { min-width: 0; padding-right: 6px; }
@@ -518,6 +545,7 @@
     .j-sel { gap: 9px; padding: 8px 10px; } .j-thumb { width: 44px; height: 44px; } .j-name b { font-size: 16px; white-space: normal; } .j-sel { flex-wrap: wrap; width: calc(100% - 20px); } .j-name { flex: 1; } .j-name em { max-width: none; font-size: 13px; } .j-dos { width: 100%; flex-direction: row; } .j-do { flex: 1; justify-content: center; padding: 0 8px; gap: 7px; }
   }
   @media (max-height: 520px) and (min-width: 701px) { /* a phone on its side */
+    #journal .j-sel.ask { flex-flow: row; padding: 14px 18px; gap: 14px; } .j-sel.ask .j-thumb { width: 110px; height: 110px; } .j-sel.ask .j-dos { flex-direction: column; gap: 8px; } .j-sel.ask .j-do { height: 46px; }
     #journal { padding: 44px max(20px, env(safe-area-inset-right)) 8px max(20px, env(safe-area-inset-left)); }
     .jw { padding: 16px 26px 20px; } .book { --k: .3; }
     .jw > .win-close { top: 10px; right: 12px; }
@@ -551,6 +579,7 @@
   .toast.found b { font: 600 18px/1.25 var(--sans); } .toast.found .nm { justify-items: end; }
   .toast.found small { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--light-d); margin-top: 3px; } .toast.found small kbd { font-size: 11px; padding: 0 6px; min-width: 18px; }
   .toast.found img { width: 54px; height: 54px; flex: none; object-fit: cover; border: 1px solid var(--ln); border-radius: 2px; }
+  html.tc-live .toast.found:not(.out) { pointer-events: auto; cursor: pointer; } .toast.found:active { filter: brightness(1.25); }
   @keyframes slidein { from { opacity: 0; transform: translateX(40px); } }
   .toast.say { position: fixed; left: 50%; bottom: 22%; /* over the look prompt */ transform: translateX(-50%); width: max-content; max-width: min(600px, 92vw); flex-direction: column; gap: 3px; text-align: center; padding: 14px 30px 15px; }
   .toast.say b { font: italic 500 20px/1.35 var(--serif); color: #6b2413; }

@@ -1,14 +1,16 @@
 // A lone hitching post (сэргэ) of the round of nine (src/world/ways.js, src/interact/ways.js): the homestead's smaller
-// post, a horsehair rein wound at its neck, and a birch-bark slip hung from it by a thread: the riddle. Once it is
-// found a tuft of white mane is tied on.
+// post, taller, a horsehair rein wound at its neck and a салама below it, its cloth and white mane stirring in the wind
+// (what catches the eye from afar), and a birch-bark slip hung by a thread: the riddle. Once it is found a big tuft of
+// white mane is tied on.
 import * as THREE from 'three/webgpu';
 import { smallPost } from './serge.js';
 import { tube, merge, surfaceOf } from './yard/geo.js';
-import { larch, rope, hair, birchBark } from './yard/mat.js';
-import { groundOf, tuft, noSway } from './yard/bits.js';
+import { larch, rope, hair, cloth, birchBark } from './yard/mat.js';
+import { groundOf, tuft, ribbon, noSway } from './yard/bits.js';
 import { section } from '../load/geocache.js';
 
-const TAU = Math.PI * 2, H = 1.7;
+const TAU = Math.PI * 2, H = 2.9, SLIP = 1.52; // m: the post, the thread of the slip (before the eyes)
+const CLOTH = [[0.95, 0.94, 0.9], [0.2, 0.46, 0.78], [0.95, 0.94, 0.9], [0.8, 0.16, 0.1], [0.93, 0.7, 0.14], [0.95, 0.94, 0.9], [0.24, 0.52, 0.24]]; // white most of all: the aiyy's
 
 // the slip: a strip of bark curling along its length, edges cut a little uneven; uv in metres
 function slip(rng) {
@@ -35,7 +37,7 @@ function slip(rng) {
 export default async function build(ctx, placement) {
   const { rng } = ctx, object = new THREE.Group(), gy = groundOf(ctx, placement)(0, 0);
   object.name = 'waypost';
-  const geo = section(() => smallPost(rng, gy, H));
+  const geo = section(() => smallPost(rng, gy, H).scale(1.45, 1, 1.45));
   const post = new THREE.Mesh(geo, larch(ctx, { lichen: 0.45 }));
   post.name = 'waypost'; post.castShadow = true;
   object.add(post);
@@ -47,11 +49,22 @@ export default async function build(ctx, placement) {
     const wound = [], tail = [];
     for (let k = 0; k <= 96; k++) wound.push(on(neck - 0.012 + k / 96 * 0.024, k / 96 * 3 * TAU + 1.2, 0.0042));
     for (let k = 0; k <= 24; k++) tail.push(on(neck - 0.01 - k / 24 * 0.52, 1.2 + k / 24 * 0.25, 0.0042 + Math.sin(k / 24 * Math.PI) * 0.012));
-    const knot = on(neck - 0.01, 1.2, 0.006), at = on(neck - 0.015, 0, 0.012);
-    return { rein: merge([tube(wound, 0.004, { radial: 6 }), tube(tail, 0.004, { radial: 6 })].map(noSway)), mane: merge([...tuft(rng, knot.toArray(), { len: 0.3, locks: 34, spread: 0.022, width: 0.005, color: [0.92, 0.89, 0.8] })]), at: at.toArray() };
+    const knot = on(neck - 0.01, 1.2, 0.006), at = on(gy + SLIP, 0, 0.012);
+    // the салама: a white and black hair rope wound loosely down from the neck, hung in turn with cloth and white mane
+    const sal = [], hung = [], strips = [], turns = 2.6, low = 0.75, down = (k) => on(neck - 0.09 - low * k, 0.8 + k * turns * TAU, 0.006 + 0.012 * Math.abs(Math.sin(k * 9)));
+    for (let k = 0; k <= 120; k++) sal.push(down(k / 120));
+    for (let k = 0; k < 19; k++) {
+      const t = (k + 0.5) / 19, p = down(t), a = 0.8 + t * turns * TAU, out = [Math.cos(a) * 0.3, -1, -Math.sin(a) * 0.3];
+      if (k % 2) hung.push(...tuft(rng, p.toArray(), { len: 0.34 + rng() * 0.12, locks: 34, spread: 0.024, width: 0.008, color: [0.93, 0.91, 0.84], dir: out }));
+      else strips.push(ribbon(rng, p.toArray(), { len: 0.6 + rng() * 0.3, width: 0.085 + rng() * 0.025, color: CLOTH[(k >> 1) % CLOTH.length], dir: out }));
+    }
+    return { rein: merge([tube(wound, 0.004, { radial: 6 }), tube(tail, 0.004, { radial: 6 })].map(noSway)), mane: merge([...tuft(rng, knot.toArray(), { len: 0.7, locks: 90, spread: 0.04, width: 0.01, color: [0.92, 0.89, 0.8] })]), at: at.toArray(), sal: noSway(tube(sal, 0.005, { radial: 6 })), hung: merge(hung), strips: merge(strips) };
   });
   const rein = new THREE.Mesh(parts.rein, rope({ key: 'way-rein', colors: [0xe9e4d6, 0x1a1712], plies: 2, pitch: 0.024, radius: 0.004 }));
   rein.castShadow = false; object.add(rein);
+  const sal = new THREE.Mesh(parts.sal, rope({ key: 'salama', colors: [0xe9e4d6, 0x1a1712], plies: 2, pitch: 0.02, radius: 0.0028 }));
+  const strips = new THREE.Mesh(parts.strips, cloth('way-strips', 0.1));
+  sal.castShadow = false; object.add(sal, new THREE.Mesh(parts.hung, hair('salama-hair', 0.02)), strips);
   const mane = new THREE.Mesh(parts.mane, hair('serge-hair'));
   mane.castShadow = false; mane.visible = false; mane.userData.dynamic = true; object.add(mane);
 
@@ -65,15 +78,16 @@ export default async function build(ctx, placement) {
   paper.add(bark, thread);
   object.add(paper);
 
-  const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, H + 0.1, 8), new THREE.MeshBasicMaterial({ visible: false }));
+  const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, H + 0.1, 8), new THREE.MeshBasicMaterial({ visible: false }));
   hit.position.y = gy + H / 2; hit.castShadow = false; object.add(hit);
 
+  object.userData.noPicture = true;
   object.userData.bare = [{ x: 0, z: 0, r: 0.4 }];
   object.userData.mown = [{ x: 0, z: 0, rx: 2.1, rz: 2.1 }];
   let t = rng() * 9;
   const it = { entry: 'serge', target: hit, way: { id: placement.way, paper, mane } };
   return {
-    object, floors: [], interactables: [it], colliders: [{ x: 0, z: 0, r: 0.11 }],
+    object, floors: [], interactables: [it], colliders: [{ x: 0, z: 0, r: 0.15 }],
     update: (dt, { player }) => { // the slip turns and lifts in the breeze
       if (!paper.visible || Math.abs(player.pos.x - placement.x) + Math.abs(player.pos.z - placement.z) > 40) return;
       t += dt;

@@ -56,10 +56,27 @@ function dropBuilders(renderer) {
   };
 }
 
+// three keeps every shader module alive, though only making a pipeline reads one. In Safari each holds ~1 MB in the GPU
+// process (which iOS closes past ~300 MB): keep it weakly, so it goes once its pipelines are made, and is made again
+// from the program's code if another pipeline needs it.
+function dropModules(renderer) {
+  const b = renderer.backend;
+  if (!b?.isWebGPUBackend || urlFlag('keepmodules')) return; // ?keepmodules: A/B
+  b.createProgram = function (program) {
+    const label = program.stage + (program.name ? `_${program.name}` : '');
+    let ref = null;
+    Object.defineProperty(this.get(program), 'module', { configurable: true, get: () => {
+      let module = ref?.deref();
+      if (!module) ref = new WeakRef(module = this.device.createShaderModule({ label, code: program.code }));
+      return { module, entryPoint: 'main' };
+    } });
+  };
+}
+
 export class ShaderStream {
   constructor(renderer) {
     this.r = renderer;
-    dropBuilders(renderer);
+    dropBuilders(renderer); dropModules(renderer);
     this.queue = [];                  // { ro, group, drawRange, state, bias, view, x, y, z, r, done }
     this.seen = new Map();            // render object → its queue item, until its build starts
     this.drawn = new WeakSet();       // objects drawn at least once

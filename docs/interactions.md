@@ -67,7 +67,7 @@ Only for a job under way or a thing carried; never while acting, sitting, mowing
 | billets | the nearer of: the woodpile (resin glints and glares on the billet ends), a hearth (the fire lifts with a knock; its light swells round the hearth, from outside in the smoke over the roof) |
 | nothing, trap set with ≥ 3 fish, ≤ 45 m | the catch splashes in the trap, sun glitter on the water |
 | player and thing in different rooms (uraha, balagan, khoton, ampaar) | the doorway first: daylight in it, its jamb glints (from inside the player's room, from outside the thing's); a hearth from beyond 14 m keeps its smoke glow |
-| bark sheet | the nearest hearth by the way there (kept until another is a fifth nearer); in its room within 7 m: firelight settles on the rim before the player (the frame's front; the ohokh: the lip before its mouth), beating faster until within 3.2 m; aimed at, it stays |
+| bark sheet | from the start: its walls bend up in the hands and spring back flat, every 14 s; three pictures at the top of the view (sheet, fire glowing, vessel: `.h-make`, `node tools/make-pics.mjs`); the nearest hearth as a flame on the small map or at its rim; that hearth's smoke glow, within 7 m firelight on the rim before the player; no words |
 | тордуйа | the nearest full дьэдьэн patch ≤ 80 m: its berries glint and glare, a thrush calls from there |
 | nothing, a knife begun, ≤ 14 m | hot iron: the blank spits an ember and glows; cold: the bellows glint |
 

@@ -3,7 +3,7 @@
 | Path | Role |
 |---|---|
 | `src/main.js` | `Game`: boot, title, frame loop, focus (raycast ≤3.4 m, else a zone), do → act, put down, E → inspect (`docs/interactions.md`), save |
-| `src/input.js` · `src/player.js` | keys, mouse, touch (`active` = locked or touch live) · body: walk 10:00 / run 5:30 min/km, both as fast crouched, crouch, jump, vault over 0.3–1.3 m, wall sliding, footfall-synced bob/sway/roll, run FOV kick |
+| `src/input.js` · `src/player.js` | keys, mouse, touch (`active` = locked or touch live) · body: walk 10:00 / run 5:30 min/km, both as fast crouched, crouch (setting off at a run stands up), jump, vault over 0.3–1.3 m, wall sliding, footfall-synced bob/sway/roll, run FOV kick |
 | `src/util.js` | seeded random (`mulberry32`, `hash2`), value noise/`fbm`, `clamp`/`lerp`/`smooth`/`ease`/`damp`, yaw vectors, `urlFlag` |
 | `src/engine/engine.js` | `Engine`: WebGPURenderer, `SunLight` cascades with cloud shadows (512² `cloudMap`, re-rendered 4×/s or on a texel move), sun by air mass, PMREM sky light, aerial haze (`scene.fogNode`), metered eye adaptation |
 | `src/engine/sky.js` | Perez/Preetham clear sky (turbidity 1.9), `cloudField` = where the cumulus stand (also the cloud shadows), `updateSky` haze colours, `airSun`/`airSky`/`airDir` for smoke |
@@ -13,7 +13,8 @@
 | `src/engine/merge.js` · `lod.js` | after the homestead (`?nomerge` off): a depth-only shadow proxy per model (layer 2); impostors per cluster (8 azimuths, one instanced draw, also in the lake mirror); parts under ~2.5 px → layer 30 (moving ones sized where they are); casters under 6 px cast no shadow |
 | `src/engine/post.js` | [GTAO, high] → TRAA (phones: FXAA at the end) → sharpen → glare → time-of-day tint, AgX look → vignette, grain; 64×36 luminance meter every 0.15 s |
 | `src/engine/interiors.js` | sky occlusion inside urasa, balagan (+ khoton), ampaar, from `layout.js` placements |
-| `src/engine/pack.js` | 8-bit normals and colours, packed before a geometry's first draw |
+| `src/engine/sunmaps.js` | phones: the sun's two shadow maps drawn in separate frames |
+| `src/engine/pack.js` · `bufpool.js` | 8-bit normals and colours, packed before a geometry's first draw · small GPU buffers in shared slabs |
 | `src/engine/materials.js` · `master.js` · `leanenv.js` | `pbr(id)`/`maps(id)`/`tex()` for `public/assets/tex/<id>/` (diff, nor, arm) · master materials, homestead light set (`docs/materials.md`) · low/mobile sky light |
 | `src/world/terrain.js` · `ground.js` | pure height/forest/splat functions (hollow, lake, homestead pads) · warped ground grid (4×4 tiles) + splat material |
 | `src/world/layout.js` · `world.js` | every placement, the start spot · builds terrain, models, nature; colliders, floors, interactables, updaters |
