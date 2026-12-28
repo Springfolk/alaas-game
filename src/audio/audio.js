@@ -60,6 +60,7 @@ export class AudioScape {
     c.onstatechange = wake;
 
     this.buffers = {};
+    this.decoders = {}; // by sample rate
     this.beds = {};
     this.fires = null;
     this.indoor = 0;
@@ -70,13 +71,13 @@ export class AudioScape {
     for (const [k, v] of Object.entries(CALLS)) this.timers[k] = rand(4, v.gap[0]);
   }
 
-  // Decoded at its own rate, not the device's (96 kHz screens and headsets doubled 140 MB of clips); a phone at 32 kHz:
-  // its browser counts them against the tab.
-  decode(data) {
-    const rate = Math.min(this.ctx.sampleRate, TIER.name === 'mobile' ? 32000 : 48000);
+  // Decoded at its own rate, not the device's (96 kHz screens and headsets doubled 140 MB of clips); a phone at 32 kHz,
+  // the beds (two thirds of the memory, next to nothing above 10 kHz) at 22: its browser counts them against the tab.
+  decode(data, name) {
+    const rate = Math.min(this.ctx.sampleRate, TIER.name !== 'mobile' ? 48000 : BEDS.includes(name) ? 22050 : 32000);
     if (rate === this.ctx.sampleRate) return this.ctx.decodeAudioData(data);
-    this.decoder ||= new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, rate);
-    return this.decoder.decodeAudioData(data);
+    const d = this.decoders[rate] ||= new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, rate);
+    return d.decodeAudioData(data);
   }
   // the clips (4.5 MB) download from ready on (Game.boot): before it they would share the link with the world
   fetchClips() { return (this.ready ||= this.load()); }
@@ -86,7 +87,7 @@ export class AudioScape {
     await Promise.all(this.manifest.files.map(async (name) => {
       try {
         const data = await (await fetch(versioned(`${BASE}${name}.ogg`))).arrayBuffer();
-        this.buffers[name] = await this.decode(data);
+        this.buffers[name] = await this.decode(data, name);
       } catch (e) { console.warn(`audio: ${name} failed`, e); }
     }));
     if (this.started) this.startBeds();

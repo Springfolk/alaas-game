@@ -8,6 +8,13 @@ import { TIER } from './tier.js';
 import { FIRST, sized, edgeFor } from '../load/texsize.js';
 import { urlFlag, KEYART } from '../util.js';
 
+// Normal maps are kept in two channels (half the memory): every tangent-space normal's z comes from its x and y. Mixing
+// two maps in a graph therefore mixes x and y only; never read a map's blue.
+{
+  const P = THREE.NormalMapNode.prototype, setup = P.setup;
+  P.setup = function (b) { if (this.normalMapType === THREE.TangentSpaceNormalMap && this.unpackNormalMode === THREE.NoNormalPacking) this.unpackNormalMode = THREE.NormalRGPacking; return setup.call(this, b); };
+}
+
 const cache = new Map();
 const bases = new Map(); // path → the base texture its clones share the image of
 const pending = new Set(); // image loads in flight (texturesLoaded)
@@ -89,6 +96,7 @@ export function tex(path, { srgb = false, repeat = [1, 1] } = {}) {
   t = new THREE.Texture();
   t.source = base.source;
   t.flipY = false; // the bitmap is decoded already flipped
+  if (/\/nor\.webp$/.test(path)) t.format = THREE.RGFormat;
   u.users.push(t);
   if (u.released) { u.clones.push(t); u.refill = true; fill(base, path, u.got); } // phones: the image was let go: load it again
   else if (u.got !== undefined) t.needsUpdate = true;
