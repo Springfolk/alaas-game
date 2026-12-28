@@ -2,7 +2,7 @@
 
 - No unit tests: `npm run lint` (undefined/unused names), `npm run build`, and headless checks against a dev server (`PORT`, default 5190). Frame pacing checks: `docs/smoothness.md`.
 - Tools launch system Chrome (`CHROME` overrides the path) or Playwright WebKit (`npx playwright-core install webkit`; it has WebGPU, builds shaders far slower than Chrome) via `tools/browser.mjs`, always muted; never on screen.
-- Phone emulation: `{390×844, deviceScaleFactor 3, isMobile, hasTouch}`, which picks the `mobile` tier; drive stick and look with CDP `Input.dispatchTouchEvent`, buttons with `page.touchscreen.tap`. Keyboard play: set `game.input.locked = true`, add codes to `game.input.keys`. Pointer lock can't be granted headless; `?auto` starts without it.
+- Phone emulation: `{390×844, deviceScaleFactor 3, isMobile, hasTouch}`, which picks the `mobile` tier; drive stick and look with CDP `Input.dispatchTouchEvent`, buttons with `page.touchscreen.tap`. Keyboard play: set `game.input.locked = true`, add codes to `game.input.keys`. Pointer lock can't be granted headless; `?auto` starts without it (touch controls are live at once).
 
 | Check | Command |
 |---|---|

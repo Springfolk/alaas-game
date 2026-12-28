@@ -324,7 +324,7 @@ class Game {
     this.title = false;
     document.getElementById('title').classList.remove('show');
     this.audio?.start();
-    if (!auto) this.input.lock();
+    if (!auto || this.input.touchMode) this.input.lock(); // (touch needs no gesture; a mouse is caught by a click)
   }
   // Pause. P (or the touch button) keeps the pointer lock, and the menu takes the drawn cursor, so Continue
   // needs no new lock (and no browser banner). Esc: the browser drops the lock; Continue re-locks once.
