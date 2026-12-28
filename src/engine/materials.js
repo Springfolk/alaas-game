@@ -6,6 +6,7 @@ import { work } from '../load/workers.js';
 import { span } from '../load/prof.js';
 import { TIER } from './tier.js';
 import { FIRST, sized, edgeFor } from '../load/texsize.js';
+import { astcURL, loadAstc, useAstc } from '../load/astc.js';
 import { urlFlag, KEYART } from '../util.js';
 
 // Normal maps are kept in two channels (half the memory): every tangent-space normal's z comes from its x and y. Mixing
@@ -55,20 +56,23 @@ function fill(base, path, max) {
   if (u.loading) return u.loading;
   u.loading = (async () => {
     while (u.refill || u.want > (u.got || 0)) {
-      const m = u.want, url = sized(new URL(path, location.href).href, m);
+      const m = u.want, full = new URL(path, location.href).href, url = sized(full, m), packed = astcURL(full, m, renderer);
       u.refill = false;
       let bmp;
-      try { bmp = await span('tex.load', work('bitmap', { url, max: m }, () => loadBitmap(url, m))); } catch (e) { console.warn('texture', path, e); break; }
+      if (packed) try { bmp = await span('tex.load', loadAstc(packed)); } catch (e) { console.warn('texture', packed, e); }
+      if (!bmp) try { bmp = await span('tex.load', work('bitmap', { url, max: m }, () => loadBitmap(url, m))); } catch (e) { console.warn('texture', path, e); break; }
       const resized = u.got !== undefined && bmp.width !== u.gotW;
       const list = resized ? [...u.users] : u.clones.splice(0);
       if (resized) { for (const c of list) if (!u.clones.includes(c)) c.dispose(); u.clones.length = 0; }
       base.image?.close?.();
+      if (bmp.mipmaps) for (const c of list) useAstc(c, bmp);
       base.image = bmp; u.got = m; u.gotW = bmp.width;
       for (const c of list) c.needsUpdate = true;
       if (TIER.release && renderer) {
         for (const c of list) renderer.initTexture(c);
         base.image = { width: bmp.width, height: bmp.height }; // no re-upload ever reads it (source version unchanged)
-        bmp.close();
+        bmp.close?.();
+        if (bmp.mipmaps) for (const c of list) c.mipmaps = bmp.mipmaps.map(({ width, height }) => ({ width, height, data: null }));
         u.released = true;
       }
     }
@@ -119,7 +123,7 @@ export async function sharpenTextures() {
   const jobs = [...sharpeners.splice(0).map((fn) => () => fn(texMax))];
   for (const [path, base] of bases) {
     const url = new URL(path, location.href).href;
-    const max = capFor(path);
+    const max = astcURL(url, 512, renderer) ? 512 : capFor(path); // (compressed, 512 is lighter than 256 as RGBA: lite phones too)
     if (edgeFor(url, max) > edgeFor(url, base.userData.want)) jobs.push(() => fill(base, path, max));
   }
   // WebGL2 (phones) uploads and builds mips synchronously on the main thread: one swap at a time, two frames apart

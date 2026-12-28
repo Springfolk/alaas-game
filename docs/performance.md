@@ -38,6 +38,7 @@
 - `TIER.release` closes each texture image once uploaded (WebKit keeps ImageBitmaps as IOSurfaces); ≤3 load workers on coarse-pointer or ≤4 GB devices.
 - Indices go up 16-bit under 65536 vertices (`Engine.init`, three r186 internals: its WebGPU upload widens them; `?wideindex` off).
 - Sounds are decoded at ≤48 kHz, on the phone tier 32 kHz and the looping beds 22 (`AudioScape.decode`), not at the device's rate.
+- The `mobile` tier draws colour and normal maps as GPU-compressed ASTC at 512, `LITE` too (an eighth of RGBA's memory; `src/load/astc.js`, `?noastc` off); a GPU without ASTC gets the WebP.
 - Every tier: normal maps are two-channel (`materials.js`: z comes from x and y, so never read a normal map's blue); normals and 0–1 colours go to the GPU at 8 bits a channel (`src/engine/pack.js`, `?floatverts` off).
 - `mobile` and `low` draw a lighter mesh of each baked model geometry over 1500 triangles (≤2 mm off, loose straws and blades whole; `LIGHT` in `geocache.js`, `?fullgeo` off): a model's code never relies on vertex numbers of a `section()` or bucket geometry.
 - Every tier: `src/load/release.js` drops the JS copy of uploaded vertex data after the build and after the warm-up (`?keepgeo` off); raycast meshes keep positions + index; dev warns on a freed array.

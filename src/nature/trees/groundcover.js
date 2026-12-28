@@ -59,16 +59,16 @@ function moss(rng, fine) { // a cushion: lumps of moss grown together, its rim u
   const g = new Geo(), NR = fine ? 14 : 5, NA = fine ? 34 : 12, R = 0.42, sd = rng() * 50;
   const h = (x, z) => { const d = Math.hypot(x, z) / R; return 0.085 * Math.sqrt(Math.max(0, 1 - d * d)) * (0.85 + 0.45 * fbm(x * 9 + sd, z * 9, 3)) + 0.012 * fbm(x * 30, z * 30 + sd, 8, 2) - 0.05 * d ** 3; };
   for (let i = 0; i <= NR; i++) for (let j = 0; j < (i ? NA : 1); j++) {
-    const a = j / NA * Math.PI * 2, d = R * i / NR * (1 + 1.1 * fbm(Math.cos(a) * 1.9 + sd, Math.sin(a) * 1.9, 9)), x = Math.cos(a) * d, z = Math.sin(a) * d, e = 0.02;
+    const a = j / NA * Math.PI * 2, d = R * i / NR * (1 + 0.7 * fbm(Math.cos(a) * 1.9 + sd, Math.sin(a) * 1.9, 9)), x = Math.cos(a) * d, z = Math.sin(a) * d, e = 0.02;
     const n = V(h(x - e, z) - h(x + e, z), 2 * e, h(x, z - e) - h(x, z + e)).normalize(), k = 0.85 + 2.2 * Math.max(0, h(x, z));
-    g.v([x, h(x, z), z], n.toArray(), tint([0.075, 0.09, 0.017], k * (1 - 0.4 * smooth(0.7, 1, i / NR))));
+    g.v([x, h(x, z), z], n.toArray(), tint([0.045, 0.058, 0.012], k * (1 - 0.4 * smooth(0.7, 1, i / NR))));
   }
   const at = (i, j) => (i ? 1 + (i - 1) * NA + (j % NA) : 0);
   for (let i = 0; i < NR; i++) for (let j = 0; j < NA; j++) { if (i) g.tri(at(i, j), at(i, j + 1), at(i + 1, j)); g.tri(at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)); }
-  for (let i = 0; i < (fine ? 1100 : 130); i++) { // its shoots: what the eye takes for moss
-    const a = rng() * 6.283, d = R * (1 + 1.1 * fbm(Math.cos(a) * 1.9 + sd, Math.sin(a) * 1.9, 9)) * (rng() < 0.4 ? 0.8 + 0.42 * rng() * rng() : Math.sqrt(rng())), x = Math.cos(a) * d, z = Math.sin(a) * d, y = Math.max(h(x, z), 0), s = (fine ? 0.018 : 0.04) * (0.7 + rng() * 0.7), b = rng() * 6.283, k = 0.55 + rng() * 0.9;
+  for (let i = 0; i < (fine ? 2100 : 150); i++) { // its shoots: what the eye takes for moss
+    const a = rng() * 6.283, d = R * (1 + 0.7 * fbm(Math.cos(a) * 1.9 + sd, Math.sin(a) * 1.9, 9)) * (rng() < 0.4 ? 0.8 + 0.42 * rng() * rng() : Math.sqrt(rng())), x = Math.cos(a) * d, z = Math.sin(a) * d, y = Math.max(h(x, z), 0) + 0.006, s = (fine ? 0.018 : 0.04) * (0.7 + rng() * 0.7), b = rng() * 6.283, k = 0.55 + rng() * 0.9, lean = 0.3 + rng() * 1.1; // (leaning: seen from above too)
     const n = V(x * 1.2, 0.8, z * 1.2).normalize().toArray(), c = tint(rng() < 0.2 ? [0.24, 0.26, 0.045] : [0.13, 0.17, 0.03], k);
-    g.tri(g.v([x + Math.cos(b) * s * 0.55, y - 0.004, z + Math.sin(b) * s * 0.55], n, tint(c, 0.5)), g.v([x - Math.cos(b) * s * 0.55, y - 0.004, z - Math.sin(b) * s * 0.55], n, tint(c, 0.5)), g.v([x + (rng() - 0.5) * s, y + s * 1.5, z + (rng() - 0.5) * s], n, tint(c, 1.25)));
+    g.tri(g.v([x + Math.cos(b) * s * 0.55, y - 0.004, z + Math.sin(b) * s * 0.55], n, tint(c, 0.5)), g.v([x - Math.cos(b) * s * 0.55, y - 0.004, z - Math.sin(b) * s * 0.55], n, tint(c, 0.45)), g.v([x - Math.sin(b) * s * lean, y + s * (1.5 - 0.5 * lean), z + Math.cos(b) * s * lean], n, tint(c, 1.25)));
   }
   return g.done();
 }
