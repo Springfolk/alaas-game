@@ -35,9 +35,10 @@ if (typeof GPUDevice !== 'undefined') {
   count('createTexture', 't', ({ size: s, format, mipLevelCount: m = 1, sampleCount = 1 }) => (s.width ?? s[0]) * (s.height ?? s[1] ?? 1) * (s.depthOrArrayLayers ?? s[2] ?? 1) * bytes(format) * sampleCount * (m > 1 ? 4 / 3 : 1));
 }
 let frames = 0, worst = 0, last = performance.now(), js = 0;
-// a gap over 45 ms in play: how much of it was the game's own JS, and what the player was doing
-const slow = (gap) => { const g = window.game; if (gap < 45 || gap > 2000 || !g?.sharp) return; push('slow', JSON.stringify({ gap: Math.round(gap), js: Math.round(js), at: [Math.round(g.player.pos.x), Math.round(g.player.pos.z)], look: g.focus?.entry, act: g.acting?.id, held: g.interact?.hands?.held?.kind, open: g.ui.open, res: g.engine.resScale })); };
-const raf = () => { const t = performance.now(); worst = Math.max(worst, t - last); slow(t - last); js = 0; last = t; frames++; requestAnimationFrame(raf); };
+// a gap over 45 ms in play: how much of it was the game's own JS, what the player was doing and what the last two
+// frames did besides the view (`did`: Engine.did)
+const slow = (gap) => { const g = window.game; if (gap < 45 || gap > 2000 || !g?.sharp) return; push('slow', JSON.stringify({ gap: Math.round(gap), js: Math.round(js), at: [Math.round(g.player.pos.x), Math.round(g.player.pos.z)], look: g.focus?.entry, act: g.acting?.id, ride: g.interact?.ways?.riding || undefined, held: g.interact?.hands?.held?.kind, open: g.ui.open, did: [...(g.engine.did2 || []), ...(g.engine.doing || [])].join(' '), yaw: +g.player.yaw.toFixed(2), res: g.engine.resScale })); };
+const raf = () => { const t = performance.now(); worst = Math.max(worst, t - last); slow(t - last); js = 0; const e = window.game?.engine; if (e) { e.did2 = e.doing; e.doing = []; } last = t; frames++; requestAnimationFrame(raf); };
 requestAnimationFrame(raf);
 let cpu = 0, ticks = 0, gpus = [];
 const fence = (gl) => {

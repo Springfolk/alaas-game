@@ -12,6 +12,13 @@ import { BY_ID } from '../ui/ui.js';
 export const RIDDLE = RIDDLES.riddles;
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
+// The place drawn for the first time stalls a phone's GPU for a few frames: resolves after 8 even ones (≤ 1.6 s).
+const even = () => new Promise((ok) => {
+  let n = 0, last = performance.now();
+  const t0 = last, step = () => { const t = performance.now(); n = t - last < 30 ? n + 1 : 0; last = t; if (n >= 8 || t - t0 > 1600) ok(); else requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+});
+
 export class Ways {
   constructor(game) {
     this.game = game;
@@ -73,8 +80,10 @@ export class Ways {
     const x = w.x - dx / d * 2.7 - dz / d * 0.75, z = w.z - dz / d * 2.7 + dx / d * 0.75;
     g.player.place(x, z, yawTo(w.face[0] - x, w.face[1] - z));
     g.engine.adaptFast = 1.6;
+    g.engine.did?.('travel');
     g.guide.clear();
-    await wait(1500);
+    await wait(1400);
+    await even();
     dip.classList.remove('on');
     g.player.frozen = false;
     this.riding = false;

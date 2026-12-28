@@ -6,7 +6,7 @@
   "model:balagan": "84725b095186",
   "model:barkwork": "a5a7152087c4",
   "model:bear-signs": "74380b235f1b",
-  "model:chores": "7c4100a0ba2b",
+  "model:chores": "3a5b7797fef0",
   "model:drywood": "6e889dc7d8d4",
   "model:fishery": "239d980f0236",
   "model:haybase": "0e76b1c507d2",
@@ -108,7 +108,7 @@
   },
   "model:chores#aa615231": {
    "group": "model:chores",
-   "key": "7c4100a0ba2b",
+   "key": "3a5b7797fef0",
    "file": "chores-aa615231.bin",
    "bytes": 11650,
    "raw": 47444

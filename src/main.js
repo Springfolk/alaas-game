@@ -276,7 +276,7 @@ class Game {
     for (let round = 0; round < 8; round++) {
       const n = s.total;
       // the sun's maps re-render every round, lazy or not (phones: Engine.lazyShadows), so each caster's shadow shader is built
-      meshes = await this.inFrame(() => s.collect(e.scene, cam, () => { e.sun.shadow.needsUpdate = true; e.render(); }));
+      meshes = await this.inFrame(() => s.collect(e.scene, cam, () => { e.sun.shadow.needsUpdate = true; e.sun.shadow.only = null; e.render(); }));
       await s.drain();
       if (s.total === n) break;
     }
@@ -739,7 +739,7 @@ Game.prototype.tick = function (now) {
   this.pausedFrames = paused ? (this.pausedFrames || 0) + 1 : 0;
   // the journal covers the world: once its fade is over the world waits, and the map has the whole machine
   this.journalFrames = this.ui.open === 'journal' ? (this.journalFrames || 0) + 1 : 0;
-  const held = this.pausedFrames > 45 || this.journalFrames > 20;
+  const held = this.pausedFrames > 45 || this.journalFrames > (e.phone ? 2 : 20); // (a phone: at once, the book's opening then has the GPU to itself)
   if (held) this.input.endFrame(); // (the world stands: what the mouse and keys did meanwhile is not play)
   if (e.pace(now, held ? 0 : e.fpsCap)) this.frame(now);
 };

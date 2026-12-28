@@ -164,7 +164,7 @@ export function makeClouds(engine) {
     r.autoClear = false; r.setRenderTarget(rt);
     try { fn(); } finally { r.setRenderTarget(prev); r.autoClear = clear; }
   };
-  const drawField = (r) => within(r, field, () => fq.render(r));
+  const drawField = (r) => engine.did?.('clouds') || within(r, field, () => fq.render(r));
   const drawStrip = (r, rt, i, n) => {
     const x0 = Math.floor(W * i / n), x1 = Math.floor(W * (i + 1) / n);
     rt.scissor.set(x0, 0, x1 - x0, H); rt.scissorTest = true;

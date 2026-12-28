@@ -155,6 +155,7 @@ export default async function forest(ctx, world) {
     s.n++;
   };
   const refresh = (ex, ez) => {
+    world.engine?.did('trees');
     for (const lod of sets) for (const s of lod) s.n = 0;
     const cam = KEYART && world.engine?.camera;
     if (cam) { cam.updateMatrixWorld(); frustum.setFromProjectionMatrix(m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); }
