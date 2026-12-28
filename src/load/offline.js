@@ -16,7 +16,7 @@ export function offline(game) {
   navigator.serviceWorker.addEventListener('message', (e) => { if (e.data?.offline === 'done') game.offline = true; });
   game.sharpening.then(async () => {
     const [reg, { files }] = await Promise.all([navigator.serviceWorker.ready, fetch(BASE + 'offline.json', { cache: 'no-cache' }).then((r) => r.json())]);
-    const tex = Object.keys(SIZES).flatMap((rel) => { const u = `${BASE}assets/tex/${rel}`; return [...[FIRST, textureMax() / 2, textureMax()].map((max) => sized(u, max)), astcURL(u, 512, game.engine.renderer)].filter(Boolean); });
+    const tex = Object.keys(SIZES).flatMap((rel) => { const u = `${BASE}assets/tex/${rel}`; return [...[FIRST, textureMax() / 2, textureMax()].map((max) => sized(u, max)), astcURL(u, 256, game.engine.renderer), astcURL(u, 512, game.engine.renderer)].filter(Boolean); });
     reg.active.postMessage({ offline: [...files.filter((f) => !f.startsWith('assets/tex/')), ...new Set(tex)] });
   }).catch((e) => console.warn('offline:', e));
 }

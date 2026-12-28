@@ -721,6 +721,12 @@ const fail = (e) => {
 };
 addEventListener('error', (e) => { if (!window.game?.ready) fail(e.error || e.message); });
 addEventListener('unhandledrejection', (e) => { if (!window.game?.ready) fail(e.reason); });
+// the graphics were lost again and again: a tap tries once more (tier.js restoreLost)
+addEventListener('alaas-lost', () => {
+  document.getElementById('title').classList.add('show');
+  loadFailed('This device ran out of graphics memory. Close other tabs and tap to try again.');
+  addEventListener('click', () => location.reload(), { once: true });
+});
 new Game().boot().catch(fail);
 
 // Frame pacing (perf): the chosen frame rate (src/engine/pacing.js) in play, on the title and in menus;

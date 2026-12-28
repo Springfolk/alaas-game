@@ -103,7 +103,7 @@ export async function buildImpostors(world, { skip = () => false, cell = 128, mi
   // what the bake shows: the clusters' frames and their parts (geometry size, material) — bump `v` when the bake changes
   const key = atlasKey('v1|' + list.map((c) => [c.x, c.y, c.z, c.S, c.yaw].map((v) => v.toFixed(2)).join(',') + ':' + c.parts.map(({ o }) =>
     `${o.geometry.fullCount ?? o.geometry.index?.count ?? o.geometry.attributes.position.count}/${o.material.name}/${o.material.color?.getHexString() ?? ''}/${o.material.map?.name ?? ''}`).join(';')).join('|'));
-  const shipped = N ? await shippedAtlas('homestead', key) : null;
+  const shipped = N ? await shippedAtlas('homestead', key, renderer) : null;
   const opts = { type: THREE.UnsignedByteType, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter };
   const rtA = shipped ? null : new THREE.RenderTarget(COLS * cell, Math.max(1, ROWS) * cell, opts);
   const rtN = shipped ? null : new THREE.RenderTarget(COLS * cell, Math.max(1, ROWS) * cell, opts);

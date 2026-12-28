@@ -22,11 +22,11 @@
 | `medium` | ≤1.5 (0.7) | 2048, 110 m, watched | 2048 | one scene pass (colour + velocity) |
 | `low` | 0.75 (0.5) | 1024, 70 m, watched | 1024 | no lake mirror, `leanEnv`, no glare, grass 0.6 |
 | `mobile` | native, starts at 67% (67%) | 1024, 55 m, lazy | 512 | FXAA instead of TRAA, anisotropy ≤4, atlases 1024, ≤4 pipeline compiles in flight, `release`, grass 0.45, ground grid 320 |
-| `mobile` + `LITE` | as mobile | 512, 45 m | 256 | atlases 512, ≤2 compiles, grass 0.3 |
+| `mobile` + `LITE` | native × 0.85, starts at 67% of native (67%) | 512, 45 m | 256 | uncompressed atlases 512, ≤2 compiles, grass 0.3 |
 
 - Auto (default): phone or tablet → `mobile`, + `LITE` at ≤3 GB or <4 cores; no WebGPU, <6 cores, <4 GB, pre-Xe Intel or `maxTextureDimension2D` < 8192 → `low`; else `medium`. A change needs a reload. Custom: a preset with the player's video options on top (`src/engine/video.js`, `docs/ui.md`).
 - No tier renders under half the screen's own resolution (`MIN_RES`).
-- WebGPU wherever the browser gives an adapter, phones too; WebGL2 only with `?webgl`, without an adapter, or after 3 GPU losses within 2 min in the tab.
+- WebGPU wherever the browser gives an adapter, phones too; WebGL2 only with `?webgl`, without an adapter, or after 2 GPU losses within 2 min in the tab; after 4 the game stops with a message instead of reloading.
 - Read the tier from `engine.tier` or `TIER` (set before the world builds: `grassDensity`, `forest`, `ground`, `texMax`, `lite` …); `engine.opts.quality` is `high|medium|low` (mobile → `low`).
 - Lazy shadows (phones; high as a dynamic-quality knob before the slower beat): the sun's maps re-render on a 1.5 m move or 8° turn (≤8/s), else every 2 s; the warm-up forces them each round; `?nolazy` off.
 - Watched shadows (medium, low): the maps re-render on any move or turn of the view or when a caster's world matrix, vertices, visibility, `castShadow` or layers change, else every 2 s; the lazy-shadow knob there caps them at 8/s, a view come to rest at once.
@@ -41,7 +41,9 @@
 - `TIER.release` closes each texture image once uploaded (WebKit keeps ImageBitmaps as IOSurfaces); ≤2 load workers on coarse-pointer or ≤4 GB devices.
 - Indices go up 16-bit under 65536 vertices (`Engine.init`, three r186 internals: its WebGPU upload widens them; `?wideindex` off).
 - Sounds are decoded at ≤48 kHz, on the phone tier 32 kHz and the looping beds 22 (`AudioScape.decode`), not at the device's rate.
-- The `mobile` tier draws colour and normal maps as GPU-compressed ASTC at 512, `LITE` too (an eighth of RGBA's memory; `src/load/astc.js`, `?noastc` off); a GPU without ASTC gets the WebP.
+- The `mobile` tier draws colour and normal maps (256 first, then 512, `LITE` too), arm maps (256) and the impostor atlases as GPU-compressed ASTC (an eighth of RGBA's memory; `src/load/astc.js`, `?noastc` off); a GPU without ASTC gets the WebP.
+- Safari gives each GPU buffer whole 16 KB pages: vertex, index and uniform buffers up to 64 KB share 1 MB slabs (`src/engine/bufpool.js`, `?nopool` off).
+- With `leanEnv` the sky's PMREM is 128 a face (read only blurred).
 - Every tier: normal maps are two-channel (`materials.js`: z comes from x and y, so never read a normal map's blue); normals and 0–1 colours go to the GPU at 8 bits a channel (`src/engine/pack.js`, `?floatverts` off).
 - `mobile` and `low` draw a lighter mesh of each baked model geometry over 1500 triangles (≤2 mm off, loose straws and blades whole; `LIGHT` in `geocache.js`, `?fullgeo` off): a model's code never relies on vertex numbers of a `section()` or bucket geometry.
 - Every tier: `src/load/release.js` drops the JS copy of uploaded vertex data after the build and after the warm-up (`?keepgeo` off); raycast meshes keep positions + index; dev warns on a freed array.

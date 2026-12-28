@@ -8,6 +8,7 @@ import { buildPost } from './post.js';
 import { packOnFirstDraw } from './pack.js';
 import { fastPMREM } from '../load/pmrem.js';
 import { leanEnvironment } from './leanenv.js';
+import { poolBuffers } from './bufpool.js';
 import { PRESETS, TIER, LITE, setTier, detectTier, bootStep, restoreLost, webgpuAdapter, gpuBroken, isPhone } from './tier.js';
 import { setTextureMax } from './materials.js';
 import { makeSky, updateSky, cloudField, cloudCover, cloudClock, CLOUD_Y } from './sky.js';
@@ -64,10 +65,10 @@ export class Engine {
     const step = this.bootStep = KEYART ? 0 : bootStep(auto);
     // WebGPU wherever the browser gives an adapter, phones too (an iPhone 14 Pro: 17 ms a frame at the urasa where
     // WebGL2 took 45, its per-draw cost far lower); WebGL2 only without one (or ?webgl)
-    // (a device that broke 3× within 2 min in this tab: WebGL2 for the tab's session, tier.js restoreLost)
+    // (a device that broke 2× within 2 min in this tab: WebGL2 for the tab's session, tier.js restoreLost)
     // why WebGL2 (the F3 / ?fps meter shows it): ?webgl, the tab's GPU losses, or no adapter
     if (this.requested.webgl) this.fallback = '?webgl';
-    else if (gpuBroken()) this.fallback = '3 GPU losses in this tab';
+    else if (gpuBroken()) this.fallback = '2 GPU losses in this tab';
     else if (!(await webgpuAdapter())) this.fallback = 'no WebGPU adapter';
     if (this.fallback) { this.requested = { ...this.requested, webgl: true }; console.warn(`[alaas] WebGL2: ${this.fallback}`); }
     if (auto) { // 'auto' (default): pick by device
@@ -125,6 +126,7 @@ export class Engine {
     // createCommandEncoder then throws and the canvas freezes. Treated as a loss at the first throw.
     const dev = r.backend.device;
     if (dev) {
+      if (!urlFlag('nopool')) poolBuffers(dev); // ?nopool: A/B
       const make = dev.createCommandEncoder.bind(dev);
       dev.createCommandEncoder = (d) => { try { return make(d); } catch (err) { r.onDeviceLost({ api: 'WebGPU', message: String(err), reason: 'broken' }); throw err; } };
       // iOS: a reload's new device came up broken (every buffer mapped 0 bytes) while this page still held the
@@ -240,7 +242,7 @@ export class Engine {
   bakeSky() {
     this.sky.showSunDisc.value = 0;
     this.envScene.add(this.sky);
-    this.envRT = this.pmrem.fromScene(this.envScene, 0, 0.1, 100, { renderTarget: this.envRT || null }); // into the same map: its pipelines stay
+    this.envRT = this.pmrem.fromScene(this.envScene, 0, 0.1, 100, { renderTarget: this.envRT || null, size: this.leanEnv ? 128 : 256 }); // (lean: read only blurred) into the same map: its pipelines stay
     this.scene.add(this.sky);
     this.sky.showSunDisc.value = 1;
     this.scene.environment = this.envRT.texture;

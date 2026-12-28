@@ -22,7 +22,7 @@ export const PRESETS = {
 };
 // A weak phone (≤3 GB, <4 cores, no WebGPU, under-default GPU limits) or one whose last load was killed:
 // mobile with these on top (TIER.lite). Memory can't be handed back at run time, so it is decided here.
-export const LITE = { lite: true, shadows: 512, shadowFar: 45, texMax: 256, atlasMax: 512, pipelines: 2, grassDensity: 0.3, forest: 0.55 }; // ground as mobile: its baked terrain pack
+export const LITE = { lite: true, shadows: 512, shadowFar: 45, texMax: 256, atlasMax: 512, pipelines: 2, grassDensity: 0.3, forest: 0.55, dpr: NATIVE * 0.85, resStart: 0.79 }; // ground as mobile: its baked terrain pack
 
 export const TIER = { name: 'medium', auto: false, reason: '', ...PRESETS.medium };
 
@@ -110,10 +110,11 @@ export const bootFailed = () => { if (failed) return; failed = true; keep({ ...g
 // renderer's GPU state in place, so it is restored by a reload where the player stood (main.js resumes there, title
 // screen), on the same backend; a phone's comes back stepped down unless the page had just been hidden.
 // A hidden page waits until it is shown again (a background reload would only be frozen or lost again).
-// A device that breaks again and again (3× within 2 min, this tab) would reload forever: that tab then draws with WebGL2.
+// A device that breaks twice within 2 min (this tab) would reload forever, until Safari shows its own error page: that tab
+// then draws with WebGL2, and if that is lost too it stops with a message (`alaas-lost`, main.js) instead of reloading.
 const RESUME = 'alaas-resume', LOSSES = 'alaas-losses';
 const losses = () => { try { const now = Date.now(); return (JSON.parse(sessionStorage.getItem(LOSSES)) || []).filter((t) => now - t < 120000); } catch { return []; } };
-export const gpuBroken = () => losses().length >= 3;
+export const gpuBroken = () => losses().length >= 2;
 export function restoreLost(at = null, why = 'device lost') {
   if (failed) return;
   failed = true; told(why);
@@ -121,6 +122,7 @@ export function restoreLost(at = null, why = 'device lost') {
     if (at) sessionStorage.setItem(RESUME, JSON.stringify({ at, t: Date.now() }));
     sessionStorage.setItem(LOSSES, JSON.stringify([...losses(), Date.now()]));
   } catch { /* storage blocked */ }
+  if (losses().length >= 4) { try { sessionStorage.removeItem(LOSSES); } catch { /* storage blocked */ } keep({ ...guard, pending: 0 }); dispatchEvent(new Event('alaas-lost')); return; }
   // a phone's page in view: iOS closed Safari's GPU process over its memory (~300 MB), and the same load would lose it again: a lighter one
   const heavy = isPhone() && !document.hidden && performance.now() - shownAt > 5000;
   keep({ ...guard, pending: 0, ...(heavy && { step: Math.max(1, guard.step || 0), tryAt: Date.now() }) });

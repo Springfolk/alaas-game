@@ -37,7 +37,7 @@ export class Loading {
 
   // called every loading frame
   paint(now = performance.now()) {
-    if (this.over) return;
+    if (this.over || broke) return;
     const dt = Math.min(1, (now - this.t) / 1000); this.t = now;
     const s = this.stream, shaders = Math.min(1, s.done / Math.max(this.expect, s.total * 0.75));
     const real = 0.06 + 0.54 * this.world + 0.38 * shaders;
@@ -57,6 +57,7 @@ export class Loading {
 
   // everything is built: the line is full, and parts round the way in
   done(label) {
+    if (broke) return;
     this.over = true; notes.on = null; this.net?.disconnect();
     this.seen[this.tier] = this.stream.total;
     try { localStorage.setItem(KEY, JSON.stringify(this.seen)); } catch { /* storage blocked */ }
@@ -68,7 +69,10 @@ export class Loading {
 }
 
 // the load broke (main.js): said on the screen in place of the log
+let broke = false; // (what still finishes behind it no longer writes here)
 export function loadFailed(message) {
+  broke = true;
+  $('#title').classList.remove('ready');
   notes.on = null;
   $('#title').classList.add('error');
   $('#load-word').textContent = message;

@@ -17,6 +17,23 @@ for (const k of ['error', 'warn', 'info']) {
 addEventListener('error', (e) => push('pageerror', e.error?.stack || e.message));
 addEventListener('unhandledrejection', (e) => push('rejection', text(e.reason)));
 document.addEventListener('visibilitychange', () => push('visibility', document.visibilityState));
+// what the game holds on the GPU, MB: [buffers, textures] and the most since the last beat
+const gpuMem = { b: 0, t: 0, top: 0 };
+if (typeof GPUDevice !== 'undefined') {
+  const bytes = (f) => (/astc-8x8/.test(f) ? 0.25 : /astc-6x6/.test(f) ? 0.445 : /astc-4x4/.test(f) ? 1 : /rgba32/.test(f) ? 16 : /rgba16|rg32/.test(f) ? 8 : /^r8/.test(f) ? 1 : /^(rg8|r16|depth16)/.test(f) ? 2 : 4);
+  const count = (name, k, size) => {
+    const P = GPUDevice.prototype, make = P[name];
+    P[name] = function (d) {
+      const o = make.call(this, d), n = size(d) / 1048576, kill = o.destroy.bind(o);
+      let live = true;
+      gpuMem[k] += n; gpuMem.top = Math.max(gpuMem.top, gpuMem.b + gpuMem.t);
+      o.destroy = () => { if (live) { live = false; gpuMem[k] -= n; } kill(); };
+      return o;
+    };
+  };
+  count('createBuffer', 'b', (d) => d.size);
+  count('createTexture', 't', ({ size: s, format, mipLevelCount: m = 1, sampleCount = 1 }) => (s.width ?? s[0]) * (s.height ?? s[1] ?? 1) * (s.depthOrArrayLayers ?? s[2] ?? 1) * bytes(format) * sampleCount * (m > 1 ? 4 / 3 : 1));
+}
 let frames = 0, worst = 0, last = performance.now(), js = 0;
 // a gap over 45 ms in play: how much of it was the game's own JS, and what the player was doing
 const slow = (gap) => { const g = window.game; if (gap < 45 || gap > 2000 || !g?.sharp) return; push('slow', JSON.stringify({ gap: Math.round(gap), js: Math.round(js), at: [Math.round(g.player.pos.x), Math.round(g.player.pos.z)], look: g.focus?.entry, act: g.acting?.id, held: g.interact?.hands?.held?.kind, open: g.ui.open, res: g.engine.resScale })); };
@@ -40,11 +57,12 @@ const send = () => {
   const g = window.game, e = g?.engine, r = e?.renderer;
   hook(g);
   const gs = gpus.sort((a, b) => a - b), gpu = gs.length ? Math.round(gs[gs.length >> 1]) : null;
-  push('beat', JSON.stringify({ frames, worst: Math.round(worst), cpu: ticks ? +(cpu / ticks).toFixed(1) : null, gpu, rendered: r?.info?.frame, ready: !!g?.ready, playing: !!g && !g.title && !g.paused,
+  push('beat', JSON.stringify({ frames, worst: Math.round(worst), cpu: ticks ? +(cpu / ticks).toFixed(1) : null, gpu, rendered: r?.info?.frame, mem: [gpuMem.b, gpuMem.t, gpuMem.top].map(Math.round), ready: !!g?.ready, playing: !!g && !g.title && !g.paused,
     sharp: !!g?.sharp, tier: e?.tier, lite: !!TIER.lite, why: TIER.reason, pr: r?.getPixelRatio?.(), res: e?.resScale, audio: g?.audio?.ctx?.state, pos: g?.player && [Math.round(g.player.pos.x), Math.round(g.player.pos.z)] }));
-  frames = 0; worst = 0; cpu = 0; ticks = 0; gpus = [];
+  gpuMem.top = 0; frames = 0; worst = 0; cpu = 0; ticks = 0; gpus = [];
   fetch(LOG, { method: 'POST', body: JSON.stringify({ ua: navigator.userAgent, entries: q.splice(0) }), keepalive: true }).catch(() => {});
 };
-setInterval(send, 2000);
+setInterval(() => { if (!window.game?.sharp || ++beat % 4 === 0) send(); }, 500); // every 0.5 s while loading, then every 2 s
+let beat = 0;
 addEventListener('pagehide', send);
 push('info', `remotelog on · ${innerWidth}×${innerHeight} @${devicePixelRatio} · ${location.search} · ${sessionStorage.length ? JSON.stringify({ ...sessionStorage }) : 'new tab'} · ${localStorage.getItem('alaas-boot5')} · ${lastRestart()}`);
