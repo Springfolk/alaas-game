@@ -13,7 +13,7 @@ import { icon, MOUSE } from './icons.js';
 import { mapmark } from './mapmarks.js';
 import { nameHTML, sakha } from './names.js';
 import { T, control } from './i18n.js';
-import { news, read } from './news.js';
+import { news, read, unread } from './news.js';
 import { MapTiles } from './maptiles.js';
 import RIDDLES from '../data/riddles.json';
 import { WAYS } from '../world/ways.js';
@@ -137,8 +137,8 @@ export class Journal {
     this.game?.audio?.play('page');
     turnLeaf(this.el, () => this.draw(tab, here, sel), k(tab) > k(this.tab)); // a leaf of the book turns, forwards or back
   }
-  left() { if (!this.game || warming()) return; read(this.game, this.tab); if (this.fresh) this.fresh[this.tab] = 0; }
-  closed() { if (this.shown) this.left(); flat(); this.still(); this.tiles.clear(); this.shown = false; setTimeout(() => { if (!this.shown) this.cv.width = this.cv.height = 0; }, 900); } // (their pictures go, once the book is away)
+  left() { if (!this.game || warming() || (this.away && this.tab === 'finds')) return; read(this.game, this.tab); if (this.fresh) this.fresh[this.tab] = 0; }
+  closed() { if (this.shown) this.left(); this.away = false; flat(); this.still(); this.tiles.clear(); this.shown = false; setTimeout(() => { if (!this.shown) this.cv.width = this.cv.height = 0; }, 900); } // (their pictures go, once the book is away)
   draw(tab, here, sel) {
     const ui = this.ui, found = ui.state.found, n = found.size;
     this.shown = true;
@@ -182,13 +182,12 @@ export class Journal {
     box.scrollTop = 0;
     if (sel) box.querySelector('.new')?.scrollIntoView({ block: 'center' });
   }
-  // the whole alaas with its hitching posts, one chosen (none: the nearest found other than `but`)
-  ways(but) {
+  // the whole alaas with its hitching posts; none found but this one: one still to find is chosen
+  ways() {
     this.sel = null;
     this.centre({ x: 40, z: -70 }, 760);
     this.apply(true);
-    const m = this.pins.find((x) => x.kind === 'way' && x.known && x.id !== but) || this.pins.find((x) => x.kind === 'way' && !x.known);
-    if (m) this.select(m);
+    if (this.pins.filter((x) => x.kind === 'way' && x.known).length < 2) this.select(this.pins.find((x) => x.kind === 'way' && !x.known) || null);
   }
   thumb(id, known) {
     const v = VIEWS[id] || {}, im = this.ui.images[id]?.[0], g = known ? '' : ' class="grey"'; // not found yet: without the colours
@@ -197,7 +196,7 @@ export class Journal {
   }
   // those not looked at yet are marked new, the leaf turned to the latest of them (`sel`: to that one)
   drawFinds(box, sel) {
-    const found = this.ui.state.found, groups = {}, all = [...found], fresh = all.slice(all.length - (this.fresh?.finds || 0));
+    const found = this.ui.state.found, groups = {}, fresh = this.game ? unread(this.game) : [];
     for (const e of ENTRIES) (groups[e.category] ||= []).push(e);
     const tile = (e) => (found.has(e.id) ? `<button class="jt${fresh.includes(e.id) ? ' new' : ''}" data-entry="${e.id}"${fresh.includes(e.id) ? ` data-new="${esc(this.t(T.isNew))}"` : ''}>${this.thumb(e.id, true)}<b>${nameHTML(e, this.ui.state.lang)}</b></button>`
       : `<button class="jt q" data-entry="${e.id}" aria-label="?">${this.thumb(e.id, false)}<i>?</i></button>`);
@@ -438,15 +437,15 @@ export class Journal {
   select(m) {
     this.sel = m;
     this.pins.forEach((x, k) => this.pinEls[k]?.classList.toggle('on', x === m));
-    this.selBox.classList.toggle('on', !!m);
+    this.selBox.classList.toggle('on', !!m); this.selBox.classList.toggle('ask', !!this.asking);
     if (!m) return;
     const g = this.game, going = g?.guide.dest?.key === m.key;
     let name, img = '', read = '', hint = going ? T.leading : T.leadHint, lead = true;
     const btn = (cls, data, ic, label) => `<button class="j-do ${cls}" ${data}>${ic}<span>${esc(this.t(label))}</span></button>`;
     if (m.kind === 'way') {
-      name = `<b>${esc(this.t(m.known ? m.name : T.wayUnknown))}</b>`; hint = m.known ? T.rideHint : going ? T.leading : T.wayHint; lead = !m.known; // (a found post is ridden to: no need to be led)
+      name = `<b>${esc(this.t(m.known ? m.name : T.wayUnknown))}</b>`; hint = m.known ? T.rideAsk : going ? T.leading : T.wayHint; lead = !m.known; // (a found post is ridden to: no need to be led)
       img = `<img${m.known ? '' : ' class="grey"'} src="${pic('way-' + m.id)}" alt="">`;
-      if (m.known) read = btn('ride', `data-ride="${m.id}"`, mapmark('horse'), T.rideHere);
+      if (m.known) read = btn('ride', `data-answer="1"`, mapmark('horse'), T.rideHere) + btn('no', `data-answer=""`, '', T.notNow);
     } else if (m.kind === 'job') {
       const j = WORKS.find((x) => x.id === m.id), w = this.ui.state.work || {}, done = j.done(w);
       name = `<b>${esc(this.t(j.name))}</b>${done ? `<small>${j.made(w).filter(([, n]) => n > 0).map(([ic, n, unit]) => `<span>${icon(ic)}${n}${unit || ''}</span>`).join('')}</small>` : ''}`;
@@ -460,8 +459,9 @@ export class Journal {
     this.selBox.innerHTML = `<span class="j-thumb">${img}</span><span class="j-name">${name}<em>${esc(this.t(hint))}</em></span><span class="j-dos">${read}${lead ? btn(`go${going ? ' on' : ''}`, `data-go="${esc(m.key)}"`, icon('nav'), going ? T.leadStop : T.lead) : ''}</span>`;
     this.thin();
   }
-  // a marker pressed: a found hitching post is ridden to at once, from wherever the player is; any other is chosen
-  press(m) { if (m?.kind === 'way' && m.known) this.game?.interact.ways.ride(m.id); else this.select(m); }
+  // a found hitching post, chosen, asks whether to travel there (from wherever the player is): its two buttons, or E / Enter and Esc
+  get asking() { return this.tab === 'map' && this.sel?.kind === 'way' && this.sel.known; }
+  answer(yes) { if (yes) this.game?.interact.ways.ride(this.sel.id); else this.select(null); }
   // show a marker on the map (from the lists): the map leaf, centred on it, chosen
   find(key) {
     this.show('map');
@@ -513,18 +513,18 @@ export class Journal {
       const t = e.target;
       if (t.closest('.sel')) return;
       if (t.closest('[data-act=close]') || t === this.el) { ui.onAction?.('close'); return; }
-      const tab = t.closest('[data-tab]'), z = t.closest('[data-zoom]'), pin = t.closest('[data-pin]'), go = t.closest('[data-go]'), open = t.closest('[data-open]'), ride = t.closest('[data-ride]'), way = t.closest('[data-way]'), seek = t.closest('[data-seek]');
+      const tab = t.closest('[data-tab]'), z = t.closest('[data-zoom]'), pin = t.closest('[data-pin]'), go = t.closest('[data-go]'), open = t.closest('[data-open]'), ride = t.closest('[data-answer]'), way = t.closest('[data-way]'), seek = t.closest('[data-seek]');
       const job = t.closest('[data-job]'), entry = t.closest('[data-entry]');
       if (tab) this.show(tab.dataset.tab);
       else if (z) { if (+z.dataset.zoom) this.zoom(+z.dataset.zoom > 0 ? 1.6 : 1 / 1.6); else if (this.game) { this.glideTo(this.game.player.pos, 120); } }
-      else if (pin) { if (e.isTrusted) return; this.press(this.pins[+pin.dataset.pin]); } // (the drawn cursor's click; a real pointer's tap is taken on the map below)
+      else if (pin) { if (e.isTrusted) return; this.select(this.pins[+pin.dataset.pin]); } // (the drawn cursor's click; a real pointer's tap is taken on the map below)
       else if (go) this.go(go.dataset.go);
-      else if (ride) this.game?.interact.ways.ride(ride.dataset.ride);
+      else if (ride) this.answer(!!ride.dataset.answer);
       else if (way) this.find('way:' + way.dataset.way);
       else if (seek) this.find(seek.dataset.seek);
       else if (open) ui.onAction?.('open', open.dataset.open, null, 'journal');
       else if (job) this.find('job:' + job.dataset.job);
-      else if (entry) { if (ui.state.found.has(entry.dataset.entry)) ui.onAction?.('open', entry.dataset.entry, null, 'journal'); else this.find(entry.dataset.entry); }
+      else if (entry) { if (ui.state.found.has(entry.dataset.entry)) { this.away = true; ui.onAction?.('open', entry.dataset.entry, null, 'journal'); } else this.find(entry.dataset.entry); }
     });
     // a free pointer or fingers on the map: one drags, two pinch; a short still touch is a tap
     const pts = new Map();
@@ -555,7 +555,7 @@ export class Journal {
       pts.delete(e.pointerId); pinch = 0;
       if (!pts.size) this.loose();
       if (pts.size || moved >= 8 || performance.now() - t0 > 400 || e.type !== 'pointerup') return;
-      if (onPin) this.press(this.pins[+onPin.dataset.pin]); else this.tapAt(a[0], a[1]);
+      if (onPin) this.select(this.pins[+onPin.dataset.pin]); else this.tapAt(a[0], a[1]);
     };
     this.map.addEventListener('pointerup', up); this.map.addEventListener('pointercancel', up);
     this.map.addEventListener('wheel', (e) => {

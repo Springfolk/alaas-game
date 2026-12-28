@@ -4,7 +4,8 @@
 // one small canvas, larger than its window: it slides by transform and is drawn again only every ~25 m.
 import { icon } from './icons.js';
 import { MAP } from './journal.js';
-import { WAYS } from '../world/ways.js';
+import { markPic, mapmark } from './mapmarks.js';
+import { BY_ID } from './ui.js';
 import { TIMES, clockText } from '../world/daytime.js';
 import { versioned } from '../load/assetv.js';
 import { T, control } from './i18n.js';
@@ -22,12 +23,13 @@ export class Hud {
     el.id = 'hud';
     const row = (id) => `<div class="h-k k-${id}"><span>${control(id).keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span><em></em>${id === 'journal' ? '<b></b>' : ''}</div>`, ids = KEYS.map(([id]) => id), at = ids.indexOf('journal');
     el.innerHTML = `<div class="h-book kb">${row('journal')}</div><div class="h-keys kb"><div class="h-g">${ids.slice(0, at).map(row).join('')}</div><div class="h-g">${ids.slice(at + 1).map(row).join('')}</div></div>
-      <div class="h-map"><div class="h-disc"><canvas></canvas><i class="h-route"></i><i class="h-me"></i></div><i class="h-dest"></i><b class="h-n"></b><span class="h-time"><i></i><span></span></span><kbd class="h-m kb">M</kbd></div>`;
+      <div class="h-map"><div class="h-disc"><canvas></canvas><i class="h-route"></i><i class="h-me"></i></div><i class="h-dest"></i><i class="h-fire">${mapmark('flame')}</i><b class="h-n"></b><span class="h-time"><i></i><span></span></span><kbd class="h-m kb">M</kbd></div>
+      <div class="h-make sys">${['sheet', 'fire', 'vessel'].map((k) => `<span class="m-${k}"><img src="${versioned(`${import.meta.env.BASE_URL}assets/ui/make/bark-${k}.webp`)}" alt=""></span>`).join('<i></i>')}</div>`;
     document.body.append(el);
     const $ = (s) => el.querySelector(s);
     this.news = $('.k-journal b'); this.jk = $('.k-journal'); this.route = $('.h-route');
     this.says = ids.map((id) => $(`.k-${id} em`)); this.lights = [];
-    KEYS.forEach(([, ...codes], i) => { const ks = $('.k-' + KEYS[i][0]).querySelectorAll('kbd'); codes.forEach((c, k) => this.lights.push({ el: ks[k], codes: c, crouch: c[0] === 'KeyC', on: false })); }); this.map = $('.h-map'); this.cv = $('canvas'); this.me = $('.h-me'); this.dest = $('.h-dest'); this.north = $('.h-n'); this.timeIc = $('.h-time i'); this.timeTx = $('.h-time span');
+    KEYS.forEach(([, ...codes], i) => { const ks = $('.k-' + KEYS[i][0]).querySelectorAll('kbd'); codes.forEach((c, k) => this.lights.push({ el: ks[k], codes: c, crouch: c[0] === 'KeyC', on: false })); }); this.map = $('.h-map'); this.cv = $('canvas'); this.me = $('.h-me'); this.dest = $('.h-dest'); this.fire = $('.h-fire'); this.make = $('.h-make'); this.north = $('.h-n'); this.timeIc = $('.h-time i'); this.timeTx = $('.h-time span');
     this.map.addEventListener('click', () => { if (this.on) { game.ui.showJournal('map', true); game.teach.note('journal'); } });
     addEventListener('resize', () => { this.D = 0; });
     this.at = null;
@@ -59,21 +61,32 @@ export class Hud {
       if (o.kind === 'round') q.arc(x0 + a / 2, z0 + b / 2, Math.max(2, Math.min(a, b) / 2), 0, 7); else q.rect(x0, z0, a, b);
       if (o.kind === 'pen') { q.setLineDash([3, 2]); q.stroke(); q.setLineDash([]); } else { q.fillStyle = o.kind === 'tree' ? '#587030' : '#fbf0d8'; q.fill(); q.stroke(); }
     }
-    const have = g.interact?.ways?.found;
-    for (const v of WAYS) {
-      const a = X(v.x), b = Z(v.z);
-      if (a < -9 || b < -9 || a > w + 9 || b > w + 9) continue;
-      const on = have?.has(v.id);
-      q.beginPath(); q.arc(a, b, 5.6, 0, 7); q.fillStyle = on ? '#2b78ab' : '#fff3cf'; q.fill(); q.strokeStyle = on ? '#fff6e0' : '#a4451c'; q.lineWidth = 2.2; q.stroke();
-      q.beginPath(); q.arc(a, b, 1.7, 0, 7); q.fillStyle = q.strokeStyle; q.fill(); // (its post seen from above)
+    // the journal's own markers (its `collect`), the more important first, none over another: hitching posts, jobs,
+    // houses found, what still waits ("?"), the other finds
+    const marks = (g.ui.j.places ? g.ui.j.collect() : []).filter((m) => { const a = X(m.p.x), b = Z(m.p.z); return a > -9 && b > -9 && a < w + 9 && b < w + 9; });
+    const rank = (m) => (m.kind === 'found' && m.rank > 2 ? 6 : m.rank), R = this.touch ? 6.5 : 8.5, put = [], again = () => { this.at = null; };
+    q.imageSmoothingQuality = 'high'; q.textAlign = 'center'; q.textBaseline = 'middle';
+    for (const m of marks.sort((a, b) => rank(a) - rank(b))) {
+      const a = X(m.p.x), b = Z(m.p.z), way = m.kind === 'way', r = way ? R + 1.5 : R;
+      if (put.some((o) => Math.hypot(o[0] - a, o[1] - b) < (o[2] + r) * 0.86)) continue;
+      put.push([a, b, r]);
+      if (m.kind === 'q') {
+        q.font = `italic 700 ${R * 2.1}px Georgia, serif`; q.lineWidth = 3; q.strokeStyle = '#f6e4bd'; q.fillStyle = '#7d4a20'; q.strokeText('?', a, b); q.fillText('?', a, b);
+        continue;
+      }
+      const ink = way ? (m.known ? '#fff8e6' : '#7d4a20') : m.kind === 'job' ? '#3f6416' : '#4a2a10', bg = way && m.known ? '#2b78ab' : '#f8ecd0';
+      q.beginPath(); q.arc(a, b, r, 0, 7); q.fillStyle = bg; q.fill(); q.lineWidth = way ? 1.8 : 1; q.strokeStyle = way ? (m.known ? '#fff6e0' : '#a4451c') : 'rgba(90,50,20,.55)'; q.stroke();
+      const im = markPic(way ? (m.known ? 'horse' : 'post') : m.kind === 'job' ? m.icon : m.id === 'serge' ? 'post' : BY_ID[m.id].category, ink, bg, again), k2 = r * 1.6;
+      if (im.complete && im.naturalWidth) q.drawImage(im, a - k2 / 2, b - k2 / 2, k2, k2);
     }
-    this.at = [x, z]; this.ways = have?.size || 0;
+    this.at = [x, z]; this.marks = this.known();
   }
+  known() { const g = this.game; return `${g.state.found.size}|${g.interact?.ways?.found.size || 0}`; } // (more is known: drawn again)
 
   update(dt) {
     const g = this.game, on = this.show || (g.ready && !g.title && !g.paused && !g.ui.open && !g.aloft && !g.framed?.on);
     if (on !== this.on) { this.on = on; this.el.classList.toggle('on', !!on); }
-    if (!on) return;
+    if (!on) { this.fireT = 0; return; }
     const p = g.player.pos;
     if (!this.touch) {
       for (const L of this.lights) { const lit = !!this.show || L.codes.some((c) => g.input.down(c)) || (L.crouch && g.player.crouch); if (lit !== L.on) { L.on = lit; L.el.classList.toggle('lit', lit); } }
@@ -85,9 +98,15 @@ export class Hud {
     const N = g.tt(T.north); if (N !== this.N) { this.N = N; this.north.textContent = N; }
     if (!this.D) { this.D = this.map.clientWidth; this.s = this.D / (this.touch ? 105 : 130); this.k = Math.min(this.touch ? 2.5 : 2, devicePixelRatio || 1) * (g.ui.scale || 1); this.at = null; }
     const s = this.s;
-    if (!this.at || Math.max(Math.abs(p.x - this.at[0]), Math.abs(p.z - this.at[1])) * s > MARGIN * 0.9 || (g.interact?.ways?.found.size || 0) !== this.ways) this.draw(p.x, p.z);
+    if (!this.at || Math.max(Math.abs(p.x - this.at[0]), Math.abs(p.z - this.at[1])) * s > MARGIN * 0.9 || this.known() !== this.marks) this.draw(p.x, p.z);
     const tx = `translate(${((this.at[0] - p.x) * s).toFixed(1)}px,${((this.at[1] - p.z) * s).toFixed(1)}px)`; if (tx !== this.tx) { this.tx = tx; this.cv.style.transform = tx; }
     const yaw = `rotate(${(-g.player.yaw).toFixed(2)}rad)`; if (yaw !== this.yaw) { this.yaw = yaw; this.me.style.transform = yaw; }
+    // the bark sheet in the hands: what becomes of it, as three pictures, and the hearth for it on the map or at its rim
+    if ((this.fireT = (this.fireT || 0) - dt) <= 0) { this.fireT = 0.3; this.hearth = g.hints?.barkFire() || null; }
+    const f0 = this.show ? null : this.hearth; let fx = '';
+    if (f0) { const a = (f0.x - p.x) * s, b = (f0.z - p.z) * s, r = Math.hypot(a, b), R = this.D / 2 - 2, f = r > R ? R / r : 1; fx = `translate(${(a * f).toFixed(1)}px,${(b * f).toFixed(1)}px)`; }
+    if (fx !== this.fx) { this.fx = fx; this.fire.classList.toggle('on', !!fx); if (fx) this.fire.style.transform = fx; }
+    const mk = !!this.show || (!!f0 && !g.acting); if (mk !== this.mk) { this.mk = mk; this.make.classList.toggle('on', mk); }
     // the place being led to: on the map, or at its rim that way
     const d = g.guide?.target; let dx = '', way = '';
     if (d) { const a = (d.x - p.x) * s, b = (d.z - p.z) * s, r = Math.hypot(a, b), R = this.D / 2 - 1, f = r > R ? R / r : 1; way = `${Math.round(r * f)}|${Math.atan2(b, a).toFixed(3)}`; dx = `translate(${(a * f).toFixed(1)}px,${(b * f).toFixed(1)}px) rotate(45deg)`; }

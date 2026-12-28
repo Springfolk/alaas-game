@@ -25,8 +25,9 @@ export const T = {
   solved: { sah: 'Таабырын таайылынна', en: 'Riddle solved', ru: 'Загадка отгадана' },
   allSolved: { sah: 'Таабырын барыта таайылынна', en: 'Every riddle solved', ru: 'Все загадки отгаданы' },
   // the journal: a chosen marker on the map, and what its buttons do
-  rideHere: { sah: 'Айаннаа', en: 'Ride there', ru: 'Поехать туда' },
-  rideHint: { sah: 'Бу сэргэни булбутуҥ: баттаатаххына, онно тута тиийиэҥ.', en: 'You have found this post: press it and you are there at once.', ru: 'Это сэргэ вы уже нашли: нажмите, и вы сразу там.' },
+  rideAsk: { sah: 'Манна айанныыгын дуо?', en: 'Travel here?', ru: 'Перенестись сюда?' },
+  notNow: { sah: 'Суох', en: 'Not now', ru: 'Не сейчас' },
+  rideHere: { sah: 'Айаннаа', en: 'Travel', ru: 'Перенестись' },
   lead: { sah: 'Суолу көрдөр', en: 'Show the way', ru: 'Показать дорогу' },
   leadStop: { sah: 'Тохтот', en: 'Stop', ru: 'Не вести' },
   leadHint: { sah: 'Көмүс тимэҕи баттаа: көмүс бэлиэ онно сирдиэҕэ.', en: 'Need help getting there? Press the gold button and a gold mark leads the way.', ru: 'Помочь дойти? Нажмите золотую кнопку, и золотая метка приведёт вас.' },
