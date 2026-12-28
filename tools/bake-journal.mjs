@@ -2,7 +2,7 @@
 //  1. `dir` of every entry's view in src/data/views.json: the side its thing is best seen from (clear of others by rays cast
 //     from all round, its broad side, the light on it; `fix` keeps the one it has), and how far it turns from there before
 //     something is in the way (`turn` [left, right] °, or `free`);
-//  2. the journal's pictures, public/assets/ui/journal/<id>.webp: each entry's view as the stage shows it; work-<job>.webp for the jobs; way-<post>.webp for the hitching posts, each before what its rider looks at. (The journal's map: tools/bake-map.mjs.)
+//  2. the journal's pictures, public/assets/ui/journal/<id>.webp: each entry's view as the stage shows it; work-<job>.webp for the jobs; way-<post>.webp for the hitching posts: what lies round each, seen from it, the post itself out of the picture. (The journal's map: tools/bake-map.mjs.)
 // npm run bake-journal [-- id …] — needs the dev server (PORT) and `cwebp`. Rerun after changing a model, the layout
 // or the light (after bake-geometry and bake-impostors).
 import { execFileSync } from 'node:child_process';
@@ -158,8 +158,8 @@ await page.evaluate(() => { const g = window.game; g.ui.close(); g.player.frozen
 for (const w of WAYS) {
   if (only.length && !only.includes('way-' + w.id)) continue;
   await page.evaluate((w) => {
-    const g = window.game, c = g.engine.camera, dx = w.face[0] - w.x, dz = w.face[1] - w.z, d = Math.hypot(dx, dz), x = w.x - dx / d * 3.4 - dz / d * 0.5, z = w.z - dz / d * 3.4 + dx / d * 0.5;
-    g.player.place(x, z, Math.atan2(-(w.x - x), -(w.z - z))); g.player.pitch = -0.05; c.fov = 46; c.updateProjectionMatrix();
+    const g = window.game, c = g.engine.camera, dx = w.face[0] - w.x, dz = w.face[1] - w.z, d = Math.hypot(dx, dz), x = w.x + dx / d * 1.2, z = w.z + dz / d * 1.2;
+    g.player.place(x, z, Math.atan2(-dx, -dz)); g.player.pitch = 0.02; c.fov = 60; c.updateProjectionMatrix();
   }, w);
   await settle();
   const png = join(tmp, `way-${w.id}.png`);
