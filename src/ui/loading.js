@@ -51,7 +51,7 @@ export class Loading {
     if (this.word.textContent !== word) this.word.textContent = word;
     const L = this.lines, el = this.log.children;
     for (let i = 0; i < el.length; i++) { const v = L[L.length - 1 - i] || ''; if (el[i].textContent !== v) el[i].textContent = v; }
-    const sum = `${this.gpu} · ${this.tier} · ${s.done}/${s.total} shaders` + (this.bytes > 1e5 ? ` · ${(this.bytes / 1e6).toFixed(1)} MB` : '');
+    const sum = `${this.gpu} · ${this.tier} · ${s.done}/${s.total} objects` + (this.bytes > 1e5 ? ` · ${(this.bytes / 1e6).toFixed(1)} MB` : '');
     if (this.sum.textContent !== sum) this.sum.textContent = sum;
   }
 

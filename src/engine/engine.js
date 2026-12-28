@@ -245,10 +245,10 @@ export class Engine {
   // What this frame did besides drawing the view (?remotelog names it beside a slow frame).
   did(what) { if (this.doing) this.doing.push(what); }
   // The sky into the environment map, a piece a frame (the running clock): the sky itself, its rougher and rougher
-  // levels, then the panoramas made from them. At once in one frame it cost as much as the frame. The levels not
-  // reached yet are the last sky's, 7 s old. PMREMGenerator r186 internals: recheck on upgrade.
+  // levels, then the panoramas made from them. At once in one frame it cost as much as the frame. Into a spare map
+  // (the first piece wipes it), copied over the one in use when whole. PMREMGenerator r186 internals: recheck on upgrade.
   bakeSkySoon() {
-    const p = this.pmrem, rt = this.envRT;
+    const p = this.pmrem, rt = this.envSpare;
     if (!rt || !p._applyGGXFilter || !p._lodMeshes?.length) { this.bakeSky(); return; }
     const r = this.renderer, piece = (fn) => () => {
       const at = r.getRenderTarget(), clear = r.autoClear;
@@ -263,7 +263,7 @@ export class Engine {
         this.scene.add(this.sky); this.sky.showSunDisc.value = 1;
       }),
       ...levels.map((i) => piece(() => p._applyGGXFilter(rt, i - 1, i))),
-      () => this.leanEnv?.bake(r, rt.texture),
+      () => { r.copyTextureToTexture(rt.texture, this.envRT.texture); this.leanEnv?.bake(r, this.envRT.texture); },
     ];
   }
   // The sky into the environment map.
@@ -274,6 +274,7 @@ export class Engine {
     this.envRT = this.pmrem.fromScene(this.envScene, 0, 0.1, 100, { renderTarget: this.envRT || null, size: this.leanEnv ? 128 : 256 }); // (lean: read only blurred) into the same map: its pipelines stay
     this.scene.add(this.sky);
     this.sky.showSunDisc.value = 1;
+    if (!this.envSpare) { this.envSpare = this.envRT.clone(); this.envSpare.texture.isPMREMTexture = true; }
     this.scene.environment = this.envRT.texture;
     if (this.lakeSky) this.lakeSky.value = this.envRT.texture; // the mirrorless lake (lake.js)
     if (this.leanEnv) this.leanEnv.bake(this.renderer, this.envRT.texture); // low/mobile: the same light from two small panoramas (leanenv.js)
