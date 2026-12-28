@@ -100,14 +100,15 @@ export function bootStep(auto) {
   document.addEventListener('visibilitychange', () => { if (loading && !failed) keep({ ...guard, pending: document.hidden ? 0 : Date.now() }); });
   return step;
 }
-let failed = false;
+let failed = false, shownAt = -5000; // (when the page last came back into view: a device lost while hidden says nothing of its size)
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) shownAt = performance.now(); });
 export const bootDone = () => { loading = false; keep({ ...guard, pending: 0, ok: true }); };
 // a start that threw: the next load steps down (a phone tries back up a day later, bootStep)
 export const bootFailed = () => { if (failed) return; failed = true; keep({ ...guard, step: Math.max(1, guard.step || 0), pending: 0, ok: false, tryAt: Date.now() }); };
 // The GPU device lost (iOS takes it back under memory pressure or a GPU timeout, or hands it back broken after the
 // page was hidden: the canvas freezes on its last frame while the page still answers). three cannot rebuild a
 // renderer's GPU state in place, so it is restored by a reload where the player stood (main.js resumes there, title
-// screen), at the same quality and backend: a loss is not the load being too big, nor the device lacking WebGPU.
+// screen), on the same backend; a phone's comes back stepped down unless the page had just been hidden.
 // A hidden page waits until it is shown again (a background reload would only be frozen or lost again).
 // A device that breaks again and again (3× within 2 min, this tab) would reload forever: that tab then draws with WebGL2.
 const RESUME = 'alaas-resume', LOSSES = 'alaas-losses';
@@ -120,7 +121,9 @@ export function restoreLost(at = null, why = 'device lost') {
     if (at) sessionStorage.setItem(RESUME, JSON.stringify({ at, t: Date.now() }));
     sessionStorage.setItem(LOSSES, JSON.stringify([...losses(), Date.now()]));
   } catch { /* storage blocked */ }
-  keep({ ...guard, pending: 0 });
+  // a phone's page in view: iOS closed Safari's GPU process over its memory (~300 MB), and the same load would lose it again: a lighter one
+  const heavy = isPhone() && !document.hidden && performance.now() - shownAt > 5000;
+  keep({ ...guard, pending: 0, ...(heavy && { step: Math.max(1, guard.step || 0), tryAt: Date.now() }) });
   const go = () => { if (document.hidden) return; removeEventListener('pageshow', go); document.removeEventListener('visibilitychange', go); location.reload(); };
   document.addEventListener('visibilitychange', go); addEventListener('pageshow', go);
   go();

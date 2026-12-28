@@ -34,7 +34,10 @@
 - Phones (`mobile` tier or `isPhone()`): the adaptive rate starts at 30 fps (`docs/smoothness.md`: heat).
 
 ## Phone memory
-- iOS kills a tab past ~1–1.5 GB: memory is decided at boot (tier, `LITE`) and cannot be handed back.
+- iOS closes two processes over their own limits when the phone runs short: Safari's GPU process past ~300 MB (the page sees a lost device), the page past ~1.5 GB (it reloads; twice = "A problem repeatedly occurred"). Memory is decided at boot (tier, `LITE`).
+- Judge memory by the processes, not by summed textures and buffers (`docs/testing.md`: footprint, jetsam reports).
+- A live shader module holds ~1 MB of the GPU process: `src/load/stream.js` keeps them weakly, remade from the program's code if another pipeline needs one (`?keepmodules` off).
+- The `mobile` tier pans sounds by loudness: HRTF filters are ~40 MB.
 - `TIER.release` closes each texture image once uploaded (WebKit keeps ImageBitmaps as IOSurfaces); ≤3 load workers on coarse-pointer or ≤4 GB devices.
 - Indices go up 16-bit under 65536 vertices (`Engine.init`, three r186 internals: its WebGPU upload widens them; `?wideindex` off).
 - Sounds are decoded at ≤48 kHz, on the phone tier 32 kHz and the looping beds 22 (`AudioScape.decode`), not at the device's rate.
@@ -47,7 +50,7 @@
 ## Boot guard and GPU loss (`tier.js`)
 - A load marks `localStorage['alaas-boot5']` until ready or `pagehide` (unmarked while hidden). An unfinished mark under 10 min old, or "failed to start", steps Auto down to mobile + `LITE` / `low` (never to WebGL2).
 - A load that finished at the step-down tries the full tier next: phones at most once a day, desktops at once. A phone that reports no memory (Safari) starts at the step-down. Choosing a quality resets it.
-- A lost GPU device (also Safari's broken one: the first `createCommandEncoder` throw, or 5 thrown frames within 3 s) → `restoreLost`: a reload once the page is visible, same tier and backend, at the player's spot (`resumeSpot`).
+- A lost GPU device (also Safari's broken one: the first `createCommandEncoder` throw, or 5 thrown frames within 3 s) → `restoreLost`: a reload once the page is visible, same backend, at the player's spot (`resumeSpot`); a phone's steps down unless the page was just hidden; 3 losses in 2 min: WebGL2 for the tab.
 - Play notes the player's spot in `sessionStorage` (`noteLive`); a phone page the browser closed under the player (`killed`) comes back at that spot on the stepped-down tier. F3 shows why the game last restarted (`lastRestart`).
 - A load error on a broken device (`Engine.deviceBroken`: a new buffer maps 0 bytes) counts as a loss, not a failed start. `pagehide` (not into the back-forward cache) destroys the device.
 

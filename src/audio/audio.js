@@ -130,7 +130,8 @@ export class AudioScape {
     if (room) this.beds.room = room;
   }
 
-  panner(ref, rolloff = 1, model = 'HRTF') {
+  // (HRTF loads ~40 MB of filters in Safari: phones pan by loudness)
+  panner(ref, rolloff = 1, model = TIER.name === 'mobile' ? 'equalpower' : 'HRTF') {
     const p = this.ctx.createPanner();
     p.panningModel = model; p.distanceModel = 'inverse';
     p.refDistance = ref; p.rolloffFactor = rolloff; p.maxDistance = 10000;
