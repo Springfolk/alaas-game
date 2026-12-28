@@ -160,7 +160,7 @@ export class Engine {
       const L = this.sky.sunPosition;
       const up = max(L.y, 0.08);
       const q = positionWorld.xz.add(L.xz.mul(float(CLOUD_Y).sub(positionWorld.y).div(up)));
-      const n = texture(cm.rt.texture, q.sub(cm.origin).div(CLOUD_SPAN).add(0.5)).r;
+      const n = texture(cm.rt.texture, q.div(CLOUD_SPAN)).r;
       const c = smoothstep(cloudCover, cloudCover.add(0.16), n);
       return this.sunColor.mul(float(1).sub(c.mul(this.cloudShadow))).mul(sunMask); // per-material sun mask (master.js)
     })();
@@ -245,10 +245,10 @@ export class Engine {
   // What this frame did besides drawing the view (?remotelog names it beside a slow frame).
   did(what) { if (this.doing) this.doing.push(what); }
   // The sky into the environment map, a piece a frame (the running clock): the sky itself, its rougher and rougher
-  // levels, then the panoramas made from them. At once in one frame it cost as much as the frame. The levels not
-  // reached yet are the last sky's, 7 s old. PMREMGenerator r186 internals: recheck on upgrade.
+  // levels, then the panoramas made from them. At once in one frame it cost as much as the frame. Into a spare map
+  // (the first piece wipes it), copied over the one in use when whole. PMREMGenerator r186 internals: recheck on upgrade.
   bakeSkySoon() {
-    const p = this.pmrem, rt = this.envRT;
+    const p = this.pmrem, rt = this.envSpare;
     if (!rt || !p._applyGGXFilter || !p._lodMeshes?.length) { this.bakeSky(); return; }
     const r = this.renderer, piece = (fn) => () => {
       const at = r.getRenderTarget(), clear = r.autoClear;
@@ -263,7 +263,7 @@ export class Engine {
         this.scene.add(this.sky); this.sky.showSunDisc.value = 1;
       }),
       ...levels.map((i) => piece(() => p._applyGGXFilter(rt, i - 1, i))),
-      () => this.leanEnv?.bake(r, rt.texture),
+      () => { r.copyTextureToTexture(rt.texture, this.envRT.texture); this.leanEnv?.bake(r, this.envRT.texture); },
     ];
   }
   // The sky into the environment map.
@@ -274,6 +274,7 @@ export class Engine {
     this.envRT = this.pmrem.fromScene(this.envScene, 0, 0.1, 100, { renderTarget: this.envRT || null, size: this.leanEnv ? 128 : 256 }); // (lean: read only blurred) into the same map: its pipelines stay
     this.scene.add(this.sky);
     this.sky.showSunDisc.value = 1;
+    if (!this.envSpare) { this.envSpare = this.envRT.clone(); this.envSpare.texture.isPMREMTexture = true; }
     this.scene.environment = this.envRT.texture;
     if (this.lakeSky) this.lakeSky.value = this.envRT.texture; // the mirrorless lake (lake.js)
     if (this.leanEnv) this.leanEnv.bake(this.renderer, this.envRT.texture); // low/mobile: the same light from two small panoramas (leanenv.js)
@@ -286,12 +287,13 @@ export class Engine {
   update(dt) {
     this.dynamicResolution(dt);
     if ((this.opts.lazyShadows || this.lazyKnob) && !KEYART && !NOLAZY) this.lazyShadows(dt); // ?nolazy: A/B; lazyKnob: dynamic quality (pacing.js)
-    if (this.skyJobs && !this.sun.shadow.needsUpdate) { this.skyJobs.shift()(); this.did('sky'); if (!this.skyJobs.length) this.skyJobs = null; } // (not in a frame that draws a shadow map)
+    if (this.skyJobs && !this.sun.shadow.needsUpdate && !this.busy) { this.skyJobs.shift()(); this.did('sky'); if (!this.skyJobs.length) this.skyJobs = null; } // (not in a frame that draws a shadow map)
     cloudClock.value += dt * this.pass;
     this.clouds.update(dt, this.renderer, this.camera);
-    if (this.cloudMap) this.cloudMap.hurry = this.pass > 1 ? (this.phone ? 130 : 60) : 0;
-    if (!this.sun.shadow.needsUpdate || !this.phone) this.cloudMap?.render(this.renderer, this.camera, this.sky.sunPosition.value); // (a phone: not in a frame that draws a shadow map)
+    if (this.cloudMap) this.cloudMap.hurry = this.pass > 1 ? 60 : 0;
+    if (!this.phone || !(this.sun.shadow.needsUpdate || this.busy)) this.cloudMap?.render(this.renderer, this.camera, this.sky.sunPosition.value); // (a phone: not in a frame that draws a shadow map or fills the tree lists)
     this.syncInteriors?.();
+    this.busy = false;
     this.meterDt = dt;
     const m = this.meter?.log2;
     const target = m != null
@@ -324,7 +326,7 @@ export class Engine {
       const moved = c.position.distanceToSquared(m.p) > 2.25 || s.f.dot(m.d) < 0.99, wait = pass ? WAIT.pass[i] : moved ? WAIT.moved[i] : s.sun ? WAIT.sun[i] : 2;
       if (m.t / wait > most) { most = m.t / wait; due = i; }
     });
-    if (jump ? s.t < 0.125 : due < 0 || s.t < APART) return;
+    if (jump ? s.t < 0.125 : due < 0 || s.t < APART || (this.busy && most < 1.5)) return; // (busy: the tree lists were filled this frame, world.update)
     sh.needsUpdate = true; sh.only = jump || !sh.apart ? null : due; s.t = 0; s.n++;
     s.maps.forEach((m, i) => { if (jump || i === due) { m.t = 0; m.p.copy(c.position); m.d.copy(s.f); } });
     if (jump || due) s.sun = false;
@@ -449,22 +451,26 @@ const WEBKIT = typeof navigator !== 'undefined' && /AppleWebKit/.test(navigator.
 
 // The coarse cloud field (sky.js cloudField, what cloud shadows use) over CLOUD_SPAN m of the cloud plane
 // around where the view's ground looks up to through the sun, in a 512² half-float texture (16 m texels;
-// the finest octave is ~110 m), centred on a texel-snapped origin. Re-rendered 4×/s or when the origin moves a texel:
-// the clouds drift a texel in ~3 s, and every frame was ~30% of a phone-tier frame's GPU time.
+// the finest octave is ~110 m). Its texels stand on the plane and wrap round (a place is always the same texel), so a
+// moved view only changes what the far edge, 4 km off, holds. Redrawn 4×/s or when the view moves a texel.
 const CLOUD_SPAN = 8192;
 function makeCloudMap(onDraw) {
   const N = 512;
   const rt = new THREE.RenderTarget(N, N, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
-  rt.texture.wrapS = rt.texture.wrapT = THREE.ClampToEdgeWrapping;
+  rt.texture.wrapS = rt.texture.wrapT = THREE.RepeatWrapping;
   const origin = uniform(new THREE.Vector2());
   const mat = new THREE.NodeMaterial();
   mat.toneMapped = false;
-  // texel centres: uv (0,0) is the texture's first row, the same convention the sampling uses
-  mat.fragmentNode = Fn(() => vec4(cloudField(origin.add(uv().sub(0.5).mul(CLOUD_SPAN))), 0, 0, 1))();
+  // a texel's place on the plane: the one of its repeats nearest the origin (uv (0,0) is the texture's first row, the
+  // same convention the sampling uses)
+  mat.fragmentNode = Fn(() => {
+    const o = origin.div(CLOUD_SPAN);
+    return vec4(cloudField(uv().sub(o).add(0.5).fract().sub(0.5).add(o).mul(CLOUD_SPAN)), 0, 0, 1);
+  })();
   const quad = new THREE.QuadMesh(mat);
   const step = CLOUD_SPAN / N;
   return {
-    rt, origin, at: -1e9,
+    rt, at: -1e9,
     render(renderer, camera, L) {
       const up = Math.max(L.y, 0.08), k = (CLOUD_Y - camera.position.y) / up;
       const x = Math.round((camera.position.x + L.x * k) / step) * step, z = Math.round((camera.position.z + L.z * k) / step) * step;

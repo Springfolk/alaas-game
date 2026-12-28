@@ -33,3 +33,4 @@ Targets: 60 fps, on phones as many as they hold without heating (adaptive: 30, 4
 
 ## Not measurable here
 A real phone's GPU, 120 Hz displays (only in `pace-sim`), iOS Safari on WebGPU (the Simulator has none), Chrome's shader cache for a returning player (headless starts with a fresh profile).
+- iPhone 14 Pro: the display's refresh drifts against an exact 60 Hz, a whole frame in ~21 s (`phase` lines of `?remotelog`); frames run late in ~4 s of each ~22 s round. A smooth stretch under 22 s proves nothing.

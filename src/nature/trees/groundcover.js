@@ -170,6 +170,8 @@ export function buildGroundCover(world) {
   around.sort((a, b) => a[0] ** 2 + a[1] ** 2 - b[0] ** 2 - b[1] ** 2);
   const all = Object.values(sets).flat().filter(Boolean), F2 = FINE * FINE, KEPT = around.length * 3;
   let lx = 1e9, lz = 1e9, next = around.length;
+  // listed: what stands in the view's horizontal cone (half the FOV + CONE) or within NEAR m; a turn past TURN lists anew
+  const CONE = 0.45, TURN = 0.2, NEAR = 5, fwd = V(0, 0, 0), view = { x: 0, z: 1, cos: -1, yaw: 0 };
   const refresh = (ex, ez, ms = 1) => {
     const ci = Math.floor(lx / CELL), cj = Math.floor(lz / CELL), t0 = performance.now(), wooded = T.rimDist(lx, lz) > 230;
     for (; wooded && next < around.length; next++) {
@@ -181,13 +183,23 @@ export function buildGroundCover(world) {
     next = Infinity;
     for (const m of all) m._k = 0;
     if (wooded) for (const [di, dj] of around) for (const o of cells.get((ci + di) * 65536 + cj + dj)) {
-      const m = sets[o.kind][(o.x - ex) ** 2 + (o.z - ez) ** 2 < F2 ? 0 : 1]; if (m && m._k < m.max) m.setMatrixAt(m._k++, o.m);
+      const dx = o.x - ex, dz = o.z - ez, d2 = dx * dx + dz * dz;
+      if (d2 > NEAR * NEAR && view.x * dx + view.z * dz < view.cos * Math.sqrt(d2)) continue;
+      const m = sets[o.kind][d2 < F2 ? 0 : 1]; if (m && m._k < m.max) m.setMatrixAt(m._k++, o.m);
     }
     for (const m of all) if (m._k || m.n) { m.n = m._k; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, Math.max(1, m._k) * 16); m.instanceMatrix.needsUpdate = true; }
     if (cells.size > KEPT) for (const [key] of cells) { const i = Math.round(key / 65536), j = key - i * 65536; if (Math.abs(i - ci) > R + 4 || Math.abs(j - cj) > R + 4) cells.delete(key); }
   };
   const move = (x, z, ms) => { if (Math.hypot(x - lx, z - lz) > STEP * 0.8) { lx = x; lz = z; next = 0; } if (next < Infinity) refresh(x, z, ms); };
-  world.updaters.push((dt, { camera }) => move(camera.position.x, camera.position.z));
+  // (run by forest.js after the trees' lists: not in a frame that refilled those, but for a fast turn)
+  const update = (camera) => {
+    camera.getWorldDirection(fwd);
+    const h = Math.hypot(fwd.x, fwd.z), yaw = Math.atan2(fwd.x, fwd.z), off = Math.abs(Math.atan2(Math.sin(yaw - view.yaw), Math.cos(yaw - view.yaw))), cone = !KEYART && h > 0.25;
+    if (world.engine?.busy && off < TURN * 1.8 && cone === view.cos > -1) return;
+    const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect), cos = cone ? Math.cos(Math.min(Math.PI, half + CONE + TURN)) : -1;
+    if (off > TURN || Math.abs(cos - view.cos) > 0.02) { Object.assign(view, { x: fwd.x / (h || 1), z: fwd.z / (h || 1), cos, yaw }); if (next === Infinity) next = around.length; }
+    move(camera.position.x, camera.position.z);
+  };
   const cam = world.engine?.camera?.position; move(cam?.x ?? 0, cam?.z ?? 0, 1e9);
-  return { object: group, sets };
+  return { object: group, sets, update };
 }

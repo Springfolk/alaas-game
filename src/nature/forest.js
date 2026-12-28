@@ -134,7 +134,7 @@ export default async function forest(ctx, world) {
   for (let i = 0; i < POOL; i++) { const c = { kind: 'circle', x: 1e7, z: 1e7, r: 0 }; pool.push(c); world.colliders.push(c); }
 
   // ---------- LOD refresh ----------
-  let lastX = 1e9, lastZ = 1e9, lastYaw = 0, timer = 0;
+  let lastX = 1e9, lastZ = 1e9, lastYaw = 0, timer = 0, lastSun = 0;
   const fwd = new THREE.Vector3();
   // ?keyart: only trees whose bounds (+40 m: shadows cast into view) touch the view frustum, or all lod0 would be ~0.5 G triangles
   const frustum = new THREE.Frustum(), sphere = new THREE.Sphere(), m4 = new THREE.Matrix4();
@@ -155,7 +155,7 @@ export default async function forest(ctx, world) {
     s.n++;
   };
   const refresh = (ex, ez) => {
-    world.engine?.did('trees');
+    if (world.engine) { world.engine.did('trees'); world.engine.busy = true; }
     for (const lod of sets) for (const s of lod) s.n = 0;
     const cam = KEYART && world.engine?.camera;
     if (cam) { cam.updateMatrixWorld(); frustum.setFromProjectionMatrix(m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); }
@@ -213,7 +213,8 @@ export default async function forest(ctx, world) {
     camera.getWorldDirection(fwd);
     const h = Math.hypot(fwd.x, fwd.z), yaw = Math.atan2(fwd.x, fwd.z);
     const turned = Math.abs(Math.atan2(Math.sin(yaw - lastYaw), Math.cos(yaw - lastYaw))) > TURN;
-    if (timer <= 0 || turned || Math.hypot(e.x - lastX, e.z - lastZ) > 1.5) {
+    const off = Math.abs(Math.sin(yaw - lastYaw)) + Math.hypot(e.x - lastX, e.z - lastZ) * 0.1 + Math.abs((sun?.position.x || 0) - lastSun) * 5; // (standing still: the lists hold)
+    if ((timer <= 0 && off > 0.02) || turned || Math.hypot(e.x - lastX, e.z - lastZ) > 1.5) {
       // looking nearly straight up or down: no cone; else the half-FOV across (portrait phones: narrow) + margin
       view.on = !KEYART && h > 0.25;
       if (view.on) {
@@ -224,8 +225,9 @@ export default async function forest(ctx, world) {
           view.sx = -sd.x / sh; view.sz = -sd.z / sh; view.sl = Math.min(4, sh / Math.max(1e-3, sd.y));
         } else view.sl = 0;
       }
-      refresh(e.x, e.z); lastX = e.x; lastZ = e.z; lastYaw = yaw; timer = 0.5;
+      refresh(e.x, e.z); lastX = e.x; lastZ = e.z; lastYaw = yaw; lastSun = sun?.position.x || 0; timer = 0.5;
     }
+    cover.update(camera);
   });
   // first fill so the opening frame already has trees
   if (world.engine?.camera) refresh(world.engine.camera.position.x, world.engine.camera.position.z);

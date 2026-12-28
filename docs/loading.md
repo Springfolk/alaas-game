@@ -33,3 +33,4 @@ Key art (`index.html` `#keyart`): the game's own render (inline placeholder, the
 - No WebGPU validation errors: three marks a pipeline failed (never drawn) on any error in its scope.
 - Pure-CPU load work over ~50 ms: a worker job or a bake tool; dense per-vertex terrain lookups use `terrain.heightFast`.
 - Pages caches files 10 min and replaced public files keep their names: packs and atlases load with `?k=<key>`; textures, sounds, card images and UI art with `?v=` their folder's content hash (`window.__ASSET_V__`, from `vite.config.js`; new loads go through `versioned()` or `sized()`); manifests with `cache: 'no-cache'`.
+- A browser's first load compiles ~250 pipelines: 12–14 s on an M3 Max, 4–6 s once its cache has them. Headless test browsers find most in Metal's own cache: a load time from them is a warm one.

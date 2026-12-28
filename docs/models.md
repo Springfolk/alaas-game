@@ -41,6 +41,7 @@ export default async function build(ctx, placement) {
 - Uraha: ~10 m across, ~11 m to the tie (`urasa/frame.js` `CTRL`; sources in its entry's notes). Interior materials take only the fire light, the outside only the sun. The inner bark is one watertight surface; the door cut ends inside the lintel (`DOOR.cutY`); the cover runs 20 cm into the ground.
 - Chorons hold kymys (`urasa/kymys.js` `kymysSurface`): a volume (`vol`, m³) kept level as the cup tilts; past `capacity` it spills; the surface's uv.x runs 0 (middle) → 1 (wall).
 - Дьэдьэн (`chores/dyedyen.js`): colonies at `COLONIES`, instanced per ~45 m region, on the unrendered layer beyond 80 m, berries and flowers beyond 40 m (low and phones: 45 and 25 m); the crowns nearest the eye swap to near meshes, their far instances hidden meanwhile.
+- A mesh the save shows or hides (a ribbon the player ties) is `userData.bySave`: kept out of the shipped far atlas, whose key would else miss and the phone bake it at every load.
 - An `Instances` mesh (`src/engine/instances.js`; never `InstancedMesh`) in a model is `userData.dynamic`: `merge.js` size-culls by one instance's bounds at the model's origin.
 - Yard props by the uraha (`yardlife` paths, `chores` pail) take its position from `layout.js` and its door radius from `urasa/frame.js` `DOOR.r`.
 

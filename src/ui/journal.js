@@ -365,11 +365,14 @@ export class Journal {
     const d = this.dev(), W = Math.round(w * d), H = Math.round(h * d), g = this.g2 ||= c.getContext('2d');
     if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
-    const S = U * v.sc * d, X = v.tx * d, Y = v.ty * d, r = this.inView(), n = this.land.naturalWidth;
+    const S = U * v.sc * d, X = v.tx * d, Y = v.ty * d, r = this.inView(), small = this.game?.hud?.pic;
+    // the small map's copy, already unpacked, while it has the pixels: Safari unpacks the big one anew when it has been
+    // away a while (a late frame as the book opens)
+    const land = small && S <= small.width * 1.1 ? small : this.land, n = land.naturalWidth || land.width;
     if (n) { // (only the part in view)
       const k = n / S, x0 = Math.max(0, X), y0 = Math.max(0, Y), x1 = Math.min(W, X + S), y1 = Math.min(H, Y + S);
       g.imageSmoothingQuality = k > 1.5 ? 'high' : 'low';
-      g.drawImage(this.land, (x0 - X) * k, (y0 - Y) * k, (x1 - x0) * k, (y1 - y0) * k, x0, y0, x1 - x0, y1 - y0);
+      g.drawImage(land, (x0 - X) * k, (y0 - Y) * k, (x1 - x0) * k, (y1 - y0) * k, x0, y0, x1 - x0, y1 - y0);
     }
     const m = S / (2 * M.half);
     this.tiles.each(r, (pic, x, z, s) => { const a = Math.round(X + x * m), b = Math.round(Y + z * m); g.drawImage(pic, a, b, Math.round(X + (x + s) * m) - a, Math.round(Y + (z + s) * m) - b); });
