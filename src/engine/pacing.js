@@ -97,7 +97,7 @@ const q = (v, f) => v[Math.min(v.length - 1, Math.floor(v.length * f))];
 //         late frames in the last 6 windows (a device at the budget, never 2 in one window) steps a knob at once.
 //   room  no late frame, the GPU finishes a quarter of the frames within 0.8 of the interval and the JS takes
 //         under 0.6 of it, twice in a row: 4–8% more resolution, by the room measured (not up to a scale the GPU
-//         fell behind at in the last 15 s, doubled ≤ 2 min each time the climb back fails). At full resolution a
+//         fell behind at in the last 15 s, doubled ≤ 2 min each time the climb back fails; a phone: to 0.9 of it for 2 min, ≤ 8). At full resolution a
 //         knob comes back, last first, after `knobWait` (4 s; doubled, ≤ 2 min, when a restored one fails within
 //         20 s); a slower beat comes back first (its own `beatWait`), and only when the faster one is measured to
 //         fit; while it stays (or the browser gives 30 callbacks a second: Safari in Low Power Mode), the others
@@ -152,7 +152,8 @@ export function govern(e, dt, now = performance.now()) {
     if (!cpu && e.resScale > floor + 1e-3) {
       if (g.over >= need) {
         if (sure) { // this scale is not tried again for 15 s; twice as long (≤ 2 min) each time the climb back fails
-          e.ceilWait = now - e.resUpAt < 10000 ? Math.min(120000, (e.ceilWait || 15000) * 2) : now - e.resCeilAt > 120000 ? 15000 : e.ceilWait || 15000;
+          const wait = e.thrift ? 120000 : 15000, most = wait * (e.thrift ? 4 : 8);
+          e.ceilWait = now - e.resUpAt < 10000 ? Math.min(most, (e.ceilWait || wait) * 2) : now - e.resCeilAt > most ? wait : e.ceilWait || wait;
           e.resCeil = e.resScale; e.resCeilAt = now;
         }
         const ratio = Math.max(avg / iv, deep > 0.1 ? 1.11 : 1, timed ? gpu / (iv * 1.6) : 1); // (a queue says the GPU is over, not by how much)
@@ -169,7 +170,7 @@ export function govern(e, dt, now = performance.now()) {
     if (top?.fits && now - e.knobAt > e.beatWait && top.fits(e, { gpu, js, iv, floor })) { knob(e, 1, now); e.beatRes = e.resScale; e.resScale = Math.min(e.resScale, Math.max(floor, top.scale ?? floor)); }
     else if (e.resScale < 1) {
       // as many more pixels as the GPU's time leaves room for, 4–8% a step, short of a scale that failed
-      const to = Math.min(1, e.resCeil ? e.resCeil - 0.04 : 1, e.resScale * Math.min(1.08, Math.max(1.04, Math.sqrt(iv * 0.75 / Math.max(quick, 1)))));
+      const to = Math.min(1, e.resCeil ? (e.thrift ? Math.max(floor, e.resCeil * 0.9) : e.resCeil - 0.04) : 1, e.resScale * Math.min(1.08, Math.max(1.04, Math.sqrt(iv * 0.75 / Math.max(quick, 1)))));
       if (to > e.resScale + 0.03 || (to >= 1 && !e.resCeil)) { e.resScale = to; e.resUpAt = now; }
     }
     else if (now - e.knobAt > e.knobWait) { // the other knobs come back at the beat that has room, under a slower one too

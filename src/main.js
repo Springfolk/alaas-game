@@ -40,7 +40,7 @@ const _gen = new THREE.Vector3(); // (pickFocus)
 const KEY = 'alaas-v1';
 const RATES = ['auto', 30, 45, 60, 75, 90]; // Settings: the frame rate
 const params = new URLSearchParams(location.search);
-if (params.has('remotelog') || params.has('perftest')) import('./load/remotelog.js'); // phone debugging: console + heartbeat to /__log (tools/phonelog.mjs)
+if (params.has('remotelog') || params.has('perftest') || params.has('hitchtest')) import('./load/remotelog.js'); // phone debugging: console + heartbeat to /__log (tools/phonelog.mjs)
 const audioModules = import.meta.glob('./audio/audio.js');
 // load timeline (ms since navigation) for tools/loadprof.mjs
 const mark = (k) => { (window.loadMarks ||= {})[k] = Math.round(performance.now()); event(k); };
@@ -146,6 +146,7 @@ class Game {
     this.engine.scene.traverse((o) => { if (o.isMesh && o.material?.visible === false && !o.children.length) o.visible = false; });
     this.sharpening = sharpenTextures().then(() => { this.sharp = true; mark('sharp'); closeWorkers(); this.audio?.fetchClips(); }); // 256 → the tier's size, in play
     offline(this); // the service worker; the installed app fetches the rest (src/load/offline.js)
+    if (params.has('hitchtest')) this.sharpening.then(() => import('./load/hitchtest.js')).then((m) => m.hitchTest(this)); // which background job makes frames late, on a device
     if (params.has('perftest')) this.sharpening.then(() => import('./load/perftest.js')).then((m) => m.perfTest(this)); // per-layer frame cost on a device
     this.player.onStep = (surface, speed) => this.audio?.step(surface, speed);
 
