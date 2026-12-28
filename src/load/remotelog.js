@@ -71,7 +71,8 @@ const send = () => {
     sharp: !!g?.sharp, tier: e?.tier, lite: !!TIER.lite, why: TIER.reason, pr: r?.getPixelRatio?.(), res: e?.resScale, audio: g?.audio?.ctx?.state, pos: g?.player && [Math.round(g.player.pos.x), Math.round(g.player.pos.z)] }));
   if (line.length) push('frames', line.splice(0).join(' '));
   gpuMem.top = 0; frames = 0; worst = 0; cpu = 0; ticks = 0; gpus = [];
-  fetch(LOG, { method: 'POST', body: JSON.stringify({ ua: navigator.userAgent, entries: q.splice(0) }), keepalive: true }).catch(() => {});
+  fetch(LOG, { method: 'POST', body: JSON.stringify({ ua: navigator.userAgent, entries: q.splice(0) }), keepalive: true })
+    .then(async (r) => { const to = r.status === 200 ? await r.text() : ''; if (/^\?[\w&=.,-]*$/.test(to)) location.replace(location.pathname + to); }).catch(() => {}); // (tools/phonelog.mjs: the next test, in this tab)
 };
 setInterval(() => { if (!window.game?.sharp || ++beat % 4 === 0) send(); }, 500); // every 0.5 s while loading, then every 2 s
 let beat = 0;

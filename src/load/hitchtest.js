@@ -17,6 +17,7 @@ export async function hitchTest(game) {
   const awake = await navigator.wakeLock?.request('screen').catch(() => null);
   const sixty = () => { for (const k of (e.knobs || []).filter((q) => q.fits)) k.set(e, false); e.knobs = (e.knobs || []).filter((q) => !q.fits); e.paceSkip = 0; };
   if (new URLSearchParams(location.search).get('hitchtest') === 'walk') { await walk(); return; }
+  if (new URLSearchParams(location.search).get('hitchtest') === 'stand') { await stand(); return; }
   const own = { shadows: e.lazyShadows, clouds: e.cloudMap?.render };
   const on = (jobs) => {
     e.lazyShadows = jobs.includes('shadows') ? own.shadows : () => { e.sun.shadow.autoUpdate = e.sun.shadow.needsUpdate = false; };
@@ -87,6 +88,33 @@ export async function hitchTest(game) {
     log(`costs ${spot} ${JSON.stringify(out)}`);
     e.pace = pace;
   }
+  // ?hitchtest=stand: nothing moves, a minute at full resolution against a minute below it, twice: does the device itself
+  // slow down after a while of hard work (its JS time then rises with the late frames)
+  async function stand() {
+    const secs = +new URLSearchParams(location.search).get('secs') || 60, all = {};
+    e.dynamicResolution = () => {}; note.textContent = 'Warming up'; sixty(); e.resScale = 0.85; e.applyResolution(); await wait(8000);
+    let n = 0;
+    for (const s of [0.85, 1, 1, 0.85]) {
+      note.textContent = `Standing ${++n} of 4: leave the phone alone`;
+      e.resScale = s; e.applyResolution(); sixty(); await wait(1000);
+      const frame = game.frame, parts = []; let last = 0, part = null;
+      const t0 = performance.now();
+      const timed = game.frame = (now) => {
+        const t = performance.now(), k = Math.floor((t - t0) / 5000);
+        if (part?.k !== k) parts.push(part = { k, late: 0, js: [] });
+        if (last && t - last >= 28) part.late++;
+        last = t; frame.call(game, now); part.js.push(performance.now() - t);
+      };
+      timed.logged = true;
+      await wait(secs * 1000);
+      game.frame = frame;
+      const late = parts.map((p) => p.late);
+      (all[s] ||= []).push(late.reduce((a, b) => a + b, 0));
+      log(`stand ${s} · late per 5 s: ${late.join(' ')} · js median ${parts.map((p) => p.js.sort((a, b) => a - b)[p.js.length >> 1].toFixed(0)).join(' ')}`);
+    }
+    log(`sum ${JSON.stringify(all)}`); log('done'); awake?.release();
+    note.textContent = 'Done. Keep this one tab open.';
+  }
   async function walk() {
     const govern = e.dynamicResolution, all = {}, kept = {}; // (what each way has learnt of the resolution stays its own)
     const MODES = { now: null, 'without thrift': null };
@@ -124,10 +152,10 @@ export async function hitchTest(game) {
     }
     log(`sum ${JSON.stringify(all)}`); log('done');
     awake?.release();
-    note.textContent = 'Done, thank you! You can close this.';
+    note.textContent = 'Done. Keep this one tab open.';
   }
   awake?.release();
   log(`sum ${JSON.stringify(sum)}`);
   log('done');
-  note.textContent = 'Done, thank you! You can close this.';
+  note.textContent = 'Done. Keep this one tab open.';
 }
