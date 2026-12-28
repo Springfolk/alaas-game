@@ -24,7 +24,7 @@ import { pace, govern, knob, frameDone, setRate } from './pacing.js';
 // exposure for a sunlit scene; METER_REF = its metered mean log2 luminance (post.js meter)
 const EXPOSURE = 0.98, METER_REF = -1.75;
 // (Engine.lazyShadows) s before a map is drawn again: near, far; and between the two
-const WAIT = { moved: [0.125, 0.16], sun: [0.4, 1] }, APART = 0.045;
+const WAIT = { moved: [0.125, 0.16], sun: [0.4, 1], pass: [0.6, 0.12] }, APART = 0.045;
 const NOLAZY = urlFlag('nolazy'); // ?nolazy: every frame's shadow maps (A/B)
 const SUN_DAY = new THREE.Color(0xfff5ea), SUN_LOW = new THREE.Color(0xffa060);
 
@@ -289,8 +289,8 @@ export class Engine {
     if (this.skyJobs && !this.sun.shadow.needsUpdate) { this.skyJobs.shift()(); this.did('sky'); if (!this.skyJobs.length) this.skyJobs = null; } // (not in a frame that draws a shadow map)
     cloudClock.value += dt * this.pass;
     this.clouds.update(dt, this.renderer, this.camera);
-    if (this.cloudMap) this.cloudMap.hurry = this.pass > 1;
-    this.cloudMap?.render(this.renderer, this.camera, this.sky.sunPosition.value);
+    if (this.cloudMap) this.cloudMap.hurry = this.pass > 1 ? (this.phone ? 130 : 60) : 0;
+    if (!this.sun.shadow.needsUpdate || !this.phone) this.cloudMap?.render(this.renderer, this.camera, this.sky.sunPosition.value); // (a phone: not in a frame that draws a shadow map)
     this.syncInteriors?.();
     this.meterDt = dt;
     const m = this.meter?.log2;
@@ -307,7 +307,8 @@ export class Engine {
 
   // opts.lazyShadows (phones): each of the sun's two maps re-renders only when the view moved 1.5 m or turned 8° since
   // it was drawn (at most every 1/8 s, the far one 1/6 s), when the sun or a near bird moved (0.4 s, 1 s), else every
-  // 2 s; one a frame and APART s between them (sunmaps.js), both at once only after a jump or in the time-lapse.
+  // 2 s; one a frame and APART s between them (sunmaps.js), both at once only after a jump. In the time-lapse (seen from high up, nothing
+  // stands near the eye) the far one 8×/s, the near one now and then.
   // Between, the last maps and their matrices keep (shadows of swaying leaves pause).
   // 'watch' (medium, low): on any move or turn of the view, or when a caster moved, showed or hid: `watchShadows`.
   lazyShadows(dt) {
@@ -317,10 +318,10 @@ export class Engine {
     if ((s.watch = this.opts.lazyShadows === 'watch')) return; // (lazyKnob there: watchShadows)
     c.getWorldDirection(s.f);
     let due = -1, most = 1;
-    const jump = this.pass > 1 || c.position.distanceToSquared(s.maps[0].p) > 64;
+    const pass = this.pass > 1, jump = !pass && c.position.distanceToSquared(s.maps[0].p) > 64;
     s.maps.forEach((m, i) => {
       m.t += dt;
-      const moved = c.position.distanceToSquared(m.p) > 2.25 || s.f.dot(m.d) < 0.99, wait = moved ? WAIT.moved[i] : s.sun ? WAIT.sun[i] : 2;
+      const moved = c.position.distanceToSquared(m.p) > 2.25 || s.f.dot(m.d) < 0.99, wait = pass ? WAIT.pass[i] : moved ? WAIT.moved[i] : s.sun ? WAIT.sun[i] : 2;
       if (m.t / wait > most) { most = m.t / wait; due = i; }
     });
     if (jump ? s.t < 0.125 : due < 0 || s.t < APART) return;
@@ -468,7 +469,7 @@ function makeCloudMap(onDraw) {
       const up = Math.max(L.y, 0.08), k = (CLOUD_Y - camera.position.y) / up;
       const x = Math.round((camera.position.x + L.x * k) / step) * step, z = Math.round((camera.position.z + L.z * k) / step) * step;
       const now = performance.now();
-      if (x === origin.value.x && z === origin.value.y && now - this.at < (this.hurry ? 60 : 250)) return;
+      if (x === origin.value.x && z === origin.value.y && now - this.at < (this.hurry || 250)) return;
       this.at = now; onDraw?.();
       origin.value.set(x, z);
       const prev = renderer.getRenderTarget();

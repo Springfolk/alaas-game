@@ -18,7 +18,7 @@ const SPAN = 49152, FIELD = 512;       // the coarse field read by the march: me
 const SIZE = { high: [4096, 768, 84], medium: [3072, 576, 64], low: [2048, 384, 36], mobile: [1536, 320, 34] }; // width, height, steps
 const STRIPS = 144;                    // frames a redraw takes
 const HOLD = 14, FADE = 5;             // s between redraws, s of the cross-fade
-const HURRY = { strips: 36, hold: 0, fade: 0.55 }; // the same while the time-lapse runs (engine.pass > 1)
+const HURRY = { strips: 36, phone: 64, hold: 0, fade: 0.55 }; // the same while the time-lapse runs (engine.pass > 1); a phone's strips are thinner
 
 // The billows' volume: blank until the worker's texels are in; `then` runs once they are.
 function billowVolume(then) {
@@ -202,7 +202,7 @@ export function makeClouds(engine) {
         const back = 1 - shown;
         drawStrip(r, pano[back], strip, steps);
         if (++strip === steps) { fadeT = engine.pass > 1 ? HURRY.fade : FADE; snap[back] = pend; shown = back; strip = -1; age = 0; fade = 1; }
-      } else if ((age += dt) > (engine.pass > 1 ? HURRY.hold : HOLD)) { steps = engine.pass > 1 ? HURRY.strips : STRIPS; begin(cam); drawField(r); strip = 0; }
+      } else if ((age += dt) > (engine.pass > 1 ? HURRY.hold : HOLD)) { steps = engine.pass > 1 ? (engine.phone ? HURRY.phone : HURRY.strips) : STRIPS; begin(cam); drawField(r); strip = 0; }
       place(cam);
     },
   };
