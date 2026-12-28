@@ -5,6 +5,7 @@ import { setAnisotropy, setTextureRenderer, sharpenTextures } from './engine/mat
 import { bootDone, bootFailed, restoreLost, resumeSpot, noteLive, lastRestart, PRESETS } from './engine/tier.js';
 import { VIDEO, fromOpts, toOpts, needsReload, applyLive } from './engine/video.js';
 import { releaseGeometry } from './load/release.js';
+import { bakeReady } from './load/geocache.js';
 import { offline } from './load/offline.js';
 import { World } from './world/world.js';
 import { START } from './world/layout.js';
@@ -114,6 +115,7 @@ class Game {
     // the loading view must see the world from where it will be played (again once the floors exist)
     const place = () => { if (at) this.player.place(at[0], at[1], at[2] ?? 0); else this.player.place(START.x, START.z, START.yaw); this.player.update(0); };
     this.engine.onLost = () => restoreLost(at); // lost while loading: back to this same spot (in play: where the player stands, below)
+    await bakeReady();
     await this.world.build((f, stage) => load.stage(stage, f), () => { place(); return this.preview(() => load.paint()); }); // the homestead's build code starts once the sky shows
     place();
     mark('built');

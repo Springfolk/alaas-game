@@ -5,6 +5,7 @@ import {
   uniform, vec4, Fn, output, BasicShadowFilter, positionWorld, positionView, float, exp, max, min, cameraPosition, dot, smoothstep, texture, uv,
 } from 'three/tsl';
 import { buildPost } from './post.js';
+import { packOnFirstDraw } from './pack.js';
 import { fastPMREM } from '../load/pmrem.js';
 import { leanEnvironment } from './leanenv.js';
 import { PRESETS, TIER, LITE, setTier, detectTier, bootStep, restoreLost, webgpuAdapter, gpuBroken, isPhone } from './tier.js';
@@ -14,6 +15,7 @@ import { makeClouds } from './clouds.js';
 import { sunMask } from './master.js';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { SunLightNode } from 'three/addons/lights/SunLightNode.js';
+import { SunShadowNode } from 'three/addons/lights/SunShadowNode.js';
 import { urlFlag, KEYART } from '../util.js';
 import { pace, govern, knob, frameDone, setRate } from './pacing.js';
 
@@ -87,6 +89,11 @@ export class Engine {
     setTextureMax(this.opts.texMax);
     const r = this.renderer = new THREE.WebGPURenderer({ canvas: this.canvas, antialias: false, forceWebGL: !!this.opts.webgl, trackTimestamp: this.opts.gpuTime ?? urlFlag('gputime') });
     r.library.addLight(SunLightNode, SunLight);
+    // memory no picture needs: the screen's own depth (the last pass is one flat quad), the shadow map's colour in
+    // four channels (nothing reads it; a pass must have one)
+    if (this.opts.post) r.depth = false;
+    const target = SunShadowNode.prototype.setupRenderTarget;
+    if (!target.lean) (SunShadowNode.prototype.setupRenderTarget = function (...a) { const o = target.apply(this, a); o.shadowMap.texture.format = THREE.RedFormat; return o; }).lean = true;
     // device lost (the OS took the GPU back: memory pressure, a GPU reset, a page long hidden): restored by a reload
     // at the same quality, where the player stood (main.js onLost; while loading, tier.js restoreLost)
     const lost = r.onDeviceLost.bind(r);
@@ -98,6 +105,7 @@ export class Engine {
     r.toneMappingExposure = 1;
     await r.init();
     this.backend = r.backend.isWebGPUBackend ? 'webgpu' : 'webgl2';
+    packOnFirstDraw(r);
     // Instance matrices go in instanced vertex buffers, uploaded when they change: three's other path (up to ~1000
     // instances: a uniform buffer) writes every one whole on every frame, per pass, and its copy for the velocity
     // pass again (the yard: 0.5 MB a frame of unchanged matrices). Read while the shaders build: before any does.

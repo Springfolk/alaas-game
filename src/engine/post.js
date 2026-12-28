@@ -128,7 +128,7 @@ export function buildPost(engine) {
   })();
   // phones (no TRAA): FXAA on the graded display-space image (its edge search needs gamma, not linear HDR); ?noaa: none
   // (graded is display-referred 0–1: FXAA reads it from 8 bits, not half floats)
-  pipe.outputNode = taa || urlFlag('noaa') || engine.opts.aa === 'none' ? graded : fxaa(rtt(graded, null, null, { type: THREE.UnsignedByteType }));
+  pipe.outputNode = taa || urlFlag('noaa') || engine.opts.aa === 'none' ? graded : fxaa(rtt(graded, null, null, { type: THREE.UnsignedByteType, depthBuffer: false }));
   engine.graded = graded; // (tools/iphone.mjs: the 'no fxaa' A/B)
 
   // exposure meter: mean log2 luminance of the anti-aliased frame, centre-weighted, read back on the CPU

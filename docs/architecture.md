@@ -13,6 +13,7 @@
 | `src/engine/merge.js` · `lod.js` | after the homestead (`?nomerge` off): a depth-only shadow proxy per model (layer 2); impostors per cluster (8 azimuths, one instanced draw, also in the lake mirror); parts under ~2.5 px → layer 30 (moving ones sized where they are); casters under 6 px cast no shadow |
 | `src/engine/post.js` | [GTAO, high] → TRAA (phones: FXAA at the end) → sharpen → glare → time-of-day tint, AgX look → vignette, grain; 64×36 luminance meter every 0.15 s |
 | `src/engine/interiors.js` | sky occlusion inside urasa, balagan (+ khoton), ampaar, from `layout.js` placements |
+| `src/engine/pack.js` | 8-bit normals and colours, packed before a geometry's first draw |
 | `src/engine/materials.js` · `master.js` · `leanenv.js` | `pbr(id)`/`maps(id)`/`tex()` for `public/assets/tex/<id>/` (diff, nor, arm) · master materials, homestead light set (`docs/materials.md`) · low/mobile sky light |
 | `src/world/terrain.js` · `ground.js` | pure height/forest/splat functions (hollow, lake, homestead pads) · warped ground grid (4×4 tiles) + splat material |
 | `src/world/layout.js` · `world.js` | every placement, the start spot · builds terrain, models, nature; colliders, floors, interactables, updaters |

@@ -198,7 +198,7 @@ function groundMaterial() {
   mat.metalnessNode = float(0);
   // rough soil has almost no specular: kills the grey sky sheen at grazing angles
   mat.specularIntensityNode = mix(float(0.25), float(0.8), wet);
-  mat.normalNode = normalMap(layerOf('nor').rgb.mul(2).sub(1).normalize().mul(0.5).add(0.5));
+  mat.normalNode = normalMap(layerOf('nor'));
   mat.name = 'ground';
   mat.userData.hooks = H; // filled by src/nature/grass.js
   // resolves once every map has its image (world.js shows the ground then, not black)
