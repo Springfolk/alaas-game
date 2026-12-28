@@ -36,7 +36,7 @@ anything that catches your eye and find out what it is, in Sakha, English or Rus
 </table>
 
 ## What you can do
-- **Look closer.** 59 things and ideas to discover, from the birch-bark urasa to the kymys cups, with 78 photographs and drawings.
+- **Look closer.** 62 things and ideas to discover, from the birch-bark urasa to the kymys cups, with 78 photographs and drawings.
 - **Lend a hand.** Mow hay with a Sakha scythe, split firewood, set a fish trap, churn kymys, fold a birch-bark
   vessel, watch a knife being forged.
 - **Be a good guest.** Feed the fire, share kymys with it, tie a ribbon on the serge, play the khomus. Sacred

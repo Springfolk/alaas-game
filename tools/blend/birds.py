@@ -1,4 +1,5 @@
-# The birds seen near (src/nature/life/flock.js): the carrion crow (тураах), the black kite (элиэ), the wild duck (кус), each
+# The birds seen near (src/nature/life/flock.js): the carrion crow (тураах), the black kite (элиэ), the wild duck (кус), the
+# great spotted woodpecker (тиит тоҥсоҕойо), each
 # in parts about its own joints: beak and flight towards +Z, left +X. Every quill is its own blade.
 # Run: blender -b --factory-startup -P tools/blend/birds.py -- [preview.jpg]
 import os, sys
@@ -140,16 +141,43 @@ bird('duck', dict(paint=duck, fluff=.0035,
     fold=[((.050, .034, .115), .008, .016), ((.074, .034, .075), .014, .032), ((.080, .030, .015), .014, .040), ((.072, .032, -.055), .012, .036), ((.050, .036, -.125), .008, .022), ((.032, .040, -.165), .003, .008)], quills=(.062, .018, -.020, .185, .0125, 7), droop=-.012,
     wing=(.185, .27, .130, .10, 10, .046, .14), taper=.42, sec=10, leg=(.075, .0042), toes=((-.45, .62), (0, .70), (.45, .62), (math.pi, .2)), web=2.6))
 
+# ---- the great spotted woodpecker (a cock): black and white, a red nape and vent, stiff pointed tail quills, a chisel bill
+def woodpecker(part, p, n):
+    BK, WH, RED = (.017, .017, .021), (.66, .62, .53), (.50, .022, .014)
+    k = .88 + .3 * bar(p, 1.6)
+    if part == 'head':
+        if p.z > .0245: return (.045, .045, .05)
+        if abs(p.x) > .0133 and p.y > .0028 and .0070 < p.z < .0152: return (.03, .008, .008)
+        if p.y > .0095 or p.z < -.013 and p.y > 0: return [c * k for c in (RED if p.z < -.004 else BK)]
+        if p.y < -.0035 and p.y > -.0085 and abs(p.x) > .006: return [c * k for c in BK]  # the stripe back from the bill
+        return [c * k for c in WH]
+    if part == 'leg': return (.12, .12, .115) if p.y < -.018 else [c * k for c in WH]
+    if part == 'tail': return [c * k for c in (WH if abs(p.x) > .011 and math.sin(p.z * 420) > 0 else BK)]
+    if part == 'fold':
+        if p.y > .008 and -.012 < p.z < .034 and p.x > .017: return [c * k for c in WH]  # the white shoulder
+        return [c * k for c in (WH if p.z < -.012 and math.sin(p.z * 560) > .35 else BK)]
+    if part in ('arm', 'hand'): return [c * k for c in (WH if math.sin(p.z * 420) > .35 and p.z < -.018 else BK)]
+    if p.z < -.030 and n.y < .1: return [c * k for c in RED]
+    return [c * k for c in mix3(WH, BK, smooth(.05, .45, n.y))]
+bird('woodpecker', dict(paint=woodpecker, fluff=.0014,
+    body=[((0, .006, -.074), .006, .005), ((0, .003, -.060), .015, .012), ((0, 0, -.040), .022, .021), ((0, -.002, -.014), .027, .027), ((0, -.002, .012), .028, .028), ((0, .002, .036), .025, .026), ((0, .007, .055), .020, .021), ((0, .012, .068), .0165, .017), ((0, .015, .077), .013, .0135)],
+    head=[((0, -.006, -.020), .0125, .0125), ((0, .000, -.010), .0155, .0155), ((0, .003, .004), .0158, .0155), ((0, .003, .014), .0135, .0130), ((0, .0015, .021), .0095, .0095), ((0, .000, .0265), .0058, .0062)],
+    bill=[[((0, .0012, .022), .0048, .0044), ((0, .0012, .034), .0036, .0034), ((0, .0004, .046), .0022, .0022), ((0, -.0002, .0535), .0006, .0010)], [((0, -.0026, .022), .0042, .0026), ((0, -.0020, .036), .0028, .0020), ((0, -.0010, .049), .0008, .0008)]],
+    eye=(.0146, .0060, .0112, .0029), tail=(.092, .0066, 8, .12, -.30),
+    fold=[((.016, .017, .056), .004, .008), ((.025, .015, .038), .007, .017), ((.028, .010, .014), .0065, .021), ((.026, .006, -.014), .0055, .019), ((.020, .003, -.044), .0035, .013), ((.014, .002, -.064), .0015, .005)], quills=(.024, -.004, .004, .108, .0064, 8), droop=.002,
+    wing=(.092, .135, .088, .072, 10, .058, .20), taper=.26, sec=9, leg=(.046, .0021), toes=((-.35, .42), (.35, .46), (math.pi - .4, .34), (math.pi + .3, .40)), web=.9))
+
 export(OUT, parts)
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 if args:
     I = ((1, 1, 1), 0, .6); it = []
-    J = dict(crow=((0, .050, .160), (0, .012, -.135), (.040, .040, .085), .205), kite=((0, .022, .165), (0, .008, -.165), (.046, .034, .09), .33), duck=((0, .118, .160), (0, .034, -.175), (.055, .034, .085), .185))
+    J = dict(crow=((0, .050, .160), (0, .012, -.135), (.040, .040, .085), .205), kite=((0, .022, .165), (0, .008, -.165), (.046, .034, .09), .33), duck=((0, .118, .160), (0, .034, -.175), (.055, .034, .085), .185), woodpecker=((0, .020, .078), (0, .006, -.062), (.020, .017, .044), .092))
+    if 'one' in args: J = {args[-1]: J[args[-1]]}
     for k, (n, (hd, tl, sh, A)) in enumerate(J.items()):
-        q = lambda s: parts[f'{n}.{s}']; X = (k - 1) * 1.25
+        q = lambda s: parts[f'{n}.{s}']; X = (k - 1) * 1.25 if len(J) > 1 else 0
         for z, op in ((.0, 0), (-.0, 1)):
-            O = Vector((X - (.0 if op else 0), .32 if op else -.12, 0)); put = lambda s, d, r=(0, 0, 0): it.append((q(s), tuple(O + Vector(d)), r, *I))
+            O = Vector((X, (.32 if op else -.12) * (1 if len(J) > 1 else .45), 0)); put = lambda s, d, r=(0, 0, 0): it.append((q(s), tuple(O + Vector(d)), r, *I))
             put('body', (0, 0, 0)); put('head', hd); put('tail', tl)
             if op: put('armL', sh); put('handL', (sh[0] + A, sh[1], sh[2])); put('armR', (-sh[0], sh[1], sh[2])); put('handR', (-sh[0] - A, sh[1], sh[2]))
-            else: put('foldL', (0, 0, 0)); put('foldR', (0, 0, 0)); put('leg', (.03, -.03, 0)); put('leg', (-.03, -.03, 0))
-    preview(args[0], it, 2.2, cam=(.75, .62, .55), res=(1800, 1100))
+            else: put('foldL', (0, 0, 0)); put('foldR', (0, 0, 0)); put('leg', (.03, -.03, 0) if len(J) > 1 else (.012, -.018, 0)); put('leg', (-.03, -.03, 0) if len(J) > 1 else (-.012, -.018, 0))
+    preview(args[0], it, 2.2 if len(J) > 1 else .42, cam=(.75, .62, .55), res=(1800, 1100))

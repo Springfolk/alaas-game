@@ -14,7 +14,7 @@ page.on('pageerror', (e) => errs.push(e.message));
 const stale = []; // a baked piece out of date (geometry generated or atlas baked at load): fails the check
 page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); else if (/npm run bake-/.test(m.text())) stale.push(m.text()); });
 const ROUTE = [[62, -211, 1.69], [30, -212, 1.5], [9, -214, 1.2], [4, -205, -1.4], [0.4, -205.6, -1.4], [-14, -203, 0], [-17, -200, 2],
-  [3, -186, 3], [26, -225, 0.5], [40, -203, -2], [14, -170, 3.1], [6, -100, 3.1], [6, -66, Math.PI], [-60, -330, 0.3], [62, -211, 1.69]];
+  [3, -186, 3], [26, -225, 0.5], [40, -203, -2], [14, -170, 3.1], [6, -100, 3.1], [6, -66, Math.PI], [-60, -330, 0.3], [-28, -335, 0], [-46, -337, 1.2], [41, -343, 0], [62, -211, 1.69]];
 let res;
 for (let attempt = 1; ; attempt++) try { // Vite reloads the page when files change: retry
   await page.goto(`http://127.0.0.1:${port}/?auto&${query}`, { waitUntil: 'domcontentloaded' });

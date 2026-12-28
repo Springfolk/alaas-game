@@ -20,7 +20,8 @@ const KEYS = globalThis.__GEO_KEYS__;
 export const baking = urlFlag('bakegeo') && !!KEYS;
 const off = urlFlag('nogeo') || !KEYS || typeof DecompressionStream === 'undefined';
 if (!KEYS) console.info('geo: no source keys in the page (a dev server started before vite.config.js?): geometry generated at load');
-const hex = (s) => (strHash(s) >>> 0).toString(16).padStart(8, '0');
+// (numbers to 6 places: Safari's sin and atan2 differ from Chrome's in the last digit)
+const hex = (s) => (strHash(s.replace(/-?\d+\.\d{7,}(?:e-?\d+)?/g, (n) => +(+n).toFixed(6))) >>> 0).toString(16).padStart(8, '0');
 const manifest = off || baking ? Promise.resolve(null)
   : fetch(BASE + 'manifest.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 // key '*': never shipped (the tool's SKIP), generated without a warning

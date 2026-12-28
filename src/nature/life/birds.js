@@ -177,7 +177,7 @@ function birdMaterial() {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _r = new THREE.Vector3();
 const UP = new THREE.Vector3(0, 1, 0);
 
-class Bird {
+export class Bird {
   constructor(sp, kind) {
     this.sp = sp; this.kind = kind;
     this.pos = new THREE.Vector3(0, -500, 0); this.vel = new THREE.Vector3(1, 0, 0);

@@ -8,6 +8,8 @@ import { makeTree } from './trees/gen.js';
 import { barkMaterial, leafMaterial, U } from './trees/materials.js';
 import { buildImpostors } from './trees/impostor.js';
 import { buildDeadwood } from './trees/deadwood.js';
+import { TRAIL } from '../world/trail.js';
+import { buildGroundCover } from './trees/groundcover.js';
 import { buildCanopyBand, canopyGeometry } from './trees/canopy.js';
 import { geoBuild, section } from '../load/geocache.js';
 import { scatterTrees } from './trees/scatter.js';
@@ -46,7 +48,11 @@ export default async function forest(ctx, world) {
   const bySp = {}; // variant indices per kind, in the order the variants are made below
   let nv = 0;
   for (const [sp, n, o = {}] of VARIANTS) for (let i = 0; i < n; i++) (bySp[o.kind || sp] ||= []).push(nv++);
-  const keep = PLACEMENTS.map((p) => ({ x: p.x, z: p.z, r: p.model === 'sacred-birch' ? 60 : (p.pad || 6) + 12 }));
+  const keep = PLACEMENTS.map((p) => ({ x: p.x, z: p.z, r: p.clear ?? (p.model === 'sacred-birch' ? 60 : (p.pad || 6) + 12) }));
+  for (let i = 0; i < TRAIL.length - 1; i++) { // no tree on the game trail
+    const [ax, az] = TRAIL[i], [bx, bz] = TRAIL[i + 1], n = Math.ceil(Math.hypot(bx - ax, bz - az));
+    for (let k = 0; k < n; k++) keep.push({ x: ax + (bx - ax) * k / n, z: az + (bz - az) * k / n, r: 1.1 });
+  }
   // debug: `?trees` lines every variant up on the meadow at z = −120 (x = −60 + 9·i), plus shrubs
   const lineUp = urlFlag('trees') ? nv : 0;
   const args = { bySp, keep, far: FAR, lineUp };
@@ -117,6 +123,9 @@ export default async function forest(ctx, world) {
   const dead = buildDeadwood(world, trees, { keep });
   dead.object.traverse((o) => o.layers.set(1));
   world.scene.add(dead.object);
+  const cover = buildGroundCover(world);
+  cover.object.traverse((o) => o.layers.set(1));
+  world.scene.add(cover.object);
   world.engine?.camera.layers.enable(1);
 
   // ---------- colliders for near trunks (a fixed pool, refilled as the player moves) ----------

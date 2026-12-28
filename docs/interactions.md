@@ -53,6 +53,8 @@ Code: input flow in `src/main.js` (`act`, `put`, `run`, `inspect`, `read`, `actO
 
 ## What lies beyond
 - White cranes (`src/nature/life/kytalyk.js`): a pair at one of three places in the far meadows (`SPOTS`), heard from afar. Within 40 m of someone not running they dance (24 s: bows, the call, leaps, a turn round each other); the view narrows on them (`player.gazeTo`) and 6 s of watching finds their card. A runner within 52 m or anyone within 10 m: they fly to the next place. On the stage they dance too.
+- Woodpecker (`src/nature/life/woodpecker.js`): on one of three dead larches (`snag.js`) by the game trail of the north forest (`trail.js`, from the north post); its drumming carries. It drums, chisels (chips fall), hitches along the trunk; 2.6 s of watching within 17 m finds its card; within 4.2 m it flies to the next larch.
+- By the same trail: the larch of the mistress of the land (`ribbon-larch.js`) and the bear's signs (`bear-signs.js`), looked at only.
 - One kite circles low over the nearest hitching post not yet found (`birds.js` `lead`).
 
 ## Hints (`src/interact/hints.js` `next()`, `game.hints`)
