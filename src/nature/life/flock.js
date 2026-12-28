@@ -8,7 +8,7 @@ import {
   normalGeometry, positionPrevious, positionWorld, cameraPosition, cameraViewMatrix, varyingProperty, faceDirection,
 } from 'three/tsl';
 import { blendParts } from '../../models/blend.js';
-import { damp, rand } from '../../util.js';
+import { damp, rand, KEYART } from '../../util.js';
 
 const BODY = 0, HEAD = 1, NECK = 2, TAIL = 3, FOLD = 4, ARM = 5, HAND = 6, LEG = 7;
 // the joints (m, the model's own scale): where a part's origin sits on the body; `size`: the species' scale
@@ -89,7 +89,9 @@ function material(W) {
 }
 
 const NAMES = ['iA', 'iB', 'iC', 'iD', 'iE', 'iPA', 'iPB'], STRIDE = NAMES.length * 4;
-// → { write(dt) }: `birds` by kind, posed and sent each frame
+// → { write(dt) }: `birds` by kind, posed each frame; sent and drawn only while in view (a bird is ~4,500 triangles) or
+// casting a shadow near. Each keeps its own row of numbers (`b.row`)
+const _f = new THREE.Frustum(), _m = new THREE.Matrix4(), _s = new THREE.Sphere();
 export async function buildFlock(world, birds, { W, eye }) {
   const parts = await blendParts('birds'), mat = material(W), sets = [], engine = world.engine;
   for (const kind of Object.keys(KIND)) {
@@ -103,7 +105,7 @@ export async function buildFlock(world, birds, { W, eye }) {
     const mesh = new THREE.Mesh(g, mat); mesh.name = 'flock-' + kind;
     mesh.frustumCulled = false; mesh.castShadow = kind === 'crow'; mesh.receiveShadow = kind !== 'kite'; mesh.userData.dynamic = true;
     world.scene.add(mesh); sets.push({ kind, list, ib, size: KIND[kind].size, mesh });
-    for (const b of list) Object.assign(b, { hp: 0, hy: 0, np: 0, bp: 0, tuck: 1, tp: 0, stride: 0, st: 0, lookT: rand(0, 3), look: 0, prev2: null });
+    for (const b of list) Object.assign(b, { hp: 0, hy: 0, np: 0, bp: 0, tuck: 1, tp: 0, stride: 0, st: 0, lookT: rand(0, 3), look: 0, prev2: false, row: new Float32Array(STRIDE) });
   }
   const pose = (b, kind, dt) => {
     let hp = 0.12, np = 0, bp = 0, tuck = 1, tp = 0, st = 0, k = 7;
@@ -123,18 +125,23 @@ export async function buildFlock(world, birds, { W, eye }) {
     sets,
     write(dt) {
       let stir = false;
+      const cam = engine.camera, cull = !!window.game?.complete && !KEYART, far = (engine.opts?.shadowFar || 150) + 15; // (the loader draws them all, to build their shaders)
+      if (cull) { cam.updateMatrixWorld(); _f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); }
+      const seen = (x, y, z) => { _s.center.set(x, y, z); _s.radius = 1.2 + 0.05 * Math.hypot(x - cam.position.x, z - cam.position.z); return _f.intersectsSphere(_s); };
       for (const { kind, list, ib, size, mesh } of sets) {
-        const a = ib.array;
-        if (kind === 'crow') { mesh.castShadow = list.some((b) => b.shown && Math.hypot(b.pos.x - eye.x, b.pos.z - eye.z) < (engine.opts?.shadowFar || 150) + 15); mesh.userData.shadowCulled = !mesh.castShadow; } // (14k triangles in each shadow map; shadowCulled: the loader still builds its shader)
-        list.forEach((b, i) => {
+        let n = 0;
+        if (kind === 'crow') { mesh.castShadow = list.some((b) => b.shown && Math.hypot(b.pos.x - eye.x, b.pos.z - eye.z) < far); mesh.userData.shadowCulled = !mesh.castShadow; } // (14k triangles in each shadow map; shadowCulled: the loader still builds its shader)
+        list.forEach((b) => {
           if (!b.frozen) pose(b, kind, dt);
-          const o = i * STRIDE, v = b.pos, f = b.fwd, up = kind === 'duck' && b.mode === 'swim' ? 0.035 : 0, s = b.shown ? size : 0;
-          if (b.prev2) a.copyWithin(o + 20, o, o + 8); // (last frame's place and heading)
-          a.set([v.x, v.y + up, v.z, s, f.x, f.y, f.z, b.roll, b.phase % (Math.PI * 200), b.amp, b.fold, b.dih, b.hp, b.hy, b.np, b.stride % (Math.PI * 200), b.bp, b.tuck, b.tp, b.st], o);
-          if (!b.prev2) { a.copyWithin(o + 20, o, o + 8); b.prev2 = true; }
+          const a = b.row, v = b.pos, f = b.fwd, up = kind === 'duck' && b.mode === 'swim' ? 0.035 : 0, s = b.shown ? size : 0;
+          if (b.prev2) a.copyWithin(20, 0, 8); // (last frame's place and heading)
+          a.set([v.x, v.y + up, v.z, s, f.x, f.y, f.z, b.roll, b.phase % (Math.PI * 200), b.amp, b.fold, b.dih, b.hp, b.hy, b.np, b.stride % (Math.PI * 200), b.bp, b.tuck, b.tp, b.st]);
+          if (!b.prev2) { a.copyWithin(20, 0, 8); b.prev2 = true; }
+          if (!cull || (b.shown && (seen(v.x, v.y, v.z) || (engine.reflector && seen(v.x, 2 * eye.level - v.y, v.z)) || (kind === 'crow' && Math.hypot(v.x - eye.x, v.z - eye.z) < far)))) ib.array.set(a, n++ * STRIDE);
           if (kind === 'crow' && !stir) stir = (b.mode !== 'ground' || b.walk > 0) && Math.abs(v.x - eye.x) + Math.abs(v.z - eye.z) < 30;
         });
-        ib.needsUpdate = true;
+        mesh.visible = n > 0; mesh.geometry.instanceCount = Math.max(1, n);
+        if (n) ib.needsUpdate = true;
       }
       shade -= dt; if (stir && shade < 0) { shade = engine.opts?.lazyShadows === 'watch' ? 0 : 0.3; engine.sunStep?.(); } // a crow near casts a shadow: the kept maps are drawn anew with it
     },

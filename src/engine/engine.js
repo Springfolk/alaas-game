@@ -24,7 +24,7 @@ import { pace, govern, knob, frameDone, setRate } from './pacing.js';
 // exposure for a sunlit scene; METER_REF = its metered mean log2 luminance (post.js meter)
 const EXPOSURE = 0.98, METER_REF = -1.75;
 // (Engine.lazyShadows) s before a map is drawn again: near, far; and between the two
-const WAIT = { moved: [0.125, 0.16], sun: [0.4, 1], thrift: [1.2, 2.5], pass: [0.6, 0.12] }, APART = 0.045;
+const WAIT = { moved: [0.125, 0.16], sun: [0.4, 1], pass: [0.6, 0.12] }, APART = 0.045;
 const NOLAZY = urlFlag('nolazy'); // ?nolazy: every frame's shadow maps (A/B)
 const SUN_DAY = new THREE.Color(0xfff5ea), SUN_LOW = new THREE.Color(0xffa060);
 
@@ -155,7 +155,7 @@ export class Engine {
     this.cloudCover = cloudCover;    // noise threshold: lower = more of the ground in shadow
     // The coarse cloud field is rendered into a small texture around the view (cloudMap, 4×/s) and
     // sampled per pixel, instead of three noise octaves in every lit pixel.
-    const cm = this.cloudMap = makeCloudMap(() => this.did('cloudmap')); this.setThrift(!!this.phone);
+    const cm = this.cloudMap = makeCloudMap(() => this.did('cloudmap'));
     sun.colorNode = Fn(() => {
       const L = this.sky.sunPosition;
       const up = max(L.y, 0.08);
@@ -240,10 +240,6 @@ export class Engine {
     this.haze.sun.value.r = Math.max(0, this.haze.sun.value.r); this.haze.sun.value.g = Math.max(0, this.haze.sun.value.g); this.haze.sun.value.b = Math.max(0, this.haze.sun.value.b);
     this.haze.color.value.copy(horizon).sub(this.haze.sun.value.clone().multiplyScalar(hg(0)));
   }
-  // Phones: a frame with any background job in it is late far more often than one without (docs/smoothness.md), so there
-  // are few: the cloud-shadow map 1×/s, the standing view's shadows and the sky's light rarer (WAIT.thrift,
-  // daytime.js), and a resolution that failed is not climbed back to for minutes (pacing.js). Off: ?hitchtest=walk.
-  setThrift(on) { this.thrift = on; if (this.cloudMap) this.cloudMap.every = on ? 1000 : 0; this.resCeil = 0; this.ceilWait = 0; }
   // the sun has moved on a little (src/world/daytime.js Clock): the kept shadow maps are drawn anew with it
   sunStep() { if (this._lazy) this._lazy.sun = true; }
   // What this frame did besides drawing the view (?remotelog names it beside a slow frame).
@@ -311,7 +307,7 @@ export class Engine {
   }
 
   // opts.lazyShadows (phones): each of the sun's two maps re-renders only when the view moved 1.5 m or turned 8° since
-  // it was drawn (at most every 1/8 s, the far one 1/6 s), when the sun or a near bird moved (1.2 s, 2.5 s), else every
+  // it was drawn (at most every 1/8 s, the far one 1/6 s), when the sun or a near bird moved (0.4 s, 1 s), else every
   // 2 s; one a frame and APART s between them (sunmaps.js), both at once only after a jump. In the time-lapse (seen from high up, nothing
   // stands near the eye) the far one 8×/s, the near one now and then.
   // Between, the last maps and their matrices keep (shadows of swaying leaves pause).
@@ -326,7 +322,7 @@ export class Engine {
     const pass = this.pass > 1, jump = !pass && c.position.distanceToSquared(s.maps[0].p) > 64;
     s.maps.forEach((m, i) => {
       m.t += dt;
-      const moved = c.position.distanceToSquared(m.p) > 2.25 || s.f.dot(m.d) < 0.99, wait = pass ? WAIT.pass[i] : moved ? WAIT.moved[i] : s.sun ? (this.thrift ? WAIT.thrift : WAIT.sun)[i] : 2;
+      const moved = c.position.distanceToSquared(m.p) > 2.25 || s.f.dot(m.d) < 0.99, wait = pass ? WAIT.pass[i] : moved ? WAIT.moved[i] : s.sun ? WAIT.sun[i] : 2;
       if (m.t / wait > most) { most = m.t / wait; due = i; }
     });
     if (jump ? s.t < 0.125 : due < 0 || s.t < APART || (this.busy && most < 1.5)) return; // (busy: the tree lists were filled this frame, world.update)
@@ -455,8 +451,7 @@ const WEBKIT = typeof navigator !== 'undefined' && /AppleWebKit/.test(navigator.
 // The coarse cloud field (sky.js cloudField, what cloud shadows use) over CLOUD_SPAN m of the cloud plane
 // around where the view's ground looks up to through the sun, in a 512² half-float texture (16 m texels;
 // the finest octave is ~110 m). Its texels stand on the plane and wrap round (a place is always the same texel), so a
-// moved view only changes what the far edge, 4 km off, holds. Redrawn 4×/s or when the view moves a texel; on phones
-// once a second (`every`; the clouds drift a texel in ~3 s).
+// moved view only changes what the far edge, 4 km off, holds. Redrawn 4×/s or when the view moves a texel.
 const CLOUD_SPAN = 8192;
 function makeCloudMap(onDraw) {
   const N = 512;
@@ -474,12 +469,12 @@ function makeCloudMap(onDraw) {
   const quad = new THREE.QuadMesh(mat);
   const step = CLOUD_SPAN / N;
   return {
-    rt, at: -1e9, every: 0, // ms; 0: 4×/s and on a texel's move
+    rt, at: -1e9,
     render(renderer, camera, L) {
       const up = Math.max(L.y, 0.08), k = (CLOUD_Y - camera.position.y) / up;
       const x = Math.round((camera.position.x + L.x * k) / step) * step, z = Math.round((camera.position.z + L.z * k) / step) * step;
-      const now = performance.now(), far = Math.max(Math.abs(x - origin.value.x), Math.abs(z - origin.value.y));
-      if ((this.every ? far < CLOUD_SPAN / 4 : !far) && now - this.at < (this.hurry || this.every || 250)) return;
+      const now = performance.now();
+      if (x === origin.value.x && z === origin.value.y && now - this.at < (this.hurry || 250)) return;
       this.at = now; onDraw?.();
       origin.value.set(x, z);
       const prev = renderer.getRenderTarget();

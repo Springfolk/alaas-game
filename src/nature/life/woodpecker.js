@@ -108,6 +108,7 @@ export async function buildWoodpecker(ctx, world, { W }) {
       }
     }
     if (d < 260 || !g?.complete) flock.write(dt);
+    else flock.sets[0].mesh.visible = false;
     chipsStep(dt);
     // watched: the eyes narrow on it, and its card is found
     if (me && g?.player && mode === 'cling' && d < SEEN) {

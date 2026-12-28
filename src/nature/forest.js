@@ -227,6 +227,7 @@ export default async function forest(ctx, world) {
       }
       refresh(e.x, e.z); lastX = e.x; lastZ = e.z; lastYaw = yaw; lastSun = sun?.position.x || 0; timer = 0.5;
     }
+    cover.update(camera);
   });
   // first fill so the opening frame already has trees
   if (world.engine?.camera) refresh(world.engine.camera.position.x, world.engine.camera.position.z);

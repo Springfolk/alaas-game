@@ -63,7 +63,6 @@ export class Clock {
     const e = this.engine;
     lightAt(e, this.h);
     e.sunStep();
-    if (this.s > (e.thrift && e.sunElev > 15 ? SKY * 2 : SKY)) { // (phones, a high sun: its light hardly changes)
-      this.s = 0; e.bakeSkySoon(); }
+    if (this.s > SKY) { this.s = 0; e.bakeSkySoon(); }
   }
 }

@@ -10,8 +10,7 @@ Targets: 60 fps, on phones as many as they hold without heating (adaptive: 30, 4
 - `govern` (every ~0.5 s of frames) reads late frames (refreshes skipped on `pace`'s grid), the frame's JS time and when the GPU finished each frame (`Engine.frameDone`: WebGPU queue promise, WebGL2 fence). Safari goes by late frames alone: its WebGPU reports a frame done a paced frame after the submit at any load (`Engine.frameDone`), its WebGL2 fences cost over 1 ms each (the first 30).
 - While the journal or the pause is up (`Engine.govHold`) `govern` measures nothing and changes nothing; play starts a fresh window.
 - Over (late frames, or the GPU behind; or JS over 0.75 of the interval with 2 late frames in 3 s): 5–20% fewer pixels a step, down to the tier's floor; within 2.5 s of a step up, the first window over steps back. At the floor, or when the JS alone is the limit, `KNOBS` one at a time: shadow range ×0.7 → lake mirror ×0.6 → lazy shadows (desktop; `docs/performance.md`) → a slower beat (60 → 45 → 30; 120 Hz 60 → 40 → 30; phones at last 20). No knob builds a shader.
-- Room (no late frame, a quarter of frames done by the GPU within 0.8 of the interval, JS under 0.6): 4–8% more pixels; a slower beat comes back first, only when the faster one is measured to fit (untimed: when its JS fits, at the floor); the other knobs come back under a slower beat that has room. A rate held with little to spare is not probed. A phone's failed resolution is not tried again for 2–8 min: up to 0.9 of it meanwhile.
-- On an iPhone 14 Pro at 60 a frame without a background job (shadow map, sky piece, cloud map, tree lists) is late 0.1–0.4% of the time, one with any 1–6%: few jobs matter more than small ones.
+- Room (no late frame, a quarter of frames done by the GPU within 0.8 of the interval, JS under 0.6): 4–8% more pixels; a slower beat comes back first, only when the faster one is measured to fit (untimed: when its JS fits, at the floor); the other knobs come back under a slower beat that has room. A rate held with little to spare is not probed.
 - Safari in macOS Low Power Mode gives rAF 30 times a second: 30 fps there, at full quality.
 - F3 shows `res` (% of native), the knobs on and the GPU's ms.
 
@@ -34,3 +33,4 @@ Targets: 60 fps, on phones as many as they hold without heating (adaptive: 30, 4
 
 ## Not measurable here
 A real phone's GPU, 120 Hz displays (only in `pace-sim`), iOS Safari on WebGPU (the Simulator has none), Chrome's shader cache for a returning player (headless starts with a fresh profile).
+- iPhone 14 Pro: the display's refresh drifts against an exact 60 Hz, a whole frame in ~21 s (`phase` lines of `?remotelog`); frames run late in ~4 s of each ~22 s round. A smooth stretch under 22 s proves nothing.
