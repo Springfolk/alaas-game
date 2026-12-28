@@ -16,8 +16,9 @@
 | `src/engine/materials.js` · `master.js` · `leanenv.js` | `pbr(id)`/`maps(id)`/`tex()` for `public/assets/tex/<id>/` (diff, nor, arm) · master materials, homestead light set (`docs/materials.md`) · low/mobile sky light |
 | `src/world/terrain.js` · `ground.js` | pure height/forest/splat functions (hollow, lake, homestead pads) · warped ground grid (4×4 tiles) + splat material |
 | `src/world/layout.js` · `world.js` | every placement, the start spot · builds terrain, models, nature; colliders, floors, interactables, updaters |
+| `src/world/trail.js` | the game trail of the north forest: ground, grass, trees and ground cover keep to it |
 | `src/models/*.js` | one module per placed thing (`docs/models.md`) |
-| `src/nature/*.js` | after the models: `forest.js` + `trees/` (larch/birch/pine, impostors, canopy, deadwood; `?trees`, `?noforest`), `grass.js` (blades, flowers, shore plants; `natureField`/`natureWind`), `lake.js` (planar mirror), `life.js` + `life/` (far birds `birds.js`, crows, kites and ducks `flock.js`, the white cranes `kytalyk.js`, insects, motes, lake ripples) |
+| `src/nature/*.js` | after the models: `forest.js` + `trees/` (larch/birch/pine, impostors, canopy, deadwood, `groundcover.js`; `?trees`, `?noforest`), `grass.js` (blades, flowers, shore plants; `natureField`/`natureWind`), `lake.js` (planar mirror), `life.js` + `life/` (far birds `birds.js`, crows, kites and ducks `flock.js`, the white cranes `kytalyk.js`, the woodpecker `woodpecker.js`, insects, motes, lake ripples) |
 | `src/load/*` | loading (`docs/loading.md`); `offline.js` + `public/sw.js`, `desktop/` (`docs/offline.md`) |
 | `src/interact/*` | hitching posts and riddles (`ways.js`), resting (`rest-until.js`, its time-lapse `passage.js`), carrying, sitting, berries, rites, world hints for the next step (`hints.js`); `work/` jobs (`docs/interactions.md`, `docs/actions.md`) |
 | `src/ui/*` | HUD, stage, prompt, card, journal, its turning leaf and cover, map marks, toasts, title, cursor, finder, lessons, phone controls, prewarm; `i18n.js` strings and controls list (`docs/ui.md`) |

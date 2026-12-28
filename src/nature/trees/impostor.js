@@ -49,7 +49,7 @@ export async function buildImpostors(world, variants, trees, { R1, BAND }) {
     return k;
   });
   // the shipped atlas (src/load/atlas.js) when it was baked for these variants; bump `v` when the bake changes
-  const key = atlasKey('v2|' + variants.map((v, vi) => `${v.species}/${scale[vi].toFixed(5)}/` + ['bark', 'leaves'].map((p) => v.lod0[p]?.attributes.position.count ?? 0).join('/')).join('|'));
+  const key = atlasKey('v3|' + variants.map((v, vi) => `${v.species}/${scale[vi].toFixed(5)}/` + ['bark', 'leaves'].map((p) => v.lod0[p]?.attributes.position.count ?? 0).join('/')).join('|'));
   const shipped = await shippedAtlas('forest', key);
   let atlasA, atlasN;
   if (shipped) [atlasA, atlasN] = shipped;

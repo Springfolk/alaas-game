@@ -154,7 +154,15 @@ function larch(rng, o) {
   const tree = { H, r0, crownC: V(0, (crownBase + H) / 2, 0), limbs: [], cards: [], stubs: [] };
   const trunk = trunkLimb(rng, { H, r0, lean: 0.006 + rng() * 0.01, curve: rng() * 0.4, crownBase });
   tree.trunk = trunk; tree.limbs.push(trunk);
-  const Lmax = 1.8 + rng() * 1.6;
+  const L0 = 1.8 + rng() * 1.6, Lmax = o.Lmax ?? L0;
+  for (const lw of o.lowLimbs || []) { // dry limbs under the crown (the ribboned larch): { y, az, L, elev, r }
+    const limb = grow(rng, along(trunk, lw.y / H).p, azDir(lw.az, lw.elev), lw.L, lw.r, { segs: 10, droop: lw.droop, wander: 0.2, flexScale: 0.1, rTip: 0.009, ao0: 0.75, ao1: 0.9 });
+    limb.level = 1; tree.limbs.push(limb); (tree.low ||= []).push(limb);
+    for (let u = 0.3; u < 1; u += 0.1 + rng() * 0.1) {
+      const c = along(limb, u), tw = grow(rng, c.p, c.dir.clone().add(azDir(rng() * 6.28, 0.2 + rng() * 0.5)).normalize(), 0.2 + rng() * 0.5, Math.min(c.r * 0.5, 0.012), { segs: 3, wander: 0.4, flex0: c.flex, ao0: 0.85, ao1: 0.9 });
+      tree.stubs.push(tw);
+    }
+  }
   // dry lower branches (Cajander larch keeps many thin dead twigs below the crown)
   for (let y = 1.0 + rng() * 0.6; y < crownBase; y += 0.2 + rng() * 0.35) {
     const a = along(trunk, y / H), az = rng() * Math.PI * 2;

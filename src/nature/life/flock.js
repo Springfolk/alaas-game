@@ -16,6 +16,7 @@ const KIND = {
   crow: { size: 0.92, head: [0, 0.05, 0.16], tail: [0, 0.012, -0.135], arm: [0.04, 0.04, 0.085], A: 0.205, leg: [0.026, -0.03, 0.004] },
   kite: { size: 0.88, head: [0, 0.022, 0.165], tail: [0, 0.008, -0.165], arm: [0.046, 0.034, 0.09], A: 0.33, leg: [0.03, -0.035, -0.01] },
   duck: { size: 0.88, head: [0, 0.118, 0.16], neck: [0, 0.018, 0.105], tail: [0, 0.034, -0.175], arm: [0.055, 0.034, 0.085], A: 0.185, leg: [0.04, -0.045, -0.03] },
+  woodpecker: { size: 1, head: [0, 0.02, 0.078], tail: [0, 0.006, -0.062], arm: [0.02, 0.017, 0.044], A: 0.092, leg: [0.012, -0.018, 0] }, // (posed by woodpecker.js)
 };
 export const STAND = 0.143; // m from the ground to a standing crow's middle
 
@@ -40,7 +41,9 @@ function geometry(parts, name) {
   return P.length ? mergeVertices(g, 1e-5) : g;
 }
 
+const mats = new WeakMap(); // one build for the flock and the woodpecker
 function material(W) {
+  if (mats.has(W)) return mats.get(W);
   const I0 = attribute('iA', 'vec4'), I1 = attribute('iB', 'vec4'), I2 = attribute('iC', 'vec4'), I3 = attribute('iD', 'vec4'), I4 = attribute('iE', 'vec4'), P0 = attribute('iPA', 'vec4'), P1 = attribute('iPB', 'vec4');
   const pA = attribute('pA', 'vec4'), pB = attribute('pB', 'vec4'), vN = varyingProperty('vec3', 'flN'), vW = varyingProperty('float', 'flW');
   const mat = new THREE.MeshStandardNodeMaterial({ name: 'flock', side: THREE.DoubleSide, metalness: 0 });
@@ -81,6 +84,7 @@ function material(W) {
   mat.roughnessNode = mix(float(0.58), float(0.82), smoothstep(0.015, 0.06, col.y)); // black feathers shine
   // the sun through spread quills
   mat.emissiveNode = col.mul(W.sunCol).mul(pow(max(dot(normalize(positionWorld.sub(cameraPosition)), W.sunDir), 0), 8)).mul(0.1).mul(vW);
+  mats.set(W, mat);
   return mat;
 }
 

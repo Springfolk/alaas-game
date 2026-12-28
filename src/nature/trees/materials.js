@@ -7,6 +7,7 @@ import {
   normalWorld, varying,
 } from 'three/tsl';
 import { maps, tex } from '../../engine/materials.js';
+import { TIER } from '../../engine/tier.js';
 import { LeafMaterial } from '../leaflight.js';
 
 // shared uniforms, ticked by forest.js
@@ -164,7 +165,8 @@ export function foliageTexture(species) {
 export function leafMaterial(species, { wind = true, lod = true, inst = lod, alphaTest = 0.42 } = {}) {
   const f = FOLIAGE[species];
   const mat = new LeafMaterial({ side: THREE.DoubleSide, roughness: f.rough, metalness: 0, through: THROUGH, sky: SKY });
-  const t = texture(foliageTexture(species), uv());
+  // sharper mips than the screen asks for: needles stay needles and TRAA settles them (phones have none: less)
+  const t = texture(foliageTexture(species), uv()).bias(float(TIER.name === 'mobile' ? -1 : -2));
   // tree-to-tree and within-crown colour variation
   // (per vertex: noise per fragment is costly under heavy foliage overdraw and in the shadow passes)
   const v1 = varying(mx_noise_float(positionWorld.xz.mul(0.07))), v2 = varying(mx_noise_float(positionWorld.mul(0.8)));
@@ -173,9 +175,10 @@ export function leafMaterial(species, { wind = true, lod = true, inst = lod, alp
   const albedo = t.rgb.mul(tint).mul(0.88).mul(shadeIn(inst, 0.4));
   mat.colorNode = albedo;
   mat.aoNode = ao;
-  // keep thin needles/twigs from dissolving in the mips: boost alpha with the texture LOD
+  // keep thin needles/twigs from dissolving in the mips: a little more alpha with the texture LOD (much more closes the
+  // gaps between them, and a larch spray turns into a broad leaf)
   const lodLevel = uv().mul(1024).fwidth().length().max(1).log2();
-  mat.opacityNode = t.a.mul(lodLevel.mul(lodLevel).mul(0.3).add(1)).min(1);
+  mat.opacityNode = t.a.mul(lodLevel.mul(lodLevel).mul(0.08).add(1)).min(1);
   mat.alphaTest = alphaTest;
   mat.normalNode = normalViewGeometry;
   if (inst || wind) mat.positionNode = windPosition({ inst, wind });

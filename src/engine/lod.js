@@ -73,7 +73,7 @@ function clusters(root, inv, skip) {
 // (src/load/atlas.js), or bakes one once the textures are in. Returns { mesh, clusters: [{ meshes, x, z, far }], baked: Promise }.
 export async function buildImpostors(world, { skip = () => false, cell = 128, mirrorOk = () => true } = {}) {
   const renderer = world.engine.renderer;
-  const list = [];
+  const list = [], lone = []; // lone: models among the trees (`userData.amongTrees`), not drawn past `far`, no picture kept
   for (const { object } of world.placed) {
     object.updateMatrixWorld(true);
     const inv = object.matrixWorld.clone().invert();
@@ -94,7 +94,8 @@ export async function buildImpostors(world, { skip = () => false, cell = 128, mi
       const yaw = object.rotation.y;
       const w = new THREE.Vector3(cx, box.min.y, cz).applyMatrix4(object.matrixWorld);
       const S = Math.max(2 * R, H); // square cell: uniform scale keeps the baked normals true
-      list.push({ object, parts, cx, cz, y0: box.min.y, R, H, S, yaw, x: w.x, y: w.y, z: w.z, far: TIER.name === 'mobile' ? Math.max(45, 3 * S) : Math.max(110, 6 * S) }); // phones: the draws of whole houses were most of a WebGL2 frame
+      const among = object.userData.amongTrees;
+      (among ? lone : list).push({ object, parts, cx, cz, y0: box.min.y, R, H, S, yaw, x: w.x, y: w.y, z: w.z, far: among ? (TIER.name === 'mobile' ? 95 : 170) : TIER.name === 'mobile' ? Math.max(45, 3 * S) : Math.max(110, 6 * S) }); // phones: the draws of whole houses were most of a WebGL2 frame
     }
   }
   const N = list.length, COLS = 16, ROWS = Math.ceil(N * FRAMES / COLS);
@@ -227,5 +228,5 @@ export async function buildImpostors(world, { skip = () => false, cell = 128, mi
   };
   const baked = N && !shipped ? texturesLoaded().then(bake).catch((e) => console.warn('impostor bake', e)) : Promise.resolve();
   exposeBake('homestead', key, rtA, rtN, baked);
-  return { mesh, clusters: list, baked };
+  return { mesh, clusters: [...list, ...lone], baked };
 }

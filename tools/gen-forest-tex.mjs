@@ -1,7 +1,7 @@
 // Paints the forest's own textures in headless Chrome (canvas 2D) and writes them to public/assets/tex/:
 //   birch_bark/{diff,nor,arm}.jpg — tileable white birch bark (no CC0 photo set exists)
 //   foliage/{larch,birch,pine,shrub}.png — 2×2 atlases of twig cards with alpha
-// Deterministic (seeded). Usage: node tools/gen-forest-tex.mjs
+// Deterministic (seeded). Usage: node tools/gen-forest-tex.mjs [bark|larch|birch|pine|shrub …]  (none: all)
 import { chromium } from 'playwright-core';
 import { CHROME } from './browser.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -192,39 +192,37 @@ const out = await page.evaluate(() => {
     return pts;
   }
 
-  // Larch: a branchlet seen from above. Attachment at the left-centre (x=0, y=C/2), growing to +x.
+  // Larch: a branchlet seen from above. Attachment at the left-centre (x=0, y=C/2), growing to +x. Fine twigs with the
+  // needles in separate tufts and bare wood and sky between them: closed up, the card reads as one lobed leaf from afar.
   function larchCell(ctx) {
-    const main = path(4, C / 2 + R(-20, 20), R(-0.08, 0.08), C * 0.95, R(-0.25, 0.25));
+    const main = path(4, C / 2 + R(-16, 16), R(-0.08, 0.08), C * 0.93, R(-0.25, 0.25), 32);
     const twigs = [main];
-    for (let i = 0; i < 9; i++) {
-      const p = main[Math.floor(R(3, main.length - 4))];
-      const side = rnd() < 0.5 ? -1 : 1;
-      twigs.push(path(p[0], p[1], side * R(0.5, 1.0), R(90, 220), side * R(-0.3, 0.1), 12));
+    let side = rnd() < 0.5 ? -1 : 1;
+    for (let i = 3; i < 28; i += R(1.9, 3.3)) {
+      const p = main[Math.floor(i)], t = i / 32; side = rnd() < 0.8 ? -side : side;
+      const tw = path(p[0], p[1], side * R(0.65, 1.15), (1 - 0.55 * t) * R(110, 235), -side * R(0.1, 0.5), 14);
+      twigs.push(tw);
+      if (rnd() < 0.6) { const q = tw[Math.floor(R(4, 9))]; twigs.push(path(q[0], q[1], side * R(-0.1, 0.5), R(45, 95), side * R(-0.3, 0.3), 7)); }
     }
+    twigs.forEach((t, k) => curve(ctx, t, k ? 2.4 : 5, 1.2, 'rgb(98,80,64)'));
     const tuft = (x, y, s) => {
-      const n = Math.floor(R(18, 34)), hue = R(78, 92), light = R(42, 54);
+      const n = Math.floor(R(13, 21)), hue = R(80, 98), light = R(27, 47); // tufts differ in depth of green: shade between them
       for (let i = 0; i < n; i++) {
-        const a = R(0, Math.PI * 2), l = R(14, 30) * s, fl = R(0.55, 1); // foreshortened rosette
-        const ex = x + Math.cos(a) * l, ey = y + Math.sin(a) * l * fl;
-        const g = ctx.createLinearGradient(x, y, ex, ey);
-        g.addColorStop(0, hsl(hue, 45, light - 10)); g.addColorStop(1, hsl(hue - 6, 55, light + 10));
-        ctx.strokeStyle = g; ctx.lineWidth = R(1.2, 2.0); ctx.lineCap = 'round';
+        const a = R(0, Math.PI * 2), l = R(11, 21) * s, fl = R(0.6, 1);
+        const ex = x + Math.cos(a) * l, ey = y + Math.sin(a) * l * fl, g = ctx.createLinearGradient(x, y, ex, ey);
+        g.addColorStop(0, hsl(hue, 42, light - 9)); g.addColorStop(1, hsl(hue - 6, 48, light + 8));
+        ctx.strokeStyle = g; ctx.lineWidth = R(1.1, 1.8); ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + Math.cos(a + 0.2) * l * 0.5, y + Math.sin(a + 0.2) * l * 0.5 * fl, ex, ey); ctx.stroke();
       }
-      ctx.fillStyle = 'rgb(92,74,52)'; ctx.beginPath(); ctx.arc(x, y, 1.8 * s, 0, 7); ctx.fill();
     };
-    twigs.forEach((t, k) => curve(ctx, t, k ? 2.2 : 4.5, 1, 'rgb(104,86,70)'));
     for (const t of twigs) {
-      for (let i = 2; i < t.length; i += 1) {
-        if (rnd() < 0.92) { const [x, y] = t[i]; tuft(x + R(-6, 6), y + R(-6, 6), R(0.95, 1.3) * (1 - i / t.length * 0.3)); }
+      let gap = R(10, 26); // px of twig to the next tuft
+      for (let i = 1; i < t.length; i++) {
+        const [x, y] = t[i], [x0, y0] = t[i - 1]; gap -= Math.hypot(x - x0, y - y0);
+        if (gap > 0) continue;
+        gap = R(22, 42); tuft(x + R(-3, 3), y + R(-3, 3), R(0.75, 1.15) * (1 - i / t.length * 0.25));
       }
-      // long-shoot tip: single needles along the last part
-      const tip = t.slice(-5);
-      for (const [x, y] of tip) for (let j = 0; j < 6; j++) {
-        const a = R(0, Math.PI * 2), l = R(10, 20);
-        ctx.strokeStyle = hsl(R(80, 90), 55, R(52, 60)); ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l * 0.6); ctx.stroke();
-      }
+      const [x, y] = t[t.length - 1]; tuft(x, y, 0.7);
     }
   }
 
@@ -385,10 +383,13 @@ const save = async (rel, url) => {
   await writeFile(file, Buffer.from(url.split(',')[1], 'base64'));
   console.log('✓', rel);
 };
-await save('birch_bark/diff.jpg', out.bark.diff);
-await save('birch_bark/nor.jpg', out.bark.nor);
-await save('birch_bark/arm.jpg', out.bark.arm);
-for (const k of ['larch', 'birch', 'pine', 'shrub']) {
+const only = process.argv.slice(2), want = (k) => !only.length || only.includes(k);
+if (want('bark')) {
+  await save('birch_bark/diff.jpg', out.bark.diff);
+  await save('birch_bark/nor.jpg', out.bark.nor);
+  await save('birch_bark/arm.jpg', out.bark.arm);
+}
+for (const k of ['larch', 'birch', 'pine', 'shrub'].filter(want)) {
   const { w, h, rgba } = out[k];
   const file = new URL(`foliage/${k}.png`, root);
   await mkdir(new URL('.', file), { recursive: true });

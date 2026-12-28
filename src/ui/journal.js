@@ -44,7 +44,7 @@ const JOB_PICS = { split: 'work-split', hay: 'work-hay', tuos: 'work-tuos', gath
 // open shelters drawn round the thing they cover: half width and depth along it, m
 const SHEDS = { blacksmith: [1.8, 1.9], saddle: [1.05, 1.15] };
 // how a placed model is drawn on the map (its footprint from its bounds)
-const SHAPES = { urasa: 'round', balagan: 'box', ampaar: 'box', kuruo: 'pen', sele: 'pen', hayfield: 'pen', serge: 'post', 'sacred-birch': 'tree' };
+const SHAPES = { urasa: 'round', balagan: 'box', ampaar: 'box', kuruo: 'pen', sele: 'pen', hayfield: 'pen', serge: 'post', 'sacred-birch': 'tree', 'ribbon-larch': 'tree' };
 
 export const toMap = (x, z) => [(x - (M.cx - M.half)) / (2 * M.half), (z - (M.cz - M.half)) / (2 * M.half)];
 

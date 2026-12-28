@@ -1,7 +1,7 @@
 // Ground mesh (one warped grid: ~1.5 m cells at the homestead, ~40 m at the horizon) and its
 // splatted PBR material: meadow grass, forest floor, lake-shore mud, trodden earth, dry grass.
 import * as THREE from 'three/webgpu';
-import { texture, attribute, positionWorld, cameraPosition, vec2, vec3, vec4, mix, normalMap, float, smoothstep, mx_noise_float, uniform, floor, hash, length, Fn, If, varying } from 'three/tsl';
+import { texture, attribute, positionWorld, cameraPosition, vec2, vec3, vec4, mix, normalMap, float, smoothstep, mx_noise_float, uniform, floor, hash, length, max, Fn, If, varying } from 'three/tsl';
 import { maps, firstTextureMax, onSharpen, aniso } from '../engine/materials.js';
 import { LAKE } from './terrain.js';
 import { groundSamples, groundArrays, packSet } from './ground-data.js';
@@ -136,7 +136,9 @@ function groundMaterial() {
   const H = makeHooks();
   const fM = (H.maskNode = texture(blank(), wp.sub(H.maskXf.xy).mul(H.maskXf.zw)));
   const grazed = fM.z, bareG = fM.w;
-  const wD = w(s.w), wF = w(s.x), wP = w(s.z), wS = w(s.y);
+  const wD = w(s.w), wF = w(s.x), wS = w(s.y);
+  // a path stamped in the fine mask lies on the forest floor as the trodden needles of a game trail
+  const wP = max(w(s.z), bareG.mul(wF).mul(1.3).min(0.65));
   const layer = (key) => {
     const get = (n) => sample(sets[n], key);
     const ar = key === 'ar', kP = ar ? wP.mul(0.85) : wP, bare = ar ? bareG.mul(0.8) : float(0);

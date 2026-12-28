@@ -53,6 +53,9 @@ Research behind the Sakha and Russian words (`docs/content.md`). Sources: sakhat
 | axe, haft, poll, wedge | сүгэ, сүгэ уга, өнчөх, ытаһа | axe, haft, poll, wedge · топор, топорище, обух, клин | sakhatyla |
 | chips, kindling | мас сыыһа, сүгэ олуга; саҕаһа | chips; kindling · щепки; растопка | sakhatyla щепка, растопка |
 | bark | хатырык; birch bark туос | bark · кора, береста | sakhatyla кора |
+| woodpecker | тоҥсоҕой; great spotted тиит тоҥсоҕойо (sah.wikipedia: the three-toed); black киргил | woodpecker · дятел | sakhatyla |
+| ants' hill, claw | кымырдаҕас уйата, тыҥырах | ant hill, claw · муравейник, коготь | sakhatyla |
+| the larch of the place | Аан Алахчын Хотун, дойду иччитэ (Аан Дархан Тойон is a spirit of the fire) | mistress of the land · хозяйка земли | sakhatyla дэлбиргэ, ур |
 
 ## Interface labels with an open alternative
 | Where | Label | Alternative |

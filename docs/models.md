@@ -49,8 +49,12 @@ export default async function build(ctx, placement) {
 - Buckets (`balagan/geo.js` `Buckets`, `yardlife/kit.js` `Bucket`) come merged from the pack; their materials need a stable key: a name in a `geoMats(dict)` dictionary, or a kit `pmat`/`decalMat` recipe.
 - Behaviour (updates, acts, targets, colliders) stays in code. After a change: `npm run bake-geometry`.
 
+## A tree with things on it
+- `src/models/forest/trunk.js`: points on a generated trunk (`along`), strips on its bark (`onBark`), loose slivers; `stand(geos, y0, y1)` keeps the wind off the part that carries marks or ties, else the bark sways over them.
+- `clear` in its placement: metres kept free of forest trees.
+
 ## Modelled in Blender (`tools/blend/`)
-- `blender -b --factory-startup -P tools/blend/<file>.py -- [preview.jpg]` → `src/models/blend/<file>.bin`; then `npm run bake-geometry`. `balagan.py`: khomus, its case, knife, sheath, horse head. `kytalyk.py`: the white crane, one part a joint. `birds.py`: crow, kite, duck (~3k triangles each, every quill a blade), drawn by `src/nature/life/flock.js`: one instanced draw a species, joints turned in the vertex shader.
+- `blender -b --factory-startup -P tools/blend/<file>.py -- [preview.jpg]` → `src/models/blend/<file>.bin`; then `npm run bake-geometry`. `balagan.py`: khomus, its case, knife, sheath, horse head. `kytalyk.py`: the white crane, one part a joint. `birds.py`: crow, kite, duck, woodpecker (`-- preview.jpg one woodpecker`: one alone) (~3k triangles each, every quill a blade), drawn by `src/nature/life/flock.js`: one instanced draw a species, joints turned in the vertex shader.
 - `kit.py`: lofts, displacement, noise; `finish(o, paint)` writes vertex colours from Cycles ambient occlusion, curvature (worn edges) and the script's paint; `export`. Game axes and metres, each part about its own origin.
 - In a model: `const P = await blendParts('<file>')` (`src/models/blend.js`), `P.<part>()` → a geometry (position, normal, colour, uv in metres; null while baked packs replay).
 

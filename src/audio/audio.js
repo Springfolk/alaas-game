@@ -16,7 +16,6 @@ const CALLS = {
   cuckoo: { clips: ['cuckoo', 'cuckoo-2'], gap: [28, 75], at: 'forest', gain: 0.55, ref: 60 },
   thrush: { clips: ['thrush', 'thrush-2'], gap: [14, 38], at: 'edge', gain: 0.4, ref: 25 },
   crow: { clips: ['crow', 'crow-2'], gap: [35, 90], at: 'far', gain: 0.45, ref: 50 },
-  woodpecker: { clips: ['woodpecker'], gap: [60, 140], at: 'forest', gain: 0.4, ref: 40 },
   lark: { clips: ['lark'], gap: [40, 90], at: 'sky', gain: 0.3, ref: 30, dusk: 0 },
   horse: { clips: ['horse', 'horse-2'], gap: [70, 160], at: 'pasture', gain: 0.6, ref: 60 },
   snipe: { clips: ['snipe', 'snipe-2'], gap: [18, 45], at: 'sky', gain: 0.32, ref: 35, dusk: 1 }, // its spring song, low sun only

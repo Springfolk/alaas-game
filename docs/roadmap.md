@@ -7,8 +7,6 @@ Planned, not built. No people, no hunting, sacred acts explained never played (`
 - Hare (куобах): meadow edge at dusk, bolts when approached.
 - Fox (саһыл): trots the treeline far off, stops, looks, leaves.
 - Elk (тайах): rare silhouette at first/last light, gone if approached.
-- ★ Bear signs only (clawed bark, dug anthill), never the bear; card on respect for Эһэ.
-- ★ Woodpecker (тоҥсоҕой): the drumming traced to a bird on a trunk, chips falling.
 - Capercaillie / hazel grouse: flushes from the undergrowth.
 - ★ Cuckoo (кэҕэ): a card (summer, fate); its call is in.
 - Owl: on a branch, head follows you.
@@ -18,7 +16,6 @@ Planned, not built. No people, no hunting, sacred acts explained never played (`
 - Cones / nuts to gather (check fit).
 - Larch resin (сымала) to scrape, chewed as gum; card.
 - Birch sap: tapped birch, birch-bark cup; card.
-- ★ Spirit-of-place larch with ribbons (Аан Дархан); explained only.
 - Hunter's lean-to / unused trap as objects; card on Баай Байанай customs.
 - Clearing with a fallen giant, moss, light shafts; a place to sit.
 
@@ -26,7 +23,6 @@ Planned, not built. No people, no hunting, sacred acts explained never played (`
 - Canopy wind waves, trunks creaking, sound leading the gust.
 - Light shafts, drifting seeds and pollen in gaps.
 - Mosquito and gnat clouds by damp hollows.
-- Ground cover: ferns, moss, lingonberry, needles, game trails.
 - Distant thunder and a passing summer shower (large).
 
 ## Lake — animals
