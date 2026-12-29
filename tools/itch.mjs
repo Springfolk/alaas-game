@@ -7,8 +7,8 @@ const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
 const run = (cmd, args, env) => execFileSync(cmd, args, { stdio: 'inherit', env: { ...process.env, ...env } });
 
 try { execFileSync('butler', ['version'], { stdio: 'ignore' }); } catch { console.error('butler is not on the PATH: docs/release.md'); process.exit(1); }
-run('npx', ['vite', 'build', '--outDir', OUT, '--emptyOutDir'], { BASE: './', ONE_CHUNK: '1' }); // relative paths: itch.io's folder changes
-const files = readdirSync(OUT, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && e.name !== '.DS_Store').length;
-console.log(`${files} files`);
-if (files > 1000) { console.error('itch.io takes 1000 files at most: docs/release.md'); process.exit(1); }
+run('npx', ['vite', 'build', '--outDir', OUT, '--emptyOutDir'], { BASE: './', FEW_FILES: '1' }); // relative paths: itch.io's folder changes
+const count = readdirSync(OUT, { recursive: true }).filter((f) => !f.endsWith('.DS_Store')).length; // (itch.io counts the folders too)
+console.log(`${count} files and folders`);
+if (count > 1000) { console.error('itch.io takes 1000 files and folders at most: docs/release.md'); process.exit(1); }
 run('butler', ['push', OUT, TARGET, '--userversion', version, '--ignore', '.DS_Store', ...process.argv.slice(2)]);
