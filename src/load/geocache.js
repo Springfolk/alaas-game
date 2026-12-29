@@ -13,6 +13,7 @@
 import * as THREE from 'three/webgpu';
 import { encodePack, fetchPack } from './geocodec.js';
 import { job } from './workers.js';
+import { TIER } from '../engine/tier.js';
 import { rngs, strHash, urlFlag } from '../util.js';
 
 const BASE = (import.meta.env?.BASE_URL || '/') + 'assets/geo/';
@@ -20,7 +21,8 @@ const KEYS = globalThis.__GEO_KEYS__;
 export const baking = urlFlag('bakegeo') && !!KEYS;
 const off = urlFlag('nogeo') || !KEYS || typeof DecompressionStream === 'undefined';
 if (!KEYS) console.info('geo: no source keys in the page (a dev server started before vite.config.js?): geometry generated at load');
-const hex = (s) => (strHash(s) >>> 0).toString(16).padStart(8, '0');
+// (numbers to 6 places: Safari's sin and atan2 differ from Chrome's in the last digit)
+const hex = (s) => (strHash(s.replace(/-?\d+\.\d{7,}(?:e-?\d+)?/g, (n) => +(+n).toFixed(6))) >>> 0).toString(16).padStart(8, '0');
 const manifest = off || baking ? Promise.resolve(null)
   : fetch(BASE + 'manifest.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 // key '*': never shipped (the tool's SKIP), generated without a warning
@@ -51,6 +53,46 @@ const MATH = { Vector2: THREE.Vector2, Vector3: THREE.Vector3, Vector4: THREE.Ve
 const unit = (a) => { for (let i = 0; i < a.length; i += 3) if (Math.abs(Math.hypot(a[i], a[i + 1], a[i + 2]) - 1) > 1e-3) return false; return true; };
 const BITS = { position: 16, uv: 14, color: 8 };
 const quant = (name, s, a) => ({ q: name === 'normal' && s === 3 && unit(a) ? { s, kind: 'oct', b: 8 } : { s, kind: 'lin', b: BITS[name] || 12 } });
+// Every tier but `high` draws a lighter index of the same vertices (`l`, chosen in the bake: meshoptimizer, no surface moved
+// or shading turned beyond LIGHT) and keep only the vertices it uses: half the triangles of the carved posts, logs and
+// hay. A patch whose colour carries its cover (4 channels: trodden trails) stays whole. Loose bits under `loose` triangles (straws, blades, stitches) stay whole. Stored where it saves a quarter or more. ?fullgeo: off (A/B).
+const LIGHT = { min: 1500, loose: 24, error: 0.002, normal: 0.01, color: 0.006, uv: 0.02 };
+const light = () => TIER.light && !urlFlag('fullgeo');
+let simplifier = null;
+// before the first build of a bake (a wait inside one would let two builds interleave)
+export const bakeReady = async () => { if (baking) { const m = (await import('meshoptimizer')).MeshoptSimplifier; await m.ready; simplifier = m; } };
+function lightIndex(g) {
+  const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, U = g.attributes.uv, n = P.count;
+  if (!simplifier || !g.index || g.index.count < LIGHT.min * 3 || !N || C?.itemSize === 4 || g.groups.length || g.drawRange.count !== Infinity
+    || Object.values(g.attributes).some((a) => a.isInterleavedBufferAttribute || a.usage !== THREE.StaticDrawUsage)) return null;
+  const A = new Float32Array(n * 8);
+  for (let i = 0; i < n; i++) {
+    A.set([N.getX(i), N.getY(i), N.getZ(i)], i * 8);
+    if (C) A.set([C.getX(i), C.getY(i), C.getZ(i)], i * 8 + 3);
+    if (U) A.set([U.getX(i), U.getY(i)], i * 8 + 6);
+  }
+  const { error, normal, color, uv } = LIGHT, idx = Uint32Array.from(g.index.array);
+  const up = new Uint32Array(n).map((_, i) => i), top = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  for (let t = 0; t < idx.length; t += 3) { const a = top(idx[t]); up[top(idx[t + 1])] = a; up[top(idx[t + 2])] = a; }
+  const size = new Uint32Array(n);
+  for (let t = 0; t < idx.length; t += 3) size[top(idx[t])]++;
+  const lock = new Uint8Array(n).map((_, i) => (size[top(i)] < LIGHT.loose ? 1 : 0));
+  const [out] = simplifier.simplifyWithAttributes(idx, new Float32Array(P.array), 3, A, 8, [normal, normal, normal, color, color, color, uv, uv], lock, 0, error, ['ErrorAbsolute']);
+  return out.length > idx.length * 0.75 ? null : n > 65535 ? Uint32Array.from(out) : Uint16Array.from(out);
+}
+// g cut down to the vertices `idx` uses; its bounds and `fullCount` stay the full one's (the far atlas's key, lod.js)
+function lighten(g, idx) {
+  g.fullCount = g.index.count;
+  const slot = new Int32Array(g.attributes.position.count).fill(-1), from = [];
+  const out = new Uint32Array(idx.length);
+  for (let i = 0; i < idx.length; i++) { const v = idx[i]; if (slot[v] < 0) { slot[v] = from.length; from.push(v); } out[i] = slot[v]; }
+  for (const [k, a] of Object.entries(g.attributes)) {
+    const s = a.itemSize, arr = new a.array.constructor(from.length * s);
+    for (let i = 0; i < from.length; i++) for (let c = 0; c < s; c++) arr[i * s + c] = a.array[from[i] * s + c];
+    g.setAttribute(k, new THREE.BufferAttribute(arr, s, a.normalized));
+  }
+  g.setIndex(new THREE.BufferAttribute(from.length > 65535 ? out : Uint16Array.from(out), 1));
+}
 class Writer {
   constructor() { this.arrays = []; this.opts = []; this.head = { geos: [], attrs: [], ibs: [] }; this.ids = new Map(); }
   array(a, opt) { this.opts[this.arrays.length] = opt; this.arrays.push(a.slice()); return this.arrays.length - 1; }
@@ -75,6 +117,8 @@ class Writer {
       const d = { a: {} };
       for (const [k, a] of Object.entries(g.attributes)) d.a[k] = this.attr(a, k);
       if (g.index) d.i = this.attr(g.index);
+      const l = lightIndex(g);
+      if (l) d.l = this.array(l);
       if (g.groups.length) d.gr = g.groups;
       if (g.drawRange.start || g.drawRange.count !== Infinity) d.dr = [g.drawRange.start, g.drawRange.count];
       if (g.name) d.nm = g.name;
@@ -129,6 +173,11 @@ class Reader {
     if (d.ud) g.userData = this.dec(d.ud);
     if (d.bb) g.boundingBox = box3(d.bb);
     if (d.bs) g.boundingSphere = new THREE.Sphere(new THREE.Vector3().fromArray(d.bs), d.bs[3]);
+    if (d.l !== undefined && light()) {
+      if (!d.bb) g.computeBoundingBox();
+      if (!d.bs) g.computeBoundingSphere();
+      lighten(g, this.arrays[d.l]);
+    }
     return (this.made.geos[i] = g);
   }
   dec(v) {

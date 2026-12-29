@@ -43,6 +43,7 @@ export async function prewarmUI(game) {
     on('#dot', 'do');
     root.style.setProperty('--nm', '.75');
     on('.tc-stick', 'run');
+    for (const d of document.querySelectorAll('.h-make > div')) { on(`.h-make > [data-make="${d.dataset.make}"]`, 'on'); on('.h-make', 'on'); on('.h-make span', 'now'); await Promise.all([...d.querySelectorAll('img')].map((i) => i.decode().catch(() => {}))); await frames(2); } // each job's strip of pictures
     // the inspect stage: its type on the scrim, the strip, a photograph beside the thing, the names on it, the
     // reading sheet, a photograph-led card, the dip of a cut, the enlarged photograph
     on('#dip', 'on');
@@ -67,7 +68,7 @@ export async function prewarmUI(game) {
     ui.showJournal('map'); // the journal: its map with a marker of every kind, then its two lists
     ui.j.demo();
     await frames(3);
-    for (const tab of ['finds', 'work', 'riddles']) { ui.showJournal(tab); await frames(3); } // (a leaf turns to each)
+    for (const tab of ['finds', 'work', 'riddles']) { ui.showJournal(tab); if (touch) pictures(ui.journal); await frames(3); } // (a leaf turns to each)
     pictures(ui.journal.querySelector('.jw .j-leaf.on')); await frames(3);
     ui.j.reset();
     ui.close();
@@ -91,13 +92,16 @@ export async function prewarmUI(game) {
     on('#guide', 'edge');
     await frames(3);
   } finally {
+    root.classList.add('cut'); // everything goes at once: what fades by itself would still be seen fading over the title
     for (const u of undo.reverse()) u();
     ui.state.lang = lang; root.style.removeProperty('--nm');
     if (touch) touch.show = null;
-    if (game.hud) game.hud.show = false;
+    game.hud?.clear();
     ui.close(); ui.setPrompt(null); ui.murmur(null); ui.toasts.replaceChildren();
     ui.card.innerHTML = ui.lightbox.innerHTML = '';
     ui.current = undefined; ui.kind = undefined; ui.marks = null;
     root.classList.remove('prewarm', 'bare');
+    void root.offsetWidth; // (the styles without their transitions take hold)
+    root.classList.remove('cut');
   }
 }

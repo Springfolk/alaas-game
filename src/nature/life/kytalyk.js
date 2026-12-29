@@ -7,7 +7,8 @@ import * as THREE from 'three/webgpu';
 import { blendParts } from '../../models/blend.js';
 import { rand, damp, clamp, smooth } from '../../util.js';
 
-export const SPOTS = [[122, 168], [-100, 165], [190, -62]]; // open meadow, clear of the posts and paths
+export const SPOTS = [[122, 168], [-100, 165], [190, -62], [36, -160]]; // open meadow, clear of the posts and paths
+const HOME = 3; // the last, below the homestead: once every riddle is solved (src/interact/ways.js), theirs for good
 const NEAR = 40, WARY = 52, CLOSE = 10; // m: they dance for who comes this near; fly from a runner; from anyone
 const HIP = 0.765;
 const BELIEF = { sah: 'Кыталык үҥкүүтүн көрбүт киһи дьоллоох буолар.', en: 'Who sees the white cranes dance will be happy.', ru: 'Кто увидит танец стерхов, будет счастлив.' };
@@ -72,7 +73,7 @@ export async function buildKytalyk(ctx, world, { W, call }) {
   world.scene.add(proxy);
   world.interactables.push({ entry: 'kytalyk', target: proxy });
 
-  let spot = 0, mode = 'graze', t = 0, wait = 6, callT = rand(12, 25), seen = 0, told = false, called = 0, path = null, culled = false;
+  let spot = 0, mode = 'graze', t = 0, wait = 6, callT = rand(12, 25), seen = 0, told = false, homed = false, due = false, called = 0, path = null, culled = false;
   const settle = (i) => {
     spot = i;
     const [x, z] = SPOTS[i];
@@ -82,8 +83,9 @@ export async function buildKytalyk(ctx, world, { W, call }) {
   };
   settle(0);
 
-  const away = () => { // up, over the land to the next place
-    const next = (spot + 1) % SPOTS.length, [nx, nz] = SPOTS[next];
+  const mine = () => window.game?.save?.cranes;
+  const away = (to) => { // up, over the land to the next place (home's own: back to it)
+    const next = to ?? (spot === HOME ? 0 : mine() ? HOME : (spot + 1) % HOME), [nx, nz] = SPOTS[next];
     mode = 'fly'; t = 0;
     path = birds.map((b) => {
       const side = b.k ? 1.7 : -1.7, a = new THREE.Vector3(b.x, ground(b.x, b.z) + HIP, b.z), e = new THREE.Vector3(nx + (b.k ? 1.1 : -1.1), 0, nz); e.y = ground(e.x, e.z) + HIP;
@@ -162,6 +164,7 @@ export async function buildKytalyk(ctx, world, { W, call }) {
     const g = window.game; if (g?.complete && !culled) { culled = true; for (const b of birds) b.mesh.frustumCulled = true; } // (drawn wherever they are until every shader is built)
     const st = g?.stage, shown = st?.on && st.s?.id === 'kytalyk', me = !st?.on;
     if (W.player.value.y > -900) eye.copy(W.player.value);
+    if (g?.save && !homed) { homed = true; if (mine()) settle(HOME); }
     const d = Math.hypot(eye.x - birds[0].x, eye.z - birds[0].z), ran = me && (g?.player?.speed || 0) > 3;
     if (shown && mode === 'fly') settle(path.next); // the book opens on them where they were going
     if (mode === 'fly') {
@@ -181,8 +184,9 @@ export async function buildKytalyk(ctx, world, { W, call }) {
       }
       if (done) { settle(path.next); for (const b of birds) { b.roll = b.pitch = 0; b.x = path[b.k].c.points.at(-1).x; } }
     } else {
+      if (due) { due = false; if (spot !== HOME) { away(HOME); return; } } // (called home, once they have landed)
       const eyeing = me && d < 26 && mode === 'graze';
-      if (me && (d < CLOSE || (ran && d < WARY))) { away(); if (g.player) g.player.gazeTo = 0; } else if (mode === 'graze') {
+      if (me && (d < CLOSE || (ran && d < (spot === HOME ? WARY / 2 : WARY)))) { away(); if (g.player) g.player.gazeTo = 0; } else if (mode === 'graze') {
         wait -= dt * (d < NEAR || shown ? 1 : 0.12); // (now and then for nobody)
         if (shown) wait = Math.min(wait, 1.2); else if (d < NEAR && !told) wait = Math.min(wait, 2.5);
         if (wait < 0 && !(ran && d < NEAR)) { mode = 'dance'; t = 0; called = 0; for (const b of birds) b.walk = 0; }
@@ -200,5 +204,5 @@ export async function buildKytalyk(ctx, world, { W, call }) {
     }
     if (g?.player) g.player.gazeTo = gaze;
   });
-  return { birds, spots: SPOTS, go: (m) => { if (m === 'fly') away(); else { mode = m; t = 0; called = 0; } }, get mode() { return mode; }, at: () => [birds[0].x, birds[0].z] };
+  return { birds, spots: SPOTS, come: () => { due = true; }, go: (m) => { if (m === 'fly') away(); else { mode = m; t = 0; called = 0; } }, get mode() { return mode; }, at: () => [birds[0].x, birds[0].z] };
 }

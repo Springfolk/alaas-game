@@ -2,9 +2,11 @@
 import * as THREE from 'three/webgpu';
 import { Engine } from './engine/engine.js';
 import { setAnisotropy, setTextureRenderer, sharpenTextures } from './engine/materials.js';
-import { bootDone, bootFailed, restoreLost, resumeSpot, noteLive, lastRestart, PRESETS } from './engine/tier.js';
-import { VIDEO, fromOpts, toOpts, needsReload, applyLive } from './engine/video.js';
+import { found, looked } from './ui/news.js';
+import { bootDone, bootFailed, restoreLost, resumeSpot, noteLive, lastRestart, PRESETS, TIER } from './engine/tier.js';
+import { VIDEO, fromOpts, toOpts, needsReload, applyLive, costOf, costOfLevel, costOfRate } from './engine/video.js';
 import { releaseGeometry } from './load/release.js';
+import { bakeReady } from './load/geocache.js';
 import { offline } from './load/offline.js';
 import { World } from './world/world.js';
 import { START } from './world/layout.js';
@@ -38,7 +40,7 @@ const _gen = new THREE.Vector3(); // (pickFocus)
 const KEY = 'alaas-v1';
 const RATES = ['auto', 30, 45, 60, 75, 90]; // Settings: the frame rate
 const params = new URLSearchParams(location.search);
-if (params.has('remotelog') || params.has('perftest')) import('./load/remotelog.js'); // phone debugging: console + heartbeat to /__log (tools/phonelog.mjs)
+if (params.has('remotelog') || params.has('perftest') || params.has('hitchtest')) import('./load/remotelog.js'); // phone debugging: console + heartbeat to /__log (tools/phonelog.mjs)
 const audioModules = import.meta.glob('./audio/audio.js');
 // load timeline (ms since navigation) for tools/loadprof.mjs
 const mark = (k) => { (window.loadMarks ||= {})[k] = Math.round(performance.now()); event(k); };
@@ -114,6 +116,7 @@ class Game {
     // the loading view must see the world from where it will be played (again once the floors exist)
     const place = () => { if (at) this.player.place(at[0], at[1], at[2] ?? 0); else this.player.place(START.x, START.z, START.yaw); this.player.update(0); };
     this.engine.onLost = () => restoreLost(at); // lost while loading: back to this same spot (in play: where the player stands, below)
+    await bakeReady();
     await this.world.build((f, stage) => load.stage(stage, f), () => { place(); return this.preview(() => load.paint()); }); // the homestead's build code starts once the sky shows
     place();
     mark('built');
@@ -136,13 +139,14 @@ class Game {
     mark('warm');
 
     this.audio = await this.loadAudio();
-    this.audio?.fetchClips();
+    if (TIER.name !== 'mobile') this.audio?.fetchClips(); // (phones: once the pictures are sharp, below)
     releaseGeometry(this); // again: meshes first drawn in the warm-up
     // pick and hit boxes (an invisible material) leave the render passes: three still frustum-tests a visible
     // object per pass before it reads the material (raycasts and bounds ignore `visible`)
     this.engine.scene.traverse((o) => { if (o.isMesh && o.material?.visible === false && !o.children.length) o.visible = false; });
-    this.sharpening = sharpenTextures().then(() => { this.sharp = true; mark('sharp'); closeWorkers(); }); // 256 → the tier's size, in play
+    this.sharpening = sharpenTextures().then(() => { this.sharp = true; mark('sharp'); closeWorkers(); this.audio?.fetchClips(); }); // 256 → the tier's size, in play
     offline(this); // the service worker; the installed app fetches the rest (src/load/offline.js)
+    if (params.has('hitchtest')) this.sharpening.then(() => import('./load/hitchtest.js')).then((m) => m.hitchTest(this)); // which background job makes frames late, on a device
     if (params.has('perftest')) this.sharpening.then(() => import('./load/perftest.js')).then((m) => m.perfTest(this)); // per-layer frame cost on a device
     this.player.onStep = (surface, speed) => this.audio?.step(surface, speed);
 
@@ -176,7 +180,8 @@ class Game {
     this.ui.onAction = (a, id, it, back) => { // window buttons, journal tiles, card links, the names on the stage
       if (a === 'learn') this.discover(id, true);
       else if (a === 'more') this.inspect(null);
-      else if (a === 'open') { if (back) this.ui.close(true); this.read(id, it, back); }
+      else if (a === 'open') this.read(id, it, back);
+      else if (a === 'leaf') { this.reading = null; this.ui.shutLeaf(id); } // (a tab of the journal under the page read)
       else this.closeUI();
     };
     watchSelects((name, v) => {
@@ -266,16 +271,18 @@ class Game {
   // hidden props, every LOD, every pass (shadows, lake reflection, post), until a round finds nothing new
   // (passes appear as the materials that drive them get built). Nothing compiles in play.
   async warmUp() {
+    this.engine.warming = true; // both post chains
     const t0 = performance.now(), s = this.stream, e = this.engine, cam = e.camera;
     if (this.covered) setRes(e, 1); // full resolution again: the pacing frames below are play's
     this.world.update(1 / 60, { dt: 1 / 60, time: 0, camera: cam, player: this.player, game: this }); // models finish their materials on the first tick
+    // a round needs the shaders of the one before, not its pipelines: those compile side by side; once all are in, a last
+    // round draws them (one made without a draw stalls later)
     let meshes = 0;
-    for (let round = 0; round < 8; round++) {
+    for (let round = 0, all = false; round < 12; round++) {
       const n = s.total;
       // the sun's maps re-render every round, lazy or not (phones: Engine.lazyShadows), so each caster's shadow shader is built
-      meshes = await this.inFrame(() => s.collect(e.scene, cam, () => { e.sun.shadow.needsUpdate = true; e.render(); }));
-      await s.drain();
-      if (s.total === n) break;
+      meshes = await this.inFrame(() => s.collect(e.scene, cam, () => { e.sun.shadow.needsUpdate = true; e.sun.shadow.only = null; e.render(); }));
+      if (s.total !== n) { all = false; await s.asked(); } else if (all) break; else { all = true; await s.drain(); }
     }
     mark('warmBuilt');
     // frames with everything built until two come at a normal pace (≤ 3 s): the GPU process has then compiled
@@ -285,6 +292,7 @@ class Game {
       const now = performance.now();
       ok = now - t1 < 40 ? ok + 1 : 0; t1 = now;
     }
+    this.engine.warming = false;
     this.complete = true; // (tools: everything built)
     s.sync = false; s.budget = 12; // anything streamed later is in view again
     console.info(`warm-up: ${meshes} meshes, ${s.total} render objects built while loading; last rounds ${Math.round(performance.now() - t0)} ms`);
@@ -322,7 +330,7 @@ class Game {
     this.title = false;
     document.getElementById('title').classList.remove('show');
     this.audio?.start();
-    if (!auto) this.input.lock();
+    if (!auto || this.input.touchMode) this.input.lock(); // (touch needs no gesture; a mouse is caught by a click)
   }
   // Pause. P (or the touch button) keeps the pointer lock, and the menu takes the drawn cursor, so Continue
   // needs no new lock (and no browser banner). Esc: the browser drops the lock; Continue re-locks once.
@@ -348,17 +356,25 @@ class Game {
   // the side panel: what the setting under the pointer does (none: the first one's; `el`: anything in the menu)
   describe(el) {
     const row = el?.closest?.('#pause .settings .row') || null, box = document.querySelector('#pause .mn-desc');
-    if (row === this.descRow && row) return;
+    if (row === this.descRow && row) { this.showCost(row); return; }
     this.descRow?.classList.remove('at'); this.descRow = row; row?.classList.add('at');
     const first = this.pausePg === 'settings' ? document.querySelector('#pause .settings .row') : null, of = row || first;
     box.classList.toggle('off', !of);
-    if (of) { box.querySelector('h3').textContent = this.tt(T[of.dataset.d]); box.querySelector('p').textContent = this.tt(T[of.dataset.h]); }
+    if (of) { box.querySelector('h3').textContent = this.tt(T[of.dataset.d]); box.querySelector('p').textContent = this.tt(T[of.dataset.h]); this.showCost(of); }
+  }
+  // under the description, two bars: what the setting as it stands asks of the graphics card and of the processor
+  showCost(row) {
+    const s = this.save.settings, d = row.dataset, el = document.querySelector('#pause .mn-desc .cost');
+    const v = this.bootVideo && this.shownVideo();
+    const c = d.v ? v && costOf(d.v, v[d.v]) : d.d === 'quality' ? s.quality !== 'custom' && costOfLevel(PRESETS[s.quality] ? s.quality : this.engine?.tier) : d.d === 'fpsRate' ? costOfRate(s.fps) : null;
+    el.hidden = !c;
+    if (c) el.querySelectorAll('.lv').forEach((b, i) => { b.className = `lv n${c[i]}`; b.setAttribute('aria-label', `${c[i]}/5`); });
   }
   // Graphics: the quality preset and, under Advanced, the options it sets (src/engine/video.js); changing one makes it Custom.
   // Live options apply at once; the rest (and another preset) after the reload the note offers.
   fillQuality() {
     const s = this.save.settings, q = s.quality, cap = (v) => v[0].toUpperCase() + v.slice(1);
-    fillSelects('q', ['auto', 'high', 'medium', 'low', 'mobile', 'custom'].map((v) => [v, this.tt(T['q' + cap(v)])]), q);
+    fillSelects('q', ['auto', 'high', 'medium', 'low', 'verylow', 'mobile', 'custom'].map((v) => [v, this.tt(T['q' + cap(v)])]), q);
     fillSelects('fps', RATES.map((v) => [String(v), v === 'auto' ? this.tt(T.fpsAuto) : String(v)]), String(s.fps));
     if (!this.bootVideo) return; // (the engine not up yet)
     const v = this.shownVideo(), adv = document.getElementById('v-adv');
@@ -379,6 +395,7 @@ class Game {
       if (el) el.checked = !!v[o.key];
       else fillSelects('v-' + o.key, o.values.map((x, i) => [String(x), word(o, x, i)]), String(v[o.key]));
     }
+    if (this.descRow) this.showCost(this.descRow);
     document.getElementById('qnote').hidden = q === 'custom' ? !needsReload(this.bootVideo, s.video) : q === this.bootQuality;
   }
   // the options shown: the custom ones, else those of this load's preset (or of the chosen one, from its table)
@@ -461,13 +478,15 @@ class Game {
     // a card or the journal is up: E goes on (the thing → its text → closed), Esc / Tab / a step away close; the
     // pointer lock is kept throughout
     if (ui.modal) {
+      if (ui.open === 'journal' && ui.j.asking && /^(KeyE|Enter|Escape)$/.test(e.code)) { ui.j.answer(e.code !== 'Escape'); return; } // "ride there?"
       if (e.code === 'KeyM' && ui.open === 'journal') { if (ui.j.tab === 'map') this.closeUI(); else ui.j.show('map', true); return; }
+      if (ui.leaf && /^(Tab|Key[JM])$/.test(e.code)) { e.preventDefault(); this.reading = null; if (e.code === 'KeyM') ui.shutLeaf('map'); else ui.close(); return; } // (as the strip along its foot says)
       if (e.code === 'KeyE' && ui.open === 'card') this.inspect(null);
       else if (e.code === 'Escape' || e.code === 'KeyE' || e.code === 'KeyJ' || e.code === 'Tab' || (ui.open === 'card' && /^Key[WASD]$/.test(e.code))) this.closeUI();
       return;
     }
     if (!this.input.active) return;
-    if (e.code === 'KeyJ' || e.code === 'Tab') { e.preventDefault(); ui.showJournal('book'); this.teach.note('journal'); }
+    if (e.code === 'KeyJ' || e.code === 'Tab') { e.preventDefault(); this.teach.note('journal'); if (ui.noticed) this.read(ui.noticed); else ui.showJournal('book'); } // (the notice of a find still up: its text at once)
     if (e.code === 'KeyM') ui.showJournal('map', true);
     if (e.code === 'KeyH') this.hud?.hide(!this.hud.away);
     if (e.code === 'KeyE') this.inspect(this.focus);
@@ -477,6 +496,7 @@ class Game {
   discover(id, quiet = false) {
     if (!BY_ID[id] || this.state.found.has(id)) return false;
     this.state.found.add(id);
+    found(this, id);
     if (!quiet) this.ui.discovered(id);
     if (this.guide?.id === id) this.guide.clear();
     this.audio?.play('discover');
@@ -495,8 +515,9 @@ class Game {
     this.reading = null;
     if (this.framed?.on) { this.framed.leave(); return; }
     if (!this.cardOpen() && !this.stage?.on) return;
+    if (this.ui.leaf) { this.ui.shutLeaf(); return; } // a page of the journal: turned back
     if (this.cardOpen()) this.ui.close();
-    if (r?.fresh && r.back !== 'journal') this.ui.discovered(r.id); // where it now is: the journal
+    if (r?.fresh && r.mode === 'peek' && r.back !== 'journal') this.ui.discovered(r.id); // where it now is: the journal
     this.stage.close();
     if (r?.back === 'journal' && !this.paused && !this.title) this.ui.showJournal();
   }
@@ -509,21 +530,23 @@ class Game {
     if (r && (!it || !it.entry || r.it === it || it.entry === r.id)) { this.read(r.id, r.it); return; }
     if (it?.entry) this.read(it.entry, it);
   }
-  // `it`: the thing looked at (none: the entry's own view, as from the journal or a link); `back`: where closing returns
+  // `it`: the thing looked at in person: first its name and one line, the view gone to it. None (the journal, a link,
+  // the notice of a find): its text at once, the view left where it is. `back`: where closing returns
   read(id, it = null, back = null) {
     if (!BY_ID[id]) return;
     const r = this.cardOpen() ? this.reading : null;
     if (r?.id === id && (!it || r.it === it)) { // the same thing again: its text, then closed
       if (r.mode === 'full') { this.closeCard(); return; }
-      r.mode = 'full';
+      r.mode = 'full'; looked(this, id); this.persist();
       this.ui.showEntry(id, { mode: 'full' });
       return;
     }
     const fresh = this.discover(id, true);
     this.teach.note('read');
-    const kind = this.stage.open(id, it);
-    this.ui.showEntry(id, { mode: 'peek', kind, fresh });
-    this.reading = { id, it, mode: 'peek', back: back || r?.back, fresh };
+    const mode = it ? 'peek' : 'full', kind = it ? this.stage.open(id, it) : 'near';
+    if (!it) { looked(this, id); this.persist(); }
+    this.ui.showEntry(id, { mode, kind, fresh, leaf: this.ui.leaf || (back === 'journal' && this.ui.open === 'journal') });
+    this.reading = { id, it, mode, back: back || r?.back, fresh };
     this.interact?.ways.looked(id, it); // the answer to a riddle in hand?
   }
   // The act the hands do on `it` now (what you carry can change it), or null.
@@ -699,7 +722,7 @@ Game.prototype.fpsMeter = function (dt) {
   if (el.classList.contains('on')) {
     const info = this.engine.renderer.info.render, e = this.engine;
     el.textContent = `${Math.round(m.n / m.t)} fps · ${(m.t / m.n * 1000).toFixed(1)} ms (worst ${(m.worst * 1000).toFixed(0)})\n` +
-      `${info.drawCalls} calls · ${(info.triangles / 1e6).toFixed(1)} M tris\n${e.tier}${e.tierAuto ? ' (auto)' : ''} · ${e.fpsCap} fps cap${e.knobs?.length ? ` (${e.knobs.map((k) => k.name).join(', ')})` : ''} · gpu ${e.gpuSilent >= 2 ? 'untimed' : `${Math.round(e.gpuMs || 0)} ms`} · res ${Math.round(e.renderer.getPixelRatio() / devicePixelRatio * 100)}% of native · ${e.backend}${e.fallback ? ` (${e.fallback})` : ''}\n${lastRestart()}`;
+      `${info.drawCalls} calls · ${(info.triangles / 1e6).toFixed(1)} M tris\n${e.tier}${e.tierAuto ? ` (auto: ${TIER.reason}${TIER.next ? `; next load ${TIER.next}` : ''})` : ''} · ${e.fpsCap} fps cap${e.knobs?.length ? ` (${e.knobs.map((k) => k.name).join(', ')})` : ''} · gpu ${e.gpuSilent >= 2 ? 'untimed' : `${Math.round(e.gpuMs || 0)} ms`} · res ${Math.round(e.renderer.getPixelRatio() / devicePixelRatio * 100)}% of native · ${e.opts.aa === 'none' ? 'no aa' : e.soft && !e.fewer ? 'TRAA' : 'FXAA'} · ${e.backend}${e.fallback ? ` (${e.fallback})` : ''}\n${lastRestart()}`;
   }
   m.t = 0; m.n = 0; m.worst = 0;
 };
@@ -714,6 +737,12 @@ const fail = (e) => {
 };
 addEventListener('error', (e) => { if (!window.game?.ready) fail(e.error || e.message); });
 addEventListener('unhandledrejection', (e) => { if (!window.game?.ready) fail(e.reason); });
+// the graphics were lost again and again: a tap tries once more (tier.js restoreLost)
+addEventListener('alaas-lost', () => {
+  document.getElementById('title').classList.add('show');
+  loadFailed('This device ran out of graphics memory. Close other tabs and tap to try again.');
+  addEventListener('click', () => location.reload(), { once: true });
+});
 new Game().boot().catch(fail);
 
 // Frame pacing (perf): the chosen frame rate (src/engine/pacing.js) in play, on the title and in menus;
@@ -726,7 +755,7 @@ Game.prototype.tick = function (now) {
   this.pausedFrames = paused ? (this.pausedFrames || 0) + 1 : 0;
   // the journal covers the world: once its fade is over the world waits, and the map has the whole machine
   this.journalFrames = this.ui.open === 'journal' ? (this.journalFrames || 0) + 1 : 0;
-  const held = this.pausedFrames > 45 || this.journalFrames > 20;
+  const held = this.pausedFrames > 45 || this.journalFrames > (e.phone ? 2 : 20); // (a phone: at once, the book's opening then has the GPU to itself)
   if (held) this.input.endFrame(); // (the world stands: what the mouse and keys did meanwhile is not play)
   if (e.pace(now, held ? 0 : e.fpsCap)) this.frame(now);
 };

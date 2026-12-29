@@ -239,12 +239,12 @@ export class World {
       for (const k of this.colliders) {
         if (k.y0 !== undefined && (y + 1.6 < k.y0 || y > k.y1)) continue;
         if (k.kind === 'circle') {
-          const dx = x - k.x, dz = z - k.z, d = Math.hypot(dx, dz), m = k.r + r;
+          const dx = x - k.x, dz = z - k.z, d = Math.sqrt(dx * dx + dz * dz), m = k.r + r;
           if (d < m && d > 1e-6) { x = k.x + dx / d * m; z = k.z + dz / d * m; }
         } else {
           const ox = x - k.x, oz = z - k.z, lx = ox * k.c - oz * k.s, lz = ox * k.s + oz * k.c; // World.local, no array: per collider × pass
           const cx = Math.max(-k.hw, Math.min(k.hw, lx)), cz = Math.max(-k.hd, Math.min(k.hd, lz));
-          let ex = lx - cx, ez = lz - cz, d = Math.hypot(ex, ez);
+          let ex = lx - cx, ez = lz - cz, d = Math.sqrt(ex * ex + ez * ez);
           if (d >= r) continue;
           let nlx, nlz;
           if (d < 1e-6) { // centre inside: push out along the shallowest side

@@ -9,6 +9,7 @@ Research behind the Sakha and Russian words (`docs/content.md`). Sources: sakhat
 | oron | кэтэҕириин | sah.wiki spelling; sakhatyla has кэтэҕэриин |
 | toyon-baghana | тойон баҕана | not in the dictionary or sah.wiki; from the research |
 | khoton | сиэнилээх (with a porch) | loan from сени; the writer's choice |
+| hay-making | тараах (rake), «оту тараа» | the owner's choice over the loan кыраабыл; sakhatyla has тараах as comb, crest, harrow; тараа= to comb, to harrow |
 | urasa | туос лиистэрэ; «балык хатырыгын курдук» | the writer's words for bark strips and the 'like roof tiles' simile |
 | ampaar | үүт хоспоҕо | from Folkways; хоспох is in sah.wiki's list of yard buildings |
 | homestead-layout | арҕаа = 'back' | sakhatyla: only dialectal ('диал. задняя сторона'); the Sakha text says so |
@@ -53,6 +54,9 @@ Research behind the Sakha and Russian words (`docs/content.md`). Sources: sakhat
 | axe, haft, poll, wedge | сүгэ, сүгэ уга, өнчөх, ытаһа | axe, haft, poll, wedge · топор, топорище, обух, клин | sakhatyla |
 | chips, kindling | мас сыыһа, сүгэ олуга; саҕаһа | chips; kindling · щепки; растопка | sakhatyla щепка, растопка |
 | bark | хатырык; birch bark туос | bark · кора, береста | sakhatyla кора |
+| woodpecker | тоҥсоҕой; great spotted тиит тоҥсоҕойо (sah.wikipedia: the three-toed); black киргил | woodpecker · дятел | sakhatyla |
+| ants' hill, claw | кымырдаҕас уйата, тыҥырах | ant hill, claw · муравейник, коготь | sakhatyla |
+| the larch of the place | Аан Алахчын Хотун, дойду иччитэ (Аан Дархан Тойон is a spirit of the fire) | mistress of the land · хозяйка земли | sakhatyla дэлбиргэ, ур |
 
 ## Interface labels with an open alternative
 | Where | Label | Alternative |

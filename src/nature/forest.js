@@ -8,6 +8,8 @@ import { makeTree } from './trees/gen.js';
 import { barkMaterial, leafMaterial, U } from './trees/materials.js';
 import { buildImpostors } from './trees/impostor.js';
 import { buildDeadwood } from './trees/deadwood.js';
+import { TRAIL } from '../world/trail.js';
+import { buildGroundCover } from './trees/groundcover.js';
 import { buildCanopyBand, canopyGeometry } from './trees/canopy.js';
 import { geoBuild, section } from '../load/geocache.js';
 import { scatterTrees } from './trees/scatter.js';
@@ -20,12 +22,12 @@ import { TIER } from '../engine/tier.js';
 // trees to FAR m from the alaas centre, the canopy band beyond; low tiers pull the full/coarse rings in (TIER.forest)
 export const BAND = 7, FAR = 950;
 
-// Phones: every tree in the forest's outer rows (DEPTH < 0.25, ~15 m in), every other one deeper in — there the far
+// Under `high`: every tree in the forest's outer rows (DEPTH < 0.25, ~15 m in), a share (TIER.trees) deeper in: there the far
 // impostors stood card behind card (fill a phone GPU pays per layer); the treeline still reads as dense
 function thin(t) {
-  if (TIER.name !== 'mobile' || KEYART) return t;
+  if (TIER.trees >= 1 || KEYART) return t;
   const keep = [];
-  for (let k = 0; k < t.N; k++) if (t.DEPTH[k] < 0.25 || ((k * 2654435761) >>> 0) % 100 < 50) keep.push(k);
+  for (let k = 0; k < t.N; k++) if (t.DEPTH[k] < 0.25 || ((k * 2654435761) >>> 0) % 100 < TIER.trees * 100) keep.push(k);
   const out = { N: keep.length };
   for (const key of ['DEPTH', 'X', 'Z', 'Y', 'ROT', 'S', 'VI']) out[key] = t[key].constructor.from(keep, (k) => t[key][k]);
   return out;
@@ -46,7 +48,11 @@ export default async function forest(ctx, world) {
   const bySp = {}; // variant indices per kind, in the order the variants are made below
   let nv = 0;
   for (const [sp, n, o = {}] of VARIANTS) for (let i = 0; i < n; i++) (bySp[o.kind || sp] ||= []).push(nv++);
-  const keep = PLACEMENTS.map((p) => ({ x: p.x, z: p.z, r: p.model === 'sacred-birch' ? 60 : (p.pad || 6) + 12 }));
+  const keep = PLACEMENTS.map((p) => ({ x: p.x, z: p.z, r: p.clear ?? (p.model === 'sacred-birch' ? 60 : (p.pad || 6) + 12) }));
+  for (let i = 0; i < TRAIL.length - 1; i++) { // no tree on the game trail
+    const [ax, az] = TRAIL[i], [bx, bz] = TRAIL[i + 1], n = Math.ceil(Math.hypot(bx - ax, bz - az));
+    for (let k = 0; k < n; k++) keep.push({ x: ax + (bx - ax) * k / n, z: az + (bz - az) * k / n, r: 1.1 });
+  }
   // debug: `?trees` lines every variant up on the meadow at z = −120 (x = −60 + 9·i), plus shrubs
   const lineUp = urlFlag('trees') ? nv : 0;
   const args = { bySp, keep, far: FAR, lineUp };
@@ -117,6 +123,9 @@ export default async function forest(ctx, world) {
   const dead = buildDeadwood(world, trees, { keep });
   dead.object.traverse((o) => o.layers.set(1));
   world.scene.add(dead.object);
+  const cover = buildGroundCover(world);
+  cover.object.traverse((o) => o.layers.set(1));
+  world.scene.add(cover.object);
   world.engine?.camera.layers.enable(1);
 
   // ---------- colliders for near trunks (a fixed pool, refilled as the player moves) ----------
@@ -125,7 +134,7 @@ export default async function forest(ctx, world) {
   for (let i = 0; i < POOL; i++) { const c = { kind: 'circle', x: 1e7, z: 1e7, r: 0 }; pool.push(c); world.colliders.push(c); }
 
   // ---------- LOD refresh ----------
-  let lastX = 1e9, lastZ = 1e9, lastYaw = 0, timer = 0;
+  let lastX = 1e9, lastZ = 1e9, lastYaw = 0, timer = 0, lastSun = 0;
   const fwd = new THREE.Vector3();
   // ?keyart: only trees whose bounds (+40 m: shadows cast into view) touch the view frustum, or all lod0 would be ~0.5 G triangles
   const frustum = new THREE.Frustum(), sphere = new THREE.Sphere(), m4 = new THREE.Matrix4();
@@ -146,6 +155,7 @@ export default async function forest(ctx, world) {
     s.n++;
   };
   const refresh = (ex, ez) => {
+    if (world.engine) { world.engine.did('trees'); world.engine.busy = true; }
     for (const lod of sets) for (const s of lod) s.n = 0;
     const cam = KEYART && world.engine?.camera;
     if (cam) { cam.updateMatrixWorld(); frustum.setFromProjectionMatrix(m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); }
@@ -203,7 +213,8 @@ export default async function forest(ctx, world) {
     camera.getWorldDirection(fwd);
     const h = Math.hypot(fwd.x, fwd.z), yaw = Math.atan2(fwd.x, fwd.z);
     const turned = Math.abs(Math.atan2(Math.sin(yaw - lastYaw), Math.cos(yaw - lastYaw))) > TURN;
-    if (timer <= 0 || turned || Math.hypot(e.x - lastX, e.z - lastZ) > 1.5) {
+    const off = Math.abs(Math.sin(yaw - lastYaw)) + Math.hypot(e.x - lastX, e.z - lastZ) * 0.1 + Math.abs((sun?.position.x || 0) - lastSun) * 5; // (standing still: the lists hold)
+    if ((timer <= 0 && off > 0.02) || turned || Math.hypot(e.x - lastX, e.z - lastZ) > 1.5) {
       // looking nearly straight up or down: no cone; else the half-FOV across (portrait phones: narrow) + margin
       view.on = !KEYART && h > 0.25;
       if (view.on) {
@@ -214,8 +225,9 @@ export default async function forest(ctx, world) {
           view.sx = -sd.x / sh; view.sz = -sd.z / sh; view.sl = Math.min(4, sh / Math.max(1e-3, sd.y));
         } else view.sl = 0;
       }
-      refresh(e.x, e.z); lastX = e.x; lastZ = e.z; lastYaw = yaw; timer = 0.5;
+      refresh(e.x, e.z); lastX = e.x; lastZ = e.z; lastYaw = yaw; lastSun = sun?.position.x || 0; timer = 0.5;
     }
+    cover.update(camera);
   });
   // first fill so the opening frame already has trees
   if (world.engine?.camera) refresh(world.engine.camera.position.x, world.engine.camera.position.z);

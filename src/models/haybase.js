@@ -2,7 +2,7 @@
 // mowers live out on the meadow: a conical hut of poles thatched with hay (от отуу) with a hay bed inside, a fire ring
 // of stones with cold ashes and charred ends, its hook pole, the sooty tea kettle (чаанньык) put down by it, a log to
 // sit on with the whetstone (аҕаан) and birch-bark cups, a birch-bark pail (ыаҕас) of water; a stack begun round its
-// pole (кэбиһии) on a bed of poles, the wooden hay forks (атырдьах) and rakes (кыраабыл) leaning on its pole and the
+// pole (кэбиһии) on a bed of poles, the wooden hay forks (атырдьах) and rakes (тараах) leaning on its pole and the
 // hut, cocks (бугул) and raked windrows on the mown strip beyond, and the long poles for the stacks laid on two
 // sleepers. The scythe post stands beside it (src/models/hayfield.js). Local frame: +X east.
 import { Bucket, addLog, logGeo, lathe, tube, blob, mtx, along, patchGeo, decalMat, jitterTint, wobbler } from './yardlife/kit.js';
@@ -221,7 +221,7 @@ export default async function build(ctx, placement) {
   interactables.push({ entry: 'otuu', target: hutT });
   interactables.push({ entry: 'hay-making', target: stackT, label: { sah: 'кэбиһии', en: 'a stack begun', ru: 'начатый стог' } });
   interactables.push({ entry: 'ygas-bucket', target: pailT });
-  interactables.push({ entry: 'hay-making', target: toolsT, label: { sah: 'атырдьахтар, кыраабыллар', en: 'hay forks and rakes', ru: 'вилы и грабли' } });
+  interactables.push({ entry: 'hay-making', target: toolsT, label: { sah: 'атырдьахтар, тараахтар', en: 'hay forks and rakes', ru: 'вилы и грабли' } });
   interactables.push({ entry: 'hay-making', target: polesT, label: { sah: 'кэбиһии мастара', en: 'stack poles', ru: 'жерди для стогов' } });
   interactables.push({ entry: 'otuu', target: kettleT, label: { sah: 'чаанньык', en: 'tea kettle (chaanniyk)', ru: 'чайник' } });
 

@@ -32,7 +32,7 @@ async function run(query, fn, arg) {
 // ---------- bake (CHECK=only: just the check) ----------
 const packs = {}, failed = {};
 if (process.env.CHECK !== 'only') {
-for (const q of ['', 'q=low', 'q=mobile']) {
+for (const q of ['q=medium', 'q=high', 'q=mobile', 'q=verylow']) /* the models as medium builds them */ {
   const { r, warns } = await run(`bakegeo${q ? '&' + q : ''}`, async (page) => {
     const ids = await page.evaluate(() => Object.keys(window.__geo?.packs || {}));
     const got = {};
@@ -46,8 +46,8 @@ for (const q of ['', 'q=low', 'q=mobile']) {
   });
   for (const w of warns) console.log('  ' + w);
   Object.assign(failed, r.failed);
-  for (const [id, p] of Object.entries(r.got)) if (!packs[id] && (!q || p.group === 'jobs')) packs[id] = p;
-  console.log(`baked ${q || 'default tier'}: ${Object.keys(r.got).length} scopes`);
+  for (const [id, p] of Object.entries(r.got)) if (!packs[id] && (q === 'q=medium' || p.group === 'jobs')) packs[id] = p;
+  console.log(`baked ${q}: ${Object.keys(r.got).length} scopes`);
 }
 
 // not shipped (main-thread time saved per MB too small, or off the main thread anyway): an empty entry
@@ -97,7 +97,7 @@ const fingerprint = (page) => page.evaluate(() => {
     return `${n / 3}t ${r(sx / (n || 1))},${r(sy / (n || 1))},${r(sz / (n || 1))} ${at.join(' ')}`;
   };
   const node = (o) => {
-    let s = `${o.type}:${o.name}:${o.visible ? 1 : 0}${o.castShadow ? 'c' : ''}:${o.position.toArray().map(r)}:${o.rotation.toArray().slice(0, 3).map(r)}:${o.scale.toArray().map(r)}`;
+    let s = `${o.type}:${o.name}:${o.visible || o.material?.visible === false ? 1 : 0}${o.castShadow ? 'c' : ''}:${o.position.toArray().map(r)}:${o.rotation.toArray().slice(0, 3).map(r)}:${o.scale.toArray().map(r)}`;
     if (o.material) s += ` [${[o.material].flat().map((m) => m.name || m.type).join()}]`;
     if (o.geometry) s += ' ' + geo(o.geometry);
     const ud = Object.fromEntries(Object.entries(o.userData).filter(([k]) => k !== 'sphere' && k !== 'interactable')); // runtime caches
@@ -134,7 +134,7 @@ const near = (x = '', y = '') => {
 };
 // two generated runs: lines that differ between them are animation (smoke, fire light, curtain), not the bake
 // keepgeo: the fingerprint reads vertex arrays, which the game otherwise frees after the warm-up (src/load/release.js)
-const live = await run('nogeo&keepgeo', fingerprint), live2 = await run('nogeo&keepgeo', fingerprint), baked = await run('keepgeo', fingerprint);
+const live = await run('q=medium&fullgeo&nogeo&keepgeo', fingerprint), live2 = await run('q=medium&fullgeo&nogeo&keepgeo', fingerprint), baked = await run('q=medium&fullgeo&keepgeo', fingerprint);
 for (const wn of baked.warns.filter((w) => /geo /.test(w))) console.log('  ' + wn);
 let diffs = 0;
 for (const k of new Set([...Object.keys(live.r), ...Object.keys(baked.r)])) {

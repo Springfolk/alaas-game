@@ -4,6 +4,8 @@
 // moves this cursor instead of the view, and presses, clicks, scrollbar drags and the wheel are
 // delivered to the DOM element under it (elementFromPoint). Without pointer lock (touch, a free
 // pointer) it stays hidden and the real pointer works as usual.
+import { grab, pull, drop } from './keepsake.js';
+
 const CLICKABLE = 'button, a, summary, label, input, [data-entry], [data-img], [data-act], .st-hero';
 const ARROW = '<svg width="20" height="24" viewBox="0 0 20 24"><path d="M1.5 1.5v18l4.6-4.3 3 7 3.2-1.4-3-6.8h6.4z" fill="#fff" stroke="#0b1520" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 const HAND = '<svg width="22" height="24" viewBox="0 0 22 24"><path d="M7 11V3.2a1.6 1.6 0 0 1 3.2 0V10l.1-1.6a1.6 1.6 0 0 1 3.1.2v1.3a1.6 1.6 0 0 1 3.1.1v1.2a1.6 1.6 0 0 1 3 .6v4.7c0 3.7-2.4 6.3-6 6.3h-1.6c-2.2 0-3.6-.9-4.9-2.6L2.4 14.4a1.6 1.6 0 0 1 2.5-2z" fill="#fff" stroke="#0b1520" stroke-width="1.4" stroke-linejoin="round"/></svg>';
@@ -46,6 +48,7 @@ export class VirtualCursor {
     this.y = Math.min(innerHeight - 1, Math.max(0, this.y + dy));
     this.el.style.transform = `translate(${this.x}px,${this.y}px)`;
     if (this.drag?.map) { this.drag.moved += Math.abs(dx) + Math.abs(dy); this.onMapPan?.(dx, dy); return; } // the journal's map goes with the cursor
+    if (this.drag?.keep) { pull(dx); return; } // a keepsake turned
     if (this.drag?.orbit) { this.x -= dx; this.y -= dy; this.el.style.transform = `translate(${this.x}px,${this.y}px)`; this.onOrbit?.(dx, dy); return; } // turning the thing: the cursor stays
     if (this.drag) { this.dragTo(); return; }
     this.setHover(this.at());
@@ -70,12 +73,14 @@ export class VirtualCursor {
     if (t.closest('[data-orbit]') && !t.closest(CLICKABLE)) { this.drag = { orbit: true }; return; } // the open view of the inspect stage
     if (t.closest('[data-map]') && !t.closest('.j-ctl, .j-sel')) { this.drag = { map: true, moved: 0, pin: t.closest('[data-pin]') }; this.onMapGrab?.(true); return; } // the journal's map: a drag moves it (from a marker too), a click chooses the marker or marks a spot
     this.down = t;
+    const k = t.closest('[data-keep]'); if (k) { this.drag = { keep: k }; grab(k); return; }
     this.hover?.classList.add('vdown');
   }
   release() {
     this.hover?.classList.remove('vdown');
     if (this.drag?.map) this.onMapGrab?.(false);
     if (this.drag?.map && this.drag.moved < 6) { if (this.drag.pin) this.click(this.drag.pin); else this.onMapTap?.(this.x, this.y); }
+    if (this.drag?.keep) { const el = this.drag.keep; this.drag = null; if (!drop()) this.click(el.closest(CLICKABLE)); return; }
     if (this.drag) { this.drag = null; return; }
     const t = this.at(), d = this.down;
     this.down = null;

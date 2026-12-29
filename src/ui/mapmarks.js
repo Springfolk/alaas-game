@@ -10,6 +10,7 @@ const S = {
   log: '<path d="M4.700 18.700 20 8.800a5.200 5.200 0 0 1 6 8.500L10.600 27.400a5.200 5.200 0 0 1-5.900-8.700z"/><path class="u" d="M10.600 27.400a5.300 5.300 0 0 0-5.900-8.700M7.300 23v.2M16 14.500l5.500-3.600"/>',
   churn: '<path d="M14.700 2.200h2.800v8.200h-2.800zM10.300 9.700h11.500l.6 3.300c4.700 4.200 5.600 9.700 3.900 16.200H5.800c-1.700-6.500-.8-12 3.900-16.200z"/><path class="u" d="M10 13h12"/>',
   trap: '<path d="M2.800 16.200 22 6c5.800 5.200 6 15 .2 20.300z"/><path class="u" d="M10.500 12.500v7.300M15.500 10v12.300M20.500 7.500v17.300"/>',
+  flame: '<path d="M16.600 2.500c1 5.800 8.600 9.200 8.600 17 0 6.300-4 10.200-9.200 10.200s-9.200-3.900-9.200-9.700c0-3.400 1.700-6.100 3.900-7.700.2 2.800 1.200 4.400 2.900 4.900-.5-5.200.5-10.500 3-14.700z"/><path class="u" d="M16 27c-3-1.500-3.500-5 0-8.500 3.500 3.500 3 7 0 8.500z"/>',
   land: '<path d="M11.300 2.500 17 11.700h-2.700l4.500 7h-3l4.300 6.900h-7.300v4H9.900v-4H2.500l4.400-6.900h-3l4.500-7H5.700z"/><path d="M23.700 9.500l4 7h-1.900l3.500 5.700h-1.700l2.100 3.500h-4.500v3.900h-2.400v-3.900h-1.300l-2.900-5h1.600L19 18.600z"/>',
   dwelling: '<path d="M16 2.600c2.300 9.400 6.100 17.800 11.600 26H19v-6.200c-.3-3.800-5.700-3.800-6 0v6.200H4.400C9.900 20.400 13.700 12 16 2.600z"/>',
   household: '<path d="M8.300 4.200h15.400c1.300 6.400.4 10.700-4.600 13.300l-1 2.200 4 9.800H9.900l4-9.800-1-2.200C7.900 14.900 7 10.600 8.300 4.200z"/><path class="u" d="M8.300 9h15.400M9.300 12.500h13.400"/>',
@@ -22,4 +23,14 @@ const S = {
   rite: '<path d="M16.400 2.500c1 5.600 8.400 9 8.400 16.600 0 6.300-4 10.400-8.800 10.400s-8.800-4-8.800-9.800c0-3.300 1.600-6 3.700-7.600.2 2.700 1.200 4.300 2.800 4.800C13.200 12.400 13 6.900 16.400 2.500z"/>',
   calendar: '<circle cx="16" cy="16" r="6.300"/><path class="l" d="M16 2.500v4M16 25.500v4M2.500 16h4M25.500 16h4M6.500 6.500l2.800 2.800M22.700 22.700l2.800 2.800M6.500 25.500l2.800-2.800M22.700 9.300l2.800-2.800"/>',
 };
+// the same as a picture, for a canvas (the small map): in `color`, its cuts in `cut`, on a light rim
+const pics = {};
+export function markPic(k, color, cut, ready) {
+  const key = k + color;
+  if (pics[key]) return pics[key];
+  const im = pics[key] = new Image(), body = (S[k] || S.land).replaceAll('class="u"', `fill="none" stroke="${cut}" stroke-width="1.7" stroke-linecap="round"`).replaceAll('class="l b"', `fill="none" stroke="${color}" stroke-width="3.4" stroke-linecap="round"`).replaceAll('class="l"', `fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round"`);
+  im.onload = ready;
+  im.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 36 36" width="72" height="72"><g fill="${color}">${body}</g></svg>`);
+  return im;
+}
 export const mapmark = (k) => `<svg class="mm" viewBox="0 0 32 32" aria-hidden="true">${S[k] || S.land}</svg>`;

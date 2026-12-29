@@ -24,6 +24,7 @@ export class Player {
     this.crouch = false;
     this.stepPhase = 0; this.bob = 0; this.runK = 0;
     this.spring = 0; this.springV = 0;     // camera compression (footfalls, jumps, landings)
+    this.swing = 0; // a lean the work asks for (the scythe's swing)
     this.roll = 0; this.lead = 0; this.nod = 0; this.fovKick = 0;
     this.jumpT = -1;                       // >= 0 while gathering for a jump
     this.vault = null;                     // { t, dur, from, to, top, roll }
@@ -76,6 +77,8 @@ export class Player {
         wantRun = Math.hypot(mx, mz) > 0.92;
       }
       if (inp.hit('KeyC') || inp.hit('ControlLeft') || inp.hit('Crouch')) this.crouch = !this.crouch;
+      if (wantRun && !this.ran) this.crouch = false; // setting off at a run stands up
+      this.ran = wantRun;
       if ((inp.hit('Space') || inp.hit('Jump')) && this.grounded && !this.vault && this.jumpT < 0) {
         if (this.crouch) this.crouch = false; // from a crouch, the first press stands up
         else this.startJump();
@@ -156,7 +159,7 @@ export class Player {
     const vf = this.vel.x * fwdX(this.yaw) + this.vel.y * fwdZ(this.yaw);
     const turn = dt > 0 ? angleDiff(prevYaw, this.yaw) / dt : 0;
     const af = dt > 0 ? ((this.vel.x - pvx) * fwdX(this.yaw) + (this.vel.y - pvz) * fwdZ(this.yaw)) / dt : 0;
-    this.roll = damp(this.roll, (-vr * 0.0075 + clamp(turn, -4, 4) * 0.004 * smooth(0.5, RUN, vf)) * M, 5, dt);
+    this.roll = damp(this.roll, (-vr * 0.0075 + clamp(turn, -4, 4) * 0.004 * smooth(0.5, RUN, vf) + this.swing) * M, 5, dt);
     this.lead = damp(this.lead, -vr * 0.012 * M, 3.5, dt);
     this.nod = damp(this.nod, clamp(-af * 0.006, -0.03, 0.03) * M + this.spring * 0.25 * M, 6, dt);
     const fovT = 7.5 * smooth(WALK + 0.4, RUN, sp) * M;

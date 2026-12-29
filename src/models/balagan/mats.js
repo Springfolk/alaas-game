@@ -84,7 +84,7 @@ export function makeMats(maps, { winter = false } = {}) {
     col = mix(col, col.mul(vec3(0.82, 0.78, 0.72)), rim.mul(0.45));
     // the exposed logs: weathered silver-grey larch, round, with dark joints and bits of bark. Phones draw them only
     // inside a flaked patch (six noises and two textures a pixel saved elsewhere; gradients taken before the branch)
-    const lean = TIER.name === 'mobile';
+    const lean = TIER.lean;
     const logs = (du) => {
       const look = (t, k) => (du ? texture(t, vec2(u.x.mul(k[0]), u.y.mul(k[1]))).grad(du[0].mul(vec2(k[0], k[1])), du[1].mul(vec2(k[0], k[1]))) : smp(t, vec2(u.x.mul(k[0]), u.y.mul(k[1]))));
       const lw = 0.16;

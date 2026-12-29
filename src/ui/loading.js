@@ -6,7 +6,7 @@ import { notes } from '../load/note.js';
 import { T } from './i18n.js';
 
 const KEY = 'alaas-load'; // render objects the last load built, by tier: what the shader count runs up to
-const EXPECT = { high: 1100, medium: 1000, low: 800, mobile: 663 };
+const EXPECT = { high: 1100, medium: 1000, low: 700, mobile: 663, verylow: 663 };
 const CREEP = 0.05; // how far ahead of the counted work the line may run
 
 const $ = (s) => document.querySelector(s);
@@ -37,7 +37,7 @@ export class Loading {
 
   // called every loading frame
   paint(now = performance.now()) {
-    if (this.over) return;
+    if (this.over || broke) return;
     const dt = Math.min(1, (now - this.t) / 1000); this.t = now;
     const s = this.stream, shaders = Math.min(1, s.done / Math.max(this.expect, s.total * 0.75));
     const real = 0.06 + 0.54 * this.world + 0.38 * shaders;
@@ -51,12 +51,13 @@ export class Loading {
     if (this.word.textContent !== word) this.word.textContent = word;
     const L = this.lines, el = this.log.children;
     for (let i = 0; i < el.length; i++) { const v = L[L.length - 1 - i] || ''; if (el[i].textContent !== v) el[i].textContent = v; }
-    const sum = `${this.gpu} · ${this.tier} · ${s.done}/${s.total} shaders` + (this.bytes > 1e5 ? ` · ${(this.bytes / 1e6).toFixed(1)} MB` : '');
+    const sum = `${this.gpu} · ${this.tier} · ${s.done}/${s.total} objects` + (this.bytes > 1e5 ? ` · ${(this.bytes / 1e6).toFixed(1)} MB` : '');
     if (this.sum.textContent !== sum) this.sum.textContent = sum;
   }
 
   // everything is built: the line is full, and parts round the way in
   done(label) {
+    if (broke) return;
     this.over = true; notes.on = null; this.net?.disconnect();
     this.seen[this.tier] = this.stream.total;
     try { localStorage.setItem(KEY, JSON.stringify(this.seen)); } catch { /* storage blocked */ }
@@ -68,7 +69,10 @@ export class Loading {
 }
 
 // the load broke (main.js): said on the screen in place of the log
+let broke = false; // (what still finishes behind it no longer writes here)
 export function loadFailed(message) {
+  broke = true;
+  $('#title').classList.remove('ready');
   notes.on = null;
   $('#title').classList.add('error');
   $('#load-word').textContent = message;

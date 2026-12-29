@@ -32,6 +32,11 @@ export function releaseGeometry(game) {
     engine.render.unchecked = true;
   }
   const free = (a) => {
+    if (a?.packed) { // 8-bit normals and colours (src/engine/pack.js)
+      const d = a.data;
+      if (!seen.has(d) && d.array.length && onGpu(d)) { seen.add(d); bytes += d.array.byteLength; n++; d.array = new d.array.constructor(0); }
+      return;
+    }
     if (!a || seen.has(a)) return;
     seen.add(a);
     if (keep.has(a) || a.usage !== StaticDrawUsage || a.isInstancedBufferAttribute || a.isInterleavedBufferAttribute || !a.array?.length || !onGpu(a)) return;

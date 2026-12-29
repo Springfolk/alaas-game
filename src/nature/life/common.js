@@ -8,7 +8,7 @@ export const linRGB = (hex) => { const c = new THREE.Color(hex); return [c.r, c.
 // How much life the device can afford: 'high' | 'medium' | 'low' (engine.tier, mobile → low; else quality).
 export function lifeTier(engine) {
   const t = engine?.tier ?? engine?.opts?.quality ?? 'medium';
-  return t === 'mobile' ? 'low' : ['high', 'medium', 'low'].includes(t) ? t : 'medium';
+  return t === 'mobile' || t === 'verylow' ? 'low' : ['high', 'medium', 'low'].includes(t) ? t : 'medium';
 }
 
 // Per-frame uniforms every life layer reads: time (and the previous frame's, for motion vectors),

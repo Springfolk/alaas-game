@@ -13,7 +13,7 @@
 // no recompiles, no clash with the models' own visibility).
 import * as THREE from 'three/webgpu';
 import { lights } from 'three/tsl';
-import { buildImpostors } from './lod.js';
+import { buildImpostors, roams } from './lod.js';
 import { TIER } from './tier.js';
 import { LAKE } from '../world/terrain.js';
 import { KEYART, urlFlag } from '../util.js';
@@ -65,11 +65,11 @@ const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return f
 // The proxy's triangles simplified in a load worker (src/load/simplify.js: ~1.5 cm, under a shadow texel; the
 // shadow pass drew the models' full detail per cascade): a new geometry of the kept vertices, the swap the
 // watchdog's rebuild does too (no new shader). Resolves when done; none on the main thread.
-const SHADOW_ERROR = 0.015;
+const SHADOW_ERROR = 0.015, LITE_ERROR = 0.035; // (LITE: 512 maps, a near texel is 4 cm)
 function simplified(proxy) {
   if (KEYART || urlFlag('fullshadow')) return null; // ?keyart: exact shadows; ?fullshadow: A/B
   const g = proxy.geometry, pos = g.attributes.position.array, idx = Uint32Array.from(g.index.array);
-  return work('simplify', { pos, idx, error: SHADOW_ERROR }, () => null).then((out) => {
+  return work('simplify', { pos, idx, error: TIER.lite ? LITE_ERROR : SHADOW_ERROR }, () => null).then((out) => {
     if (!out || proxy.geometry !== g || out.idx.length > idx.length) return;
     const s = new THREE.BufferGeometry();
     s.setAttribute('position', new THREE.BufferAttribute(out.pos, 3));
@@ -77,8 +77,35 @@ function simplified(proxy) {
     s.boundingSphere = g.boundingSphere;
     proxy.geometry = s;
     g.dispose();
+    inCells(proxy);
     console.info(`${proxy.name}: shadow ${idx.length / 3} → ${out.idx.length / 3} triangles, ${pos.length / 3} → ${out.pos.length / 3} vertices`);
   }).catch((e) => console.warn('shadow simplify', e));
+}
+
+// A wide model's casters (the yard: 80k triangles over 60 m) in cells of CELL m over the same vertices, the first in
+// the proxy itself, the rest its children: a cascade then draws only the cells it reaches, not the whole yard twice.
+const CELL = 14, CELLS_FROM = 20000;
+function inCells(proxy) {
+  const g = proxy.geometry, P = g.attributes.position, ix = g.index.array;
+  if (ix.length < CELLS_FROM * 3 || g.boundingSphere.radius < CELL) return;
+  const cells = new Map(), at = (v) => Math.floor(v / 3 / CELL);
+  for (let t = 0; t < ix.length; t += 3) {
+    const [a, b, c] = [ix[t] * 3, ix[t + 1] * 3, ix[t + 2] * 3], p = P.array, k = `${at(p[a] + p[b] + p[c])},${at(p[a + 2] + p[b + 2] + p[c + 2])}`;
+    let l = cells.get(k); if (!l) cells.set(k, l = []);
+    l.push(ix[t], ix[t + 1], ix[t + 2]);
+  }
+  if (cells.size < 2) return;
+  let first = true;
+  for (const l of cells.values()) {
+    const s = new THREE.BufferGeometry(), box = new THREE.Box3();
+    s.setAttribute('position', P); s.setIndex(new THREE.BufferAttribute(new ix.constructor(l), 1));
+    for (const i of l) box.expandByPoint(_v.fromBufferAttribute(P, i));
+    s.boundingBox = box; s.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    if (first) { proxy.geometry = s; first = false; continue; }
+    const m = new THREE.Mesh(s, proxy.material);
+    m.name = proxy.name; m.castShadow = true; m.receiveShadow = false; m.layers.set(SHADOW_LAYER); m.userData.shadowProxy = true;
+    proxy.add(m);
+  }
 }
 
 // Merged shadow proxies for one placed model root. `dynamic` = Object3Ds whose subtrees stay separate.
@@ -113,8 +140,8 @@ function shadowProxies(root, dynamic) {
     proxy.name = `${root.name || 'model'}-shadow`;
     proxy.castShadow = true; proxy.receiveShadow = false;
     proxy.layers.set(SHADOW_LAYER);
-    const rebuild = () => { proxy.geometry.dispose(); proxy.geometry = merged(); };
-    proxy.userData.rebuild = rebuild;
+    const rebuild = () => { proxy.clear(); proxy.geometry.dispose(); proxy.geometry = merged(); };
+    proxy.userData.rebuild = rebuild; // (its cells: gone with the geometry they shared)
     for (const o of list) o.castShadow = false;
     root.add(proxy);
     out.push(proxy);
@@ -125,7 +152,7 @@ function shadowProxies(root, dynamic) {
 // Applies the optimisations to the world's placed models: shadow proxies, far impostors (lod.js) and size
 // culling. Returns { update, proxies, impostors } — `update` (dt) runs the culling and the watchdog.
 export function optimizePlaced(world, camera, sun) {
-  const dynamic = new Set();
+  const dynamic = new Set(), SEEN = TIER.seen; // m: where `userData.seen` changes over
   // targets that do more than show a card (acts, things to take, switched off/on) may move or hide
   const PLAIN = new Set(['entry', 'target', 'zone', 'label']);
   for (const it of world.interactables) if (it.target && Object.keys(it).some((k) => !PLAIN.has(k))) dynamic.add(it.target);
@@ -170,12 +197,12 @@ export function optimizePlaced(world, camera, sun) {
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       _s.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
       let cl = clusterOf.get(o) ?? -1;
-      if (cl < 0) cl = built.clusters.findIndex((c) => c.object === object && inside(c, _s.center));
+      if (cl < 0 && !roams(o)) cl = built.clusters.findIndex((c) => c.object === object && inside(c, _s.center));
       // a moving part outside every cluster is sized where it is now (`live`); one instance's bounds say nothing
       const live = isDynamic(o) && cl < 0;
       if (live && o.isInstances) return;
       if (_s.radius >= 3 && cl < 0) return;
-      parts.push({ o, parent: o.parent, x: _s.center.x, y: _s.center.y, z: _s.center.z, r: _s.radius, cl, live, mask: o.layers.mask, culled: false, cast: o.castShadow, shade: o.castShadow });
+      parts.push({ o, parent: o.parent, x: _s.center.x, y: _s.center.y, z: _s.center.z, r: _s.radius, cl, live, mask: o.layers.mask, seen: o.userData.seen, culled: false, cast: o.castShadow, shade: o.castShadow });
     });
     // static objects keep their matrices (no per-frame compose and multiply; `?nofreeze` off); one that moves after all thaws at once
     if (!urlFlag('nofreeze')) world.scene.traverse((o) => {
@@ -208,7 +235,7 @@ export function optimizePlaced(world, camera, sun) {
     }
     // a slice per frame: tiny = under ~2.5 px at the current FOV and height; a caster under SHADOW_PX casts nothing
     // (castShadow is read per draw in the shadow pass: no shader); a castShadow set elsewhere is taken as the part's own
-    const k = 2.5 * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / Math.max(1, innerHeight), ks = k * SHADOW_PX / 2.5;
+    const k = (TIER.tiny ?? 2.5) * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / Math.max(1, innerHeight), ks = k * SHADOW_PX / 2.5;
     const n = Math.min(parts.length, 96);
     for (let j = 0; j < n; j++) {
       const s = parts[cursor = (cursor + 1) % parts.length];
@@ -216,7 +243,8 @@ export function optimizePlaced(world, camera, sun) {
       if (s.gone) continue;
       if (s.live) { _v.copy(s.o.geometry.boundingSphere.center).applyMatrix4(s.o.matrixWorld); s.x = _v.x; s.y = _v.y; s.z = _v.z; }
       const d = Math.hypot(s.x - cam.x, s.y - cam.y, s.z - cam.z);
-      const cull = (s.cl >= 0 && far[s.cl] === 1) || 2 * s.r < d * k;
+      // `seen` 'near' | 'far': a thing's full mesh and its few triangles for the distance, both for a metre each side
+      const cull = (s.cl >= 0 && far[s.cl] === 1) || 2 * s.r < d * k || (s.seen === 'near' ? d > SEEN + 1 : s.seen === 'far' && d < SEEN - 1);
       if (cull !== s.culled) { s.culled = cull; s.o.layers.mask = cull ? 1 << CULL_LAYER : s.mask; }
       if (s.o.castShadow !== s.shade) s.cast = s.o.castShadow;
       if (s.cast) {

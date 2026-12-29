@@ -56,10 +56,27 @@ function dropBuilders(renderer) {
   };
 }
 
+// three keeps every shader module alive, though only making a pipeline reads one. In Safari each holds ~1 MB in the GPU
+// process (which iOS closes past ~300 MB): keep it weakly, so it goes once its pipelines are made, and is made again
+// from the program's code if another pipeline needs it.
+function dropModules(renderer) {
+  const b = renderer.backend;
+  if (!b?.isWebGPUBackend || urlFlag('keepmodules')) return; // ?keepmodules: A/B
+  b.createProgram = function (program) {
+    const label = program.stage + (program.name ? `_${program.name}` : '');
+    let ref = null;
+    Object.defineProperty(this.get(program), 'module', { configurable: true, get: () => {
+      let module = ref?.deref();
+      if (!module) ref = new WeakRef(module = this.device.createShaderModule({ label, code: program.code }));
+      return { module, entryPoint: 'main' };
+    } });
+  };
+}
+
 export class ShaderStream {
   constructor(renderer) {
     this.r = renderer;
-    dropBuilders(renderer);
+    dropBuilders(renderer); dropModules(renderer);
     this.queue = [];                  // { ro, group, drawRange, state, bias, view, x, y, z, r, done }
     this.seen = new Map();            // render object → its queue item, until its build starts
     this.drawn = new WeakSet();       // objects drawn at least once
@@ -184,9 +201,11 @@ export class ShaderStream {
     while (mine.some((it) => !it.done)) await wait(16);
   }
 
-  // Builds the queue in the background (one runner at a time); `drain()` waits until nothing is left.
+  // Builds the queue in the background (one runner at a time). `asked()`: until every shader queued is built and its
+  // pipeline asked for; `drain()`: until the pipelines are in too.
   pump() { return (this.running ||= this.run().finally(() => { this.running = null; })); }
-  async drain() { while (this.waiting || this.running) await this.pump(); while (this.flying.size) await Promise.all(this.flying); }
+  async asked() { while (this.waiting || this.running) await this.pump(); }
+  async drain() { await this.asked(); while (this.flying.size) await Promise.all(this.flying); }
   // Resolves once nothing the last view render missed waits for its shader (or after `max` ms).
   async viewBuilt(max = 1500) {
     const t0 = performance.now();

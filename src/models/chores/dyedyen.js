@@ -200,12 +200,15 @@ export function buildDyedyen(T, { ground, forest }) {
   for (const P of patches) P.n = PER;
 
   // berries and flowers (at most ~1 px, swollen ×2.2) end nearer than the leaves: fewer draws over the yard
+  let atX = Infinity, atZ = 0;
   const far = phone ? 45 : 80, fruitFar = phone ? 25 : 40;
   for (const m of meshes) if (!m.userData.near) m.userData.far = /dyedyen(-flowers)?$/.test(m.name) ? fruitFar : far;
   return {
     meshes, patches, colonies, perPatch: PER,
     // regions out of sight range go to the unrendered layer, as merge.js does (cam: local to the model)
     cull(cx, cz) {
+      if (Math.abs(cx - atX) + Math.abs(cz - atZ) < 0.1) return; // (the eye has hardly moved)
+      atX = cx; atZ = cz;
       for (const m of meshes) { if (m.userData.near) continue; const b = m.boundingSphere; m.layers.mask = Math.hypot(b.center.x - cx, b.center.z - cz) < b.radius + m.userData.far ? 1 : 1 << CULL_LAYER; }
       // the nearest few crowns within reach go close-up (a little farther to leave than to enter)
       const want = [];

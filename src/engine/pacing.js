@@ -112,7 +112,10 @@ export function govern(e, dt, now = performance.now()) {
   // e.govHold: the view stands still behind a window (journal, pause): its frames are cheaper than play's and would
   // lift the resolution play cannot hold. Nothing is measured; play starts a fresh window.
   if (e.govHold) { const g = e.gov; if (g) { g.n = g.t = g.late = g.deep = g.js = g.room = g.over = 0; g.settle = true; } if (e.gpuTimes) e.gpuTimes.length = 0; return; }
-  const g = e.gov ||= { n: 0, t: 0, late: 0, deep: 0, js: 0, room: 0, over: 0 };
+  const g = e.gov ||= { n: 0, t: 0, late: 0, deep: 0, js: 0, room: 0, over: 0, stall: 0 };
+  // a stall (the browser away for 4 intervals and more: a card laid out, a picture decoded, the heap swept) says nothing
+  // of what a frame costs: not counted, unless they keep coming (over 5, one forgotten per 30 frames)
+  if (ms > iv * 4) { if (++g.stall <= 5) { e.paceSteps = null; e.gpuHeld = 0; return; } } else g.stall = Math.max(0, g.stall - 1 / 30);
   g.n++; g.t += Math.min(ms, iv * 3); g.js += e.jsMs || 0;
   // a refresh or more over, on the display's grid (pace), else by the interval (at 30 on a 60 Hz display that is 50 ms, 1.5×)
   if (e.paceSteps != null ? e.paceSteps > (e.paceN || 1) : ms > iv + 0.5 * iv / (e.paceN || 1)) g.late++;
@@ -135,6 +138,7 @@ export function govern(e, dt, now = performance.now()) {
   if (over) lates.length = 0;
   const room = !over && late === 0 && (timed ? quick < iv * 0.8 && js < iv * 0.6 : avg < iv * 1.02);
   g.over = over ? g.over + 1 : 0; g.room = room ? g.room + 1 : 0;
+  fits(e, { room, timed, gpu, js, iv });
   e.gpuMs = gpu; // (the F3 meter)
   if (timed && !over) { // the GPU's time at the last two scales (KNOBS: how much of it the pixels are)
     const at = e.gpuAt ||= [], last = at[at.length - 1];
@@ -180,6 +184,20 @@ export function govern(e, dt, now = performance.now()) {
   if (e.resScale !== prev) { e.applyResolution(); g.settle = true; }
 }
 
+// Whether this level suits the computer, told once a session (`e.onFit(−1 | 1)`: tier.js fitNote, the next load's level).
+// Too heavy: 40 s of play (counted up, better windows counting back) on a slower beat with the resolution at its floor.
+// Too light: 2 min at the fastest beat, nothing stepped down, the GPU and the JS each under a third of the interval.
+const HEAVY = 80, LIGHT = 240; // windows of ~0.5 s
+function fits(e, { room, timed, gpu, js, iv }) {
+  if (!e.onFit) return;
+  const slow = (e.paceSkip || 0) > 0 && e.resScale <= e.resFloor() + 0.02;
+  const idle = room && timed && !e.knobs?.length && e.resScale >= 1 && gpu < iv / 3 && js < iv / 3;
+  const f = e.fit ||= { heavy: 0, light: 0 };
+  f.heavy = Math.max(0, f.heavy + (slow ? 1 : -1)); f.light = idle ? f.light + 1 : Math.max(0, f.light - 4);
+  const dir = f.heavy >= HEAVY ? -1 : f.light >= LIGHT ? 1 : 0;
+  if (dir) { e.onFit(dir); e.onFit = null; }
+}
+
 // One knob down (dir −1; `which`, else the first not on; `cpu`: only those that save JS; `gentle`: not a slower
 // beat) or one back up (+1: `which`, else the last). True when one was stepped. A slower beat and the other knobs wait apart (knobWait, beatWait).
 export function knob(e, dir, now, cpu = false, gentle = false, which = null) {
@@ -190,7 +208,8 @@ export function knob(e, dir, now, cpu = false, gentle = false, which = null) {
     const k = which && !on.includes(which) ? which : KNOBS.find((k) => !on.includes(k) && (!cpu || k.cpu) && k.ok(e));
     if (!k || (gentle && k.fits)) return false;
     const w = k.fits ? 'beatWait' : 'knobWait';
-    if (e.phone && k.fits && e.knobUp === k && now - e.knobUpAt > 25000) e.beatWait = Math.max(e.beatWait, 240000); // held, then failed: the phone is warm
+    const held = now - e.knobUpAt;
+    if (e.phone && k.fits && e.knobUp === k && held > 25000) e.beatWait = held > 120000 ? 60000 : Math.min(480000, Math.max(60000, e.beatWait * 2)); // held, then failed: the phone may be warm
     else if (now - e.knobAt < soon && e.knobUp === k) e[w] = Math.min(e.phone ? 480000 : 120000, e[w] * (e.phone && k.fits ? 4 : 2));
     on.push(k); k.set(e, true);
   } else {
@@ -225,10 +244,12 @@ const slower = (name) => ({
     return true;
   },
 });
+const GLOW = 0.1; // post.js
 export const KNOBS = [
   { name: 'shadow range ×0.7', cpu: true, ok: () => true, set: (e, d) => { e.sun.shadow.camera.far = e.opts.shadowFar * (d ? 0.7 : 1); } }, // fewer casters per cascade
   { name: 'lake mirror ×0.6', ok: (e) => !!e.reflector, set: (e, d) => { e.reflector.resolutionScale = e.opts.reflection * (d ? 0.6 : 1); } },
   { name: 'lazy shadows', cpu: true, ok: (e) => e.opts.lazyShadows !== true, set: (e, d) => { e.lazyKnob = d; if (!d && !e.opts.lazyShadows) e.sun.shadow.autoUpdate = true; } }, // the maps on a move or turn; 'watch': ≤8/s, a still view at once (Engine.lazyShadows)
+  { name: 'glow', ok: (e) => !!e.blooms?.length, set: (e, d) => { for (const b of e.blooms) { b.strength.value = d ? 0 : GLOW; b.updateBefore = d ? () => {} : b.constructor.prototype.updateBefore; } } }, // (its eleven small passes: ~4 ms on an M3 Max at any resolution)
   slower('slower beat'), slower('slower beat 2'), slower('slower beat 3'),
 ];
 

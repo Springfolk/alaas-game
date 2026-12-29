@@ -2,9 +2,11 @@
 // the real key, mouse, stick or gesture, and each gone for good once the player has done it (`save.taught`).
 // One card (`#teach`, index.html), DOM only; on a phone the real button it is about also gets a ring.
 // `note(id)`: the player did that (shown or not: someone who presses E unasked needs no lesson).
+import { Vector3 } from 'three/webgpu';
 import { control } from './i18n.js';
 import { icon, actIcon, MOUSE } from './icons.js';
 
+const _v = new Vector3();
 const key = (k, cls = '') => `<kbd class="${cls}">${k}</kbd>`;
 const btn = (k, cls = '') => `<span class="t-btn ${cls}">${icon(k)}</span>`;
 const SWAY = '<i class="t-arr l"></i>%<i class="t-arr r"></i>';
@@ -12,7 +14,7 @@ const SWAY = '<i class="t-arr l"></i>%<i class="t-arr r"></i>';
 const ART = {
   look: () => [SWAY.replace('%', `<span class="t-sway">${MOUSE.move}</span>`), SWAY.replace('%', `<span class="t-sway">${icon('finger')}</span>`)],
   walk: () => [`<span class="t-wasd">${key('W', 'lit')}${key('A')}${key('S')}${key('D')}</span>`, '<span class="t-stick"><i></i></span>'],
-  aim: () => { const a = '<span class="t-aim"><i class="thing"></i><i class="dot"></i></span>'; return [a, a]; },
+  aim: () => ['', ''], // no card: a ring round the thing itself (`#teach-aim`)
   read: () => [`${key('E', 'lit')}<span class="t-btn read">${icon('eye')}</span>`, btn('eye', 'read tap')],
   turn: () => [SWAY.replace('%', `<span class="t-sway">${MOUSE.left}</span>`), SWAY.replace('%', `<span class="t-sway">${icon('finger')}</span>`)],
   do: (g) => { const k = actIcon(g.doAct); return [`<span class="t-press">${MOUSE.left}</span>${btn(k, 'do sq')}`, btn(k, 'do sq tap')]; },
@@ -54,7 +56,9 @@ export class Teach {
     this.ghost = document.createElement('div');
     this.ghost.id = 'teach-ghost';
     this.ghost.innerHTML = `<i></i>${icon('finger')}`;
-    document.body.append(this.el, this.ghost);
+    this.mark = document.createElement('div');
+    this.mark.id = 'teach-aim';
+    document.body.append(this.el, this.ghost, this.mark);
     this.art = this.el.firstChild; this.say = this.el.lastChild;
     this.cur = null; this.shown = 0; this.tick = 0;
     this.s = { time: 0, look: 0, walk: 0, near: 0, carry: 0, free: 0, last: null };
@@ -76,12 +80,22 @@ export class Teach {
     if (this.ring) { this.ring.classList.remove('tc-teach'); this.ring = null; }
     this.cur = L; this.shown = 0;
     this.el.className = `sys${L ? ` on t-${L.id}` : ''}${this.touch ? ' touch' : ''}`;
+    this.mark.className = L?.id === 'aim' ? 'on' : '';
     this.ghost.className = L && this.touch && GHOST[L.id] ? `on g-${L.id}` : '';
     if (!L) return;
     this.art.innerHTML = ART[L.id](this.game)[this.touch ? 1 : 0];
     const c = LABEL[L.id] && control(LABEL[L.id]);
     this.say.textContent = c ? this.game.tt(c.label).split(/[,(/]/)[0].trim() : '';
     if (this.touch && BUTTON[L.id]) { this.ring = document.querySelector(`.tc-root ${BUTTON[L.id]}`); this.ring?.classList.add('tc-teach'); }
+  }
+
+  // the ring on the nearest thing, as it stands in the view (none while it is out of view)
+  place() {
+    const cam = this.game.engine.camera, { center, radius } = this.at, d = center.distanceTo(cam.position), v = _v.copy(center).project(cam);
+    const seen = v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.9;
+    const px = Math.min(64, Math.max(26, radius / Math.max(d, 0.3) / Math.tan(cam.fov * Math.PI / 360) * innerHeight / 2));
+    this.mark.style.transform = `translate(${((v.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - v.y) / 2 * innerHeight).toFixed(1)}px) scale(${(px / 40).toFixed(2)})`;
+    this.mark.style.opacity = seen ? 1 : 0;
   }
 
   update(dt) {
@@ -101,15 +115,16 @@ export class Teach {
     s.carry = g.putReady ? s.carry + dt : 0;
     s.free = g.ui.open || g.acting ? 0 : s.free + dt;
     if (this.cur) this.shown += dt;
+    if (this.cur?.id === 'aim' && this.at) this.place();
     if ((this.tick -= dt) > 0) return;
     this.tick = 0.25;
-    // by something that can be looked at (≤ 4.5 m), for how long
-    let near = false;
+    // by something that can be looked at (≤ 6 m, in view), for how long
+    let near = 6; this.at = null;
     if (!g.focus && !this.done.aim) {
       const cp = g.engine.camera.position;
-      for (const it of g.world.interactables) { const sp = it.target?.userData.sphere; if (sp && !it.off && sp.center.distanceTo(cp) - sp.radius < 4.5) { near = true; break; } }
+      for (const it of g.world.interactables) { const sp = it.target?.userData.sphere; if (!sp || it.off || sp.radius > 2) continue; const d = sp.center.distanceTo(cp) - sp.radius; if (d < near && _v.copy(sp.center).project(g.engine.camera).z < 1 && Math.abs(_v.x) < 0.85 && Math.abs(_v.y) < 0.8) { near = d; this.at = sp; } } // (in view)
     }
-    s.near = near ? s.near + 0.25 : 0;
+    s.near = this.at ? s.near + 0.25 : 0;
     const cur = this.cur;
     if (cur?.brief && this.shown > cur.brief) { this.note(cur.id); return; } // (it cannot ask to be done: shown for a while, once)
     const fr = g.framed?.on; // a framed work view: only its own lessons

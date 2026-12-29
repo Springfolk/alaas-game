@@ -25,7 +25,7 @@ const png = (w, h, rgba) => {
 const browser = await launch('chrome');
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('pageerror', (e) => console.log('! ' + e.message));
-await page.goto(`http://127.0.0.1:${port}/?auto&bakeimpostors`, { waitUntil: 'domcontentloaded' });
+await page.goto(`http://127.0.0.1:${port}/?auto&q=medium&fullgeo&bakeimpostors`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.game?.complete && window.__atlases, null, { timeout: 300000 });
 const names = await page.evaluate(() => Object.keys(window.__atlases));
 const metaPath = out + 'meta.json', meta = existsSync(metaPath) ? JSON.parse(readFileSync(metaPath, 'utf8')) : {};

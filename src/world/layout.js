@@ -19,6 +19,12 @@ export const PLACEMENTS = [
   { model: 'work', ...H(0, 0), yaw: 0 },                       // tools and materials of the hands-on work (src/interact/work)
   { model: 'barkwork', ...H(0, 0), yaw: 0 },                    // the bark sheet that becomes a тордуйа, on the craft spot's hide (src/interact/work/tuos.js)
   { model: 'drywood', ...H(0, 0), yaw: 0 },                     // dry branches at the forest's edge to the north (src/interact/work/gather.js)
+  // along the game trail in the north forest (trail.js); `clear`: m kept free of trees round it
+  { model: 'ribbon-larch', x: -28, z: -341, yaw: 0, clear: 7 },  // the old larch with horsehair and cloth
+  { model: 'bear-signs', x: 41, z: -348.2, yaw: 0, clear: 6 }, // a clawed larch, a dug ants' hill
+  { model: 'snag', x: -52, z: -341.5, yaw: 0, clear: 4, seed: 611, face: 0.9 }, // the woodpecker's dead larches
+  { model: 'snag', x: 4, z: -334.5, yaw: 0, clear: 4, seed: 624, face: -2.3 },
+  { model: 'snag', x: 21, z: -349.5, yaw: 0, clear: 4, seed: 637, face: 2.2 },
   { model: 'fishery', x: 22, z: -44, yaw: 0 },                 // fish weir, trap and carrier in the shallows (src/interact/work/fish.js)
   { model: 'lakeside', x: 6, z: -58, yaw: 0 },                 // mungkha net on poles, the lake's offering spot
   { model: 'sacred-birch', x: -248, z: -128, yaw: 0 },          // lone revered birch at the alaas edge

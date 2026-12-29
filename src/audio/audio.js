@@ -16,7 +16,6 @@ const CALLS = {
   cuckoo: { clips: ['cuckoo', 'cuckoo-2'], gap: [28, 75], at: 'forest', gain: 0.55, ref: 60 },
   thrush: { clips: ['thrush', 'thrush-2'], gap: [14, 38], at: 'edge', gain: 0.4, ref: 25 },
   crow: { clips: ['crow', 'crow-2'], gap: [35, 90], at: 'far', gain: 0.45, ref: 50 },
-  woodpecker: { clips: ['woodpecker'], gap: [60, 140], at: 'forest', gain: 0.4, ref: 40 },
   lark: { clips: ['lark'], gap: [40, 90], at: 'sky', gain: 0.3, ref: 30, dusk: 0 },
   horse: { clips: ['horse', 'horse-2'], gap: [70, 160], at: 'pasture', gain: 0.6, ref: 60 },
   snipe: { clips: ['snipe', 'snipe-2'], gap: [18, 45], at: 'sky', gain: 0.32, ref: 35, dusk: 1 }, // its spring song, low sun only
@@ -61,6 +60,7 @@ export class AudioScape {
     c.onstatechange = wake;
 
     this.buffers = {};
+    this.decoders = {}; // by sample rate
     this.beds = {};
     this.fires = null;
     this.indoor = 0;
@@ -71,25 +71,35 @@ export class AudioScape {
     for (const [k, v] of Object.entries(CALLS)) this.timers[k] = rand(4, v.gap[0]);
   }
 
-  // Decoded at its own rate, not the device's (96 kHz screens and headsets doubled 140 MB of clips); a phone at 32 kHz:
-  // its browser counts them against the tab.
-  decode(data) {
-    const rate = Math.min(this.ctx.sampleRate, TIER.name === 'mobile' ? 32000 : 48000);
+  // Decoded at its own rate, not the device's (96 kHz screens and headsets doubled 140 MB of clips); a phone at 32 kHz,
+  // the beds (two thirds of the memory, next to nothing above 10 kHz) at 22: its browser counts them against the tab.
+  decode(data, name) {
+    const rate = Math.min(this.ctx.sampleRate, TIER.name !== 'mobile' ? 48000 : BEDS.includes(name) ? 22050 : 32000);
     if (rate === this.ctx.sampleRate) return this.ctx.decodeAudioData(data);
-    this.decoder ||= new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, rate);
-    return this.decoder.decodeAudioData(data);
+    const d = this.decoders[rate] ||= new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, rate);
+    return d.decodeAudioData(data).then((b) => (TIER.name === 'mobile' && b.numberOfChannels > 1 ? this.mono(b) : b));
+  }
+  // phones: a stereo bed as one channel, half the memory
+  mono(b) {
+    const m = this.ctx.createBuffer(1, b.length, b.sampleRate), out = m.getChannelData(0), l = b.getChannelData(0), r = b.getChannelData(1);
+    for (let i = 0; i < out.length; i++) out[i] = (l[i] + r[i]) * 0.5;
+    return m;
   }
   // the clips (4.5 MB) download from ready on (Game.boot): before it they would share the link with the world
   fetchClips() { return (this.ready ||= this.load()); }
 
   async load() {
     try { this.manifest = await (await fetch(BASE + 'manifest.json', { cache: 'no-cache' })).json(); } catch (e) { console.warn('audio: no manifest', e); return; }
-    await Promise.all(this.manifest.files.map(async (name) => {
+    // phones: one clip at a time, the beds first (all at once held ~150 MB of half-decoded sound in the page)
+    const phone = TIER.name === 'mobile', files = phone ? [...this.manifest.files].sort((a, b) => BEDS.includes(b) - BEDS.includes(a)) : this.manifest.files;
+    const one = async (name) => {
       try {
         const data = await (await fetch(versioned(`${BASE}${name}.ogg`))).arrayBuffer();
-        this.buffers[name] = await this.decode(data);
+        this.buffers[name] = await this.decode(data, name);
       } catch (e) { console.warn(`audio: ${name} failed`, e); }
-    }));
+    };
+    if (phone) for (const name of files) { await one(name); if (this.started && !this.bedsOn && BEDS.every((b) => this.buffers[b] || !files.includes(b))) this.startBeds(); }
+    else await Promise.all(files.map(one));
     if (this.started) this.startBeds();
   }
 
@@ -130,7 +140,8 @@ export class AudioScape {
     if (room) this.beds.room = room;
   }
 
-  panner(ref, rolloff = 1, model = 'HRTF') {
+  // (HRTF loads ~40 MB of filters in Safari: phones pan by loudness)
+  panner(ref, rolloff = 1, model = TIER.name === 'mobile' ? 'equalpower' : 'HRTF') {
     const p = this.ctx.createPanner();
     p.panningModel = model; p.distanceModel = 'inverse';
     p.refDistance = ref; p.rolloffFactor = rolloff; p.maxDistance = 10000;
@@ -296,7 +307,7 @@ export class AudioScape {
   }
 
   // Interaction sounds: 'discover', 'door', 'khomus'… Variants (name-2, name-3) are chosen at random.
-  play(name, pos) {
+  play(name, pos, { vol = 1, rate = 1 } = {}) {
     const variants = [name, `${name}-2`, `${name}-3`].filter((n) => this.buffers[n]);
     if (!variants.length) return null;
     const def = SHOTS[name.replace(/-\d$/, '')] || {};
@@ -305,8 +316,8 @@ export class AudioScape {
       const L = this.ctx.listener;
       if (L.positionX && Math.hypot(p.x - L.positionX.value, p.y - L.positionY.value, p.z - L.positionZ.value) < 0.5) p.y -= 0.6;
     }
-    const gain = (def.gain ?? 0.75) * (def.tune ? 1 : rand(0.82, 1));
-    return this.shot(pick(variants), p, gain, 2.5, this.near, def.tune ? 1 : rand(0.94, 1.05));
+    const gain = vol * (def.gain ?? 0.75) * (def.tune ? 1 : rand(0.82, 1));
+    return this.shot(pick(variants), p, gain, 2.5, this.near, rate * (def.tune ? 1 : rand(0.94, 1.05)));
   }
 
   // A clip that plays for as long as it is held (the khomus at the lips): `stop()` fades it out; the next hold

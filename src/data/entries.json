@@ -833,19 +833,22 @@
     "Birch bark for urahas and vessels was gathered in summer, during haymaking.",
     "Hay stacks far from the barn were fenced so cattle could be brought to feed beside them in winter.",
     "The old Sakha scythe, sakha khotuura, is short and curved. The mower swings it over his head and undercuts the grass in a half-circle before him, which is why mowing is called ot okhsuu, 'striking the grass'. The long Russian scythe (nuuchcha khotuura) was rare before 1900.",
-    "Mowing begins on St Peter's day, 12 July; its middle, khotuur ortoto, falls on 21 August."
+    "Mowing begins on St Peter's day, 12 July; its middle, khotuur ortoto, falls on 21 August.",
+   "The hay rake is called taraakh here. The word is no longer used for a rake: today taraakh is just a comb, and the everyday word for a rake is the Russian loan kyraabyl."
    ],
    "sah": [
     "Ураһаҕа, иһиккэ туоһу сайын, от үлэтин саҕана хастыыллара.",
     "Хотонтон ыраах турар кэбиһиилэри күрүөлүүллэрэ, кыһын сүөһүнү онно аҕалан аһаталлара.",
     "Былыргы саха хотуура кылгас, токур. Охсооччу кинини төбөтүн үрдүнэн далайан, иннигэр оту аҥаар эргимтэнэн быһа охсор — ол иһин «от охсуу» дииллэр. Уһун нуучча хотуура 1900 сыл иннинэ сэдэх этэ.",
-    "От охсуута Бөтүрүөп күнүгэр, от ыйын 12 күнүгэр, саҕаланар; хотуур ортото — атырдьах ыйын 21 күнэ."
+    "От охсуута Бөтүрүөп күнүгэр, от ыйын 12 күнүгэр, саҕаланар; хотуур ортото — атырдьах ыйын 21 күнэ.",
+   "От мунньар тэрили манна тараах диэн ааттаатыбыт. Билигин бу тыл ол суолтатыгар туттуллубат: тараах диэн баттах тарыыр тэрил эрэ, оттон от мунньар тэрили нууччаттан киирбит «кыраабыл» тылынан ааттыыллар."
    ],
    "ru": [
     "Бересту на ураһы и посуду заготавливали летом, во время сенокоса.",
     "Стога вдали от хотона огораживали, чтобы зимой пригонять к ним скот на кормёжку.",
     "Старинная якутская коса, саха хотуура, короткая и изогнутая. Косарь заносит её над головой и подрубает траву полукругом перед собой — отсюда «от охсуу», «бить траву». Длинная русская коса (нуучча хотуура) до 1900 года встречалась редко.",
-    "Косить начинают в Петров день, 12 июля; середина покоса, хотуур ортото, приходится на 21 августа."
+    "Косить начинают в Петров день, 12 июля; середина покоса, хотуур ортото, приходится на 21 августа.",
+   "Грабли здесь названы словом «тараах». Сейчас его в этом значении не употребляют: тараах — это просто расчёска, а грабли называют заимствованным из русского словом «кыраабыл»."
    ]
   },
   "related": [
@@ -3346,6 +3349,157 @@
   "notes": "The luck of seeing the dance: a student paper (Lomonosov 2025), read only in summary. The Sakha text needs a speaker's look. Voice: the crane clips are of other cranes (docs/credits.md)."
  },
  {
+  "id": "woodpecker",
+  "category": "land",
+  "sah": "тоҥсоҕой",
+  "translit": "tongsoghoy",
+  "ru": "дятел",
+  "title": {
+   "en": "Woodpecker: the one who knocks",
+   "sah": "Тоҥсоҕой — мас тоҥсуйар көтөр",
+   "ru": "Дятел — тот, кто стучит"
+  },
+  "short": {
+   "en": "A pied bird with a red nape that climbs a trunk propped on its stiff tail and drums on dry wood.",
+   "sah": "Эриэн түүлээх, кэтэҕэ кыһыл көтөр. Кытаанах кутуругунан тирэнэн мас устун дабайар, куурбут маһы тоҥсуйар.",
+   "ru": "Пёстрая птица с красным затылком: лазает по стволу, опираясь на жёсткий хвост, и барабанит по сухому дереву."
+  },
+  "body": {
+   "en": "The name comes from the sound: tongsuy is 'to knock', and tongsoghoy is the one who knocks. The bird chisels insects out of dead and ailing trees, and the chips gather at the foot. Its drumming is something else, a quick roll on dry, ringing wood: it is how a woodpecker sings and tells others that this forest is taken. The great spotted woodpecker is called tiit tongsoghoyo, 'the larch woodpecker', and the big black one has a name of its own, kirgil.",
+   "sah": "Тоҥсоҕой аата тыаһыттан үөскээбит: тоҥсуй диэн тылтан. Кини куурбут, ыарыһах мастан үөнү-көйүүрү хостоон сиир, мас төрдүгэр мас сыыһа мунньуллар. Оттон куурбут маһы түргэнник дорулатара — кини ырыата: бу ойуурга хаһаайын баарын атын тоҥсоҕойдорго биллэрэр. Эриэн тоҥсоҕойу тиит тоҥсоҕойо дииллэр, оттон улахан хара тоҥсоҕой бэйэтэ ааттаах — киргил.",
+   "ru": "Имя птицы пошло от звука: тоҥсуй — «стучать», тоҥсоҕой — тот, кто стучит. Он выдалбливает насекомых из сухих и больных деревьев, и щепки копятся у корней. А барабанная дробь по сухому звонкому дереву — это его песня: так дятел сообщает другим, что лес занят. Большого пёстрого дятла называют тиит тоҥсоҕойо, «лиственничный дятел», а у крупного чёрного есть своё имя — киргил."
+  },
+  "facts": {
+   "en": [
+    "A Sakha riddle: 'They say the woodpecker of the dark forest feeds by knocking on a copper mountain.' The answer is torduokh, the hook a pot hangs on.",
+    "Two toes point forward and two back: that is how it holds on to bark."
+   ],
+   "sah": [
+    "Таабырын: «Хара тыа тоҥсоҕойо алтан хайаны тоҥсуйан сиэн барыыр үһү». Таайыыта — тордуох.",
+    "Атаҕын икки тарбаҕа иннин, иккитэ кэннин диэки хайыһар, онон хатырыктан бөҕөтүк тутуһар."
+   ],
+   "ru": [
+    "Загадка саха: «Говорят, дятел тёмного леса кормится тем, что стучит по медной горе». Отгадка — тордуох, крюк для котла.",
+    "Два пальца у него смотрят вперёд, два назад: так он держится за кору."
+   ]
+  },
+  "related": [
+   "alaas",
+   "spirit-larch",
+   "bear"
+  ],
+  "sources": [
+   "https://sakhatyla.ru/translate?q=тоҥсоҕой",
+   "https://sakhatyla.ru/translate?q=киргил",
+   "https://sah.wikipedia.org/wiki/Тоҥсоҕой"
+  ],
+  "confidence": "medium",
+  "notes": "Species names differ by source: sakhatyla.ru gives тиит тоҥсоҕойо for the great spotted woodpecker, sah.wikipedia for the three-toed (Picoides tridactylus). The bird in the game is a great spotted cock. The Sakha text needs a speaker's look."
+ },
+ {
+  "id": "spirit-larch",
+  "category": "belief",
+  "sah": "ытык тиит",
+  "translit": "ytyk tiit",
+  "ru": "священная лиственница",
+  "title": {
+   "en": "Ytyk tiit: the larch where the mistress of the land lives",
+   "sah": "Ытык тиит — сир иччитэ олорор маһа",
+   "ru": "Ытык тиит — лиственница, где живёт хозяйка земли"
+  },
+  "short": {
+   "en": "An old larch with burls and thick dry boughs over the way. White horsehair and cloth hang on it for the spirit of the place.",
+   "sah": "Урдаах, суон хаппыт мутуктара суолу туора быластаабыт кырдьаҕас тиит. Сир иччитигэр анаан сиэл, таҥас ыйыыллар.",
+   "ru": "Старая лиственница с наростами и толстыми сухими ветвями над дорогой. На неё вешают белый конский волос и ткань для духа места."
+  },
+  "body": {
+   "en": "Trees that stand out are honoured: very old ones, those with burls (ur) or strangely grown branches. Most are larches and birches at the edge of the forest. Such a tree is home to Aan Alakhchyn Khotun, the mistress of the land, and to the spirit of the place, doydu ichchite, and it is never felled. Who travels past stops for a moment and ties on siel, hair from a horse's mane, or a strip of cloth. The horsehair rope with these gifts is a delbirge. People speak quietly here, break no branch and take nothing down.",
+   "sah": "Атын мастартан уратылаах маһы ытыктыыллар: олус кырдьаҕаһы, урдааҕы, мутуга уратытык үүммүтү. Үксүгэр бу — ойуур саҕатыгар турар тиит эбэтэр хатыҥ. Маннык маска сир-дойду хотуна Аан Алахчын Хотун, дойду иччитэ олороллор, онон кинини кэрдибэттэр. Аттынан ааһан иһэр киһи тохтуу түһэн сиэл эбэтэр таҥас кырадаһынын баайар. Бэлэх ыйаммыт сиэл быата дэлбиргэ диэн ааттанар. Манна сэмээр саҥараллар, мутугу тоһуппаттар, ыйаммыты ылбаттар.",
+   "ru": "Почитают деревья, непохожие на другие: очень старые, с наростами (ур), с необычно растущими ветвями. Чаще всего это лиственницы и берёзы на опушке. В таком дереве живут хозяйка земли Аан Алахчын Хотун и дух местности, дойду иччитэ, и его никогда не рубят. Проезжий ненадолго останавливается и привязывает сиэл, волос из конской гривы, или полоску ткани. Верёвка из конского волоса с этими дарами называется дэлбиргэ. Здесь говорят тихо, не ломают ветвей и ничего не снимают."
+  },
+  "facts": {
+   "en": [
+    "In a poem by the Sakha poet Sergey Vasilyev, mane is hung and a delbirge tied on 'an old larch with seven burls', its dry boughs stretched across the road.",
+    "White horsehair is a pure gift: the horse comes from the Ayyy."
+   ],
+   "sah": [
+    "Саха поэта Сергей Васильев хоһоонугар сиэли «сэттэ урдаах кырдьаҕас тииккэ» ыйыыллар, кини суон хаппыт мутуктара суолу туора быластаан тураллар.",
+    "Үрүҥ сиэл — ыраас бэлэх: сылгы айыылартан төрүттээх."
+   ],
+   "ru": [
+    "В стихах саха поэта Сергея Васильева сиэл вешают и дэлбиргэ вяжут на «старую лиственницу с семью наростами», чьи сухие ветви протянулись поперёк дороги.",
+    "Белый конский волос — чистый дар: конь происходит от айыы."
+   ]
+  },
+  "related": [
+   "sacred-birch",
+   "salama",
+   "ichchi",
+   "aal-luuk-mas",
+   "bear"
+  ],
+  "sources": [
+   "https://sakhatyla.ru/translate?q=дэлбиргэ",
+   "https://sakhatyla.ru/translate?q=быластаа",
+   "https://sakhatyla.ru/translate?q=ур",
+   "https://keskil14.ru/lesa-napolnennye-magiej-kakie-duhi-obitayut-v-yakutii",
+   "https://vecherniy.com/news/dukh_ognja/2024-11-25-2026"
+  ],
+  "confidence": "medium",
+  "notes": "Named for Аан Алахчын Хотун / дойду иччитэ: Аан Дархан Тойон is a spirit of the fire (or of smiths) in the sources, not of a place. The tree follows S. Vasilyev's verse quoted in the explanatory dictionary. Explained only: nothing is tied here in play. The Sakha text needs a speaker's look."
+ },
+ {
+  "id": "bear",
+  "category": "land",
+  "sah": "эһэ; тыатааҕы",
+  "translit": "ehe; tyataaghy",
+  "ru": "медведь",
+  "title": {
+   "en": "Ehe: 'grandfather', the bear",
+   "sah": "Эһэ — тыа кырдьаҕаһа",
+   "ru": "Эһэ — «дедушка», медведь"
+  },
+  "short": {
+   "en": "Claw marks on a larch, an ant hill dug open: he was here. His name is not said aloud in the forest.",
+   "sah": "Тииккэ тыҥырах суола, хаһыллыбыт кымырдаҕас уйата: кини манна сылдьыбыт. Тыаҕа кини аатын ааттаабаттар.",
+   "ru": "Следы когтей на лиственнице, разрытый муравейник: он здесь был. В лесу его имя вслух не произносят."
+  },
+  "body": {
+   "en": "Ehe means both 'bear' and 'grandfather'. The bear hears and understands, people say, so in the forest even this name is avoided: he is tyataaghy, 'the one of the forest', kyrdjaghas, 'the old one', or oghonnyor, 'the old man'. He is felt to be a person of the forest, strong and quick to notice disrespect, and is never mocked or boasted about. He rears up against a tree and leaves his claws in the bark, high up, for other bears to read. In summer he digs up ant hills (kymyrdaghas uyata) and eats the ants and their brood. After such signs it is wiser to go another way.",
+   "sah": "Эһэ диэн тыл икки суолталаах: тыа кыыла уонна аҕа эбэтэр ийэ аҕата. Эһэ истэр, өйдүүр диэн этэллэр, онон тыаҕа кини аатын ааттаабаттар: тыатааҕы, кырдьаҕас, оҕонньор дииллэр. Кинини тыа киһитин курдук саныыллар, күлүү-элэк гымматтар, киниэхэ киһиргээбэттэр. Эһэ кэннин атаҕар туран маһы тарбыыр, үрдүккэ тыҥыраҕын суолун хаалларар; ону атын эһэлэр билэллэр. Сайын кымырдаҕас уйатын хаһан, кымырдаҕаһы сымыыттары сиир. Маннык суолу көрдөххө атын суолунан барар ордук.",
+   "ru": "Эһэ — и «медведь», и «дедушка». Говорят, медведь слышит и понимает, поэтому в лесу избегают даже этого имени: он тыатааҕы, «лесной», кырдьаҕас, «старый», оҕонньор, «старик». Его считают лесным человеком, сильным и чутким к неуважению: над ним не смеются и перед ним не хвастают. Он встаёт у дерева на задние лапы и оставляет высоко на коре следы когтей, которые читают другие медведи. Летом он разрывает муравейники (кымырдаҕас уйата) и ест муравьёв с их куколками. После таких следов разумнее пойти другой дорогой."
+  },
+  "facts": {
+   "en": [
+    "A proverb: 'A man by his heart, a bear by his claws.'",
+    "Of sudden commotion people say: 'like a torn-open ant hill'."
+   ],
+   "sah": [
+    "Өс хоһооно: «Эр — сүрэҕинэн, эһэ — тыҥыраҕынан».",
+    "Соһуччу айдаан туһунан этэллэр: «Кымырдаҕас уйатын тоҕо тарпыт курдук»."
+   ],
+   "ru": [
+    "Пословица: «Мужчина — сердцем, медведь — когтями».",
+    "О внезапном переполохе говорят: «Будто муравейник разворотили»."
+   ]
+  },
+  "related": [
+   "baay-bayanay",
+   "ichchi",
+   "spirit-larch",
+   "woodpecker"
+  ],
+  "sources": [
+   "https://sakhatyla.ru/translate?q=эһэ",
+   "https://sakhatyla.ru/translate?q=тыатааҕы",
+   "https://sakhatyla.ru/translate?q=кымырдаҕас",
+   "https://sah.wikipedia.org/wiki/Эһэ",
+   "https://vecherniy.com/news/kult_medvedja_i_shamanizm_u_jakutov_k_istokam_verovanij/2025-02-24-2124"
+  ],
+  "confidence": "medium",
+  "notes": "Only signs of the bear are shown, and hunting it is left out on purpose. Claw marks as messages to other bears: general natural history. The Sakha text needs a speaker's look."
+ },
+ {
   "id": "otuu",
   "category": "calendar",
   "sah": "отуу",
@@ -3358,12 +3512,12 @@
   },
   "short": {
    "en": "By the winter place the hay crew made camp for the mowing: a fire, a kettle for tea, forks and rakes, poles for the stacks.",
-   "sah": "Кыстык аттыгар от үлэтигэр отуу тэриллэр: уот, чэй чаанньыга, атырдьахтар, кыраабыллар, кэбиһии мастара.",
+   "sah": "Кыстык аттыгар от үлэтигэр отуу тэриллэр: уот, чэй чаанньыга, атырдьахтар, тараахтар, кэбиһии мастара.",
    "ru": "У зимника сенокосчики разбивали стан: костёр, чайник, вилы и грабли, жерди для стогов."
   },
   "body": {
    "en": "Winter places stood by the hay meadows, so in July, ot yya, the month of grass, the family came back from the summer place to mow. The rich began on Peter's Day (12 July); the poor waited for the grass to grow thick. Mowers lived out on the meadows and went home only for holidays: they built huts thatched with hay, lit fires in the evening, and food came from home in leather and birch-bark vessels. Even the poor saved tea all year for the haying. Women raked the hay into small cocks (bugul); in autumn neighbours stacked it together.",
-   "sah": "Кыстык ходуһа аттыгар турар, онон от ыйыгар ыал сайылыктан от охсо кэлэр. Баай дьон от ыйын 12 күнүгэр, Бөтүрүөпкэ, саҕалыыллара, дьадаҥылар от хойдуутун кэтэһэллэрэ. От охсооччулар ходуһаҕа олороллоро, бырааһынньыкка эрэ дьиэлэригэр бараллара: оттон отуу тутталлара, киэһэ уот оттоллоро, дьиэттэн тирии, туос иһиккэ ас аҕалаллара. Дьадаҥы да дьон чэйи сыл устата от үлэтигэр харыстыыллара. Дьахталлар оту кыраабыллаан бугуллууллара; күһүн ыаллар бииргэ кэбиһэллэрэ.",
+   "sah": "Кыстык ходуһа аттыгар турар, онон от ыйыгар ыал сайылыктан от охсо кэлэр. Баай дьон от ыйын 12 күнүгэр, Бөтүрүөпкэ, саҕалыыллара, дьадаҥылар от хойдуутун кэтэһэллэрэ. От охсооччулар ходуһаҕа олороллоро, бырааһынньыкка эрэ дьиэлэригэр бараллара: оттон отуу тутталлара, киэһэ уот оттоллоро, дьиэттэн тирии, туос иһиккэ ас аҕалаллара. Дьадаҥы да дьон чэйи сыл устата от үлэтигэр харыстыыллара. Дьахталлар оту тараан бугуллууллара; күһүн ыаллар бииргэ кэбиһэллэрэ.",
    "ru": "Зимники стояли у сенокосных лугов, и в июле — от ыйа, «месяц травы» — семья возвращалась с летника косить. Богатые начинали в Петров день (12 июля), бедные ждали, пока трава загустеет. Косцы жили на лугах и уходили домой только на праздники: ставили шалаши, крытые сеном, вечером жгли костры, а еду привозили из дома в кожаной и берестяной посуде. Чай даже бедные берегли весь год к покосу. Женщины сгребали сено граблями в копны (бугул); осенью соседи вместе метали стога."
   },
   "facts": {
@@ -3401,6 +3555,6 @@
    "https://commons.wikimedia.org/wiki/File:Wac%C5%82aw_Sieroszewski_-_12_lat_w_kraju_Jakut%C3%B3w_(page_135_crop).jpg"
   ],
   "confidence": "medium",
-  "notes": "Camp, tea and dates from Sieroszewski ch. IX (pp. 138–141); the hay hut (sakhatyla: отуу, a conical hay shelter of mowers) from the same chapter; the kettle on cold ashes is the game's staging. тырыбына (rake) not in the dictionary: кыраабыл."
+  "notes": "Camp, tea and dates from Sieroszewski ch. IX (pp. 138–141); the hay hut (sakhatyla: отуу, a conical hay shelter of mowers) from the same chapter; the kettle on cold ashes is the game's staging. The rake is called тараах, the owner's choice over the loan кыраабыл."
  }
 ]

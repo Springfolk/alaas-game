@@ -2,7 +2,7 @@
 //  1. `dir` of every entry's view in src/data/views.json: the side its thing is best seen from (clear of others by rays cast
 //     from all round, its broad side, the light on it; `fix` keeps the one it has), and how far it turns from there before
 //     something is in the way (`turn` [left, right] °, or `free`);
-//  2. the journal's pictures, public/assets/ui/journal/<id>.webp: each entry's view as the stage shows it; work-<job>.webp for the jobs. (The journal's map: tools/bake-map.mjs.)
+//  2. the journal's pictures, public/assets/ui/journal/<id>.webp: each entry's view as the stage shows it; work-<job>.webp for the jobs; way-<post>.webp for the hitching posts: what lies round each, seen from it, the post itself out of the picture. (The journal's map: tools/bake-map.mjs.)
 // npm run bake-journal [-- id …] — needs the dev server (PORT) and `cwebp`. Rerun after changing a model, the layout
 // or the light (after bake-geometry and bake-impostors).
 import { execFileSync } from 'node:child_process';
@@ -107,7 +107,7 @@ const castAll = async ({ views, only }) => {
 };
 const ids = Object.keys(views).filter((id) => !views[id].cam && !views[id].photo && (!only.length || only.includes(id)));
 const dirs = Object.assign({}, ...await Promise.all(Array.from({ length: Math.min(SHARDS, ids.length) }, async (_, k) => {
-  const { browser, page } = await open('keepgeo&q=medium&noaa');
+  const { browser, page } = await open('keepgeo&q=medium&fullgeo&noaa');
   const r = await page.evaluate(castAll, { views, only: ids.filter((_, i) => i % SHARDS === k) });
   await browser.close();
   return r;
@@ -153,6 +153,19 @@ for (const s of shots) {
   webp(png, s.name + '.webp', 320);
 }
 await page.evaluate(() => { const g = window.game; g.stage.on = false; g.stage.s = null; });
+const { WAYS } = await import('../src/world/ways.js');
+await page.evaluate(() => { const g = window.game; g.ui.close(); g.player.frozen = true; });
+for (const w of WAYS) {
+  if (only.length && !only.includes('way-' + w.id)) continue;
+  await page.evaluate((w) => {
+    const g = window.game, c = g.engine.camera, dx = w.face[0] - w.x, dz = w.face[1] - w.z, d = Math.hypot(dx, dz), x = w.x + dx / d * 1.2, z = w.z + dz / d * 1.2;
+    g.player.place(x, z, Math.atan2(-dx, -dz)); g.player.pitch = 0.02; c.fov = 60; c.updateProjectionMatrix();
+  }, w);
+  await settle();
+  const png = join(tmp, `way-${w.id}.png`);
+  await page.screenshot({ path: png });
+  webp(png, `way-${w.id}.webp`, 256);
+}
 console.log(`pictures: ${shots.length} in ${OUT}`);
 await browser.close();
 rmSync(tmp, { recursive: true, force: true });

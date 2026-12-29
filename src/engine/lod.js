@@ -32,6 +32,9 @@ function bakeMat(m, kind) {
   return inheritParams(a, m); // the values its nodes read (src/engine/master.js)
 }
 
+// shown, grown or moved in play (`userData.roams` on it or a parent): in no far picture
+export const roams = (o) => { for (let p = o; p; p = p.parent) if (p.userData.roams) return true; return false; };
+
 // clusters of one model root: connected parts (bounding spheres touching, +0.5 m)
 function clusters(root, inv, skip) {
   const items = [];
@@ -40,6 +43,7 @@ function clusters(root, inv, skip) {
     if (!o.isMesh || skip(o) || !o.geometry?.attributes.position) return;
     const m = o.material;
     if (Array.isArray(m) || m.transparent || m.visible === false || m.colorWrite === false || o.isInstances) return;
+    if (o.userData.bySave || roams(o)) return; // there or not by the save (ribbons to tie): the shipped atlas would match for new players only
     for (let p = o; p && p !== root.parent; p = p.parent) if (!p.visible) return;
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
     sp.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
@@ -73,8 +77,9 @@ function clusters(root, inv, skip) {
 // (src/load/atlas.js), or bakes one once the textures are in. Returns { mesh, clusters: [{ meshes, x, z, far }], baked: Promise }.
 export async function buildImpostors(world, { skip = () => false, cell = 128, mirrorOk = () => true } = {}) {
   const renderer = world.engine.renderer;
-  const list = [];
+  const list = [], lone = []; // lone: models among the trees (`userData.amongTrees`), not drawn past `far`, no picture kept
   for (const { object } of world.placed) {
+    if (object.userData.noPicture) continue; // thin enough to draw as it is: no atlas cells
     object.updateMatrixWorld(true);
     const inv = object.matrixWorld.clone().invert();
     for (const parts of clusters(object, inv, skip)) {
@@ -94,14 +99,15 @@ export async function buildImpostors(world, { skip = () => false, cell = 128, mi
       const yaw = object.rotation.y;
       const w = new THREE.Vector3(cx, box.min.y, cz).applyMatrix4(object.matrixWorld);
       const S = Math.max(2 * R, H); // square cell: uniform scale keeps the baked normals true
-      list.push({ object, parts, cx, cz, y0: box.min.y, R, H, S, yaw, x: w.x, y: w.y, z: w.z, far: TIER.name === 'mobile' ? Math.max(45, 3 * S) : Math.max(110, 6 * S) }); // phones: the draws of whole houses were most of a WebGL2 frame
+      const among = object.userData.amongTrees;
+      (among ? lone : list).push({ object, parts, cx, cz, y0: box.min.y, R, H, S, yaw, x: w.x, y: w.y, z: w.z, far: among ? TIER.lone : Math.max(TIER.far[0], TIER.far[1] * S) }); // phones: the draws of whole houses were most of a WebGL2 frame
     }
   }
   const N = list.length, COLS = 16, ROWS = Math.ceil(N * FRAMES / COLS);
   // what the bake shows: the clusters' frames and their parts (geometry size, material) — bump `v` when the bake changes
   const key = atlasKey('v1|' + list.map((c) => [c.x, c.y, c.z, c.S, c.yaw].map((v) => v.toFixed(2)).join(',') + ':' + c.parts.map(({ o }) =>
-    `${o.geometry.index?.count ?? o.geometry.attributes.position.count}/${o.material.name}/${o.material.color?.getHexString() ?? ''}/${o.material.map?.name ?? ''}`).join(';')).join('|'));
-  const shipped = N ? await shippedAtlas('homestead', key) : null;
+    `${o.geometry.fullCount ?? o.geometry.index?.count ?? o.geometry.attributes.position.count}/${o.material.name}/${o.material.color?.getHexString() ?? ''}/${o.material.map?.name ?? ''}`).join(';')).join('|'));
+  const shipped = N ? await shippedAtlas('homestead', key, renderer) : null;
   const opts = { type: THREE.UnsignedByteType, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter };
   const rtA = shipped ? null : new THREE.RenderTarget(COLS * cell, Math.max(1, ROWS) * cell, opts);
   const rtN = shipped ? null : new THREE.RenderTarget(COLS * cell, Math.max(1, ROWS) * cell, opts);
@@ -227,5 +233,5 @@ export async function buildImpostors(world, { skip = () => false, cell = 128, mi
   };
   const baked = N && !shipped ? texturesLoaded().then(bake).catch((e) => console.warn('impostor bake', e)) : Promise.resolve();
   exposeBake('homestead', key, rtA, rtN, baked);
-  return { mesh, clusters: list, baked };
+  return { mesh, clusters: [...list, ...lone], baked };
 }
