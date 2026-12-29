@@ -7,6 +7,7 @@ import { Bucket, addLog, boxUV, logGeo, mtx } from './yardlife/kit.js';
 import { grainAlong } from './yardlife/forged.js';
 import { yardMats } from './yardlife/mats.js';
 import { Instances } from '../engine/instances.js';
+import { LeafMaterial } from '../nature/leaflight.js';
 
 export const SCYTHE = { handle: 0.73, blade: 0.75 }; // the handle along +Y from the grip's end; the blade runs on from its top towards +X
 const SWATH = 360;
@@ -88,7 +89,7 @@ export default async function build(ctx, placement) {
       for (const [t, lift] of [[0, 0], [0.5, 0.012 * (rng() - 0.3)], [1, 0]]) {
         const cx = s + dx * len * t, cz = o + dz * len * t, ww = w * (1 - t * 0.8);
         pos.push(cx - dz * ww, y + lift, cz + dx * ww, cx + dz * ww, y + lift, cz - dx * ww);
-        const c = [0.24 * g, 0.3 * g, 0.1 * g]; col.push(...c, ...c);
+        const c = [0.19 * g, 0.24 * g, 0.045 * g]; col.push(...c, ...c);
       }
       idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3, k + 2, k + 4, k + 3, k + 3, k + 4, k + 5);
     }
@@ -98,7 +99,7 @@ export default async function build(ctx, placement) {
     const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); // lit as the ground is
     return g;
   })();
-  const swath = new Instances(wisp, new T.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: T.DoubleSide }), SWATH);
+  const swath = new Instances(wisp, new LeafMaterial({ vertexColors: true, roughness: 1, metalness: 0, side: T.DoubleSide }), SWATH);
   swath.material.name = 'cut-grass';
   swath.name = 'swath'; swath.castShadow = false; swath.frustumCulled = false;
   const zero = new T.Matrix4().makeScale(0, 0, 0);

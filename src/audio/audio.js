@@ -307,7 +307,7 @@ export class AudioScape {
   }
 
   // Interaction sounds: 'discover', 'door', 'khomus'… Variants (name-2, name-3) are chosen at random.
-  play(name, pos) {
+  play(name, pos, { vol = 1, rate = 1 } = {}) {
     const variants = [name, `${name}-2`, `${name}-3`].filter((n) => this.buffers[n]);
     if (!variants.length) return null;
     const def = SHOTS[name.replace(/-\d$/, '')] || {};
@@ -316,8 +316,8 @@ export class AudioScape {
       const L = this.ctx.listener;
       if (L.positionX && Math.hypot(p.x - L.positionX.value, p.y - L.positionY.value, p.z - L.positionZ.value) < 0.5) p.y -= 0.6;
     }
-    const gain = (def.gain ?? 0.75) * (def.tune ? 1 : rand(0.82, 1));
-    return this.shot(pick(variants), p, gain, 2.5, this.near, def.tune ? 1 : rand(0.94, 1.05));
+    const gain = vol * (def.gain ?? 0.75) * (def.tune ? 1 : rand(0.82, 1));
+    return this.shot(pick(variants), p, gain, 2.5, this.near, rate * (def.tune ? 1 : rand(0.94, 1.05)));
   }
 
   // A clip that plays for as long as it is held (the khomus at the lips): `stop()` fades it out; the next hold

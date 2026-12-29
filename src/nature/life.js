@@ -8,6 +8,7 @@ import { buildLakeFx } from './life/lakefx.js';
 import { buildKytalyk } from './life/kytalyk.js';
 import { buildWoodpecker } from './life/woodpecker.js';
 import { buildBugs } from './life/bugs.js';
+import { buildStartle } from './life/startle.js';
 import { buildMotes } from './life/motes.js';
 
 export default async function build(ctx, world) {
@@ -18,6 +19,7 @@ export default async function build(ctx, world) {
   const kytalyk = await buildKytalyk(ctx, world, { W, call: birds.call });
   const woodpecker = await buildWoodpecker(ctx, world, { W });
   const bugs = buildBugs(ctx, world, { tier, W, F, K });
+  const startle = buildStartle(world, { K });
   const motes = buildMotes(ctx, world, { tier, W, F, K });
-  world.life = { birds, kytalyk, woodpecker, water, bugs, motes };
+  world.life = { birds, kytalyk, woodpecker, water, bugs, startle, motes };
 }

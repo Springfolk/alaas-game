@@ -26,6 +26,7 @@ const SP = {
   sibcrane: { span: 2.2, neck: 3.0, tail: 0.6, fork: 0, legs: 1.05, chord: 0.26, tipK: 7, sweep: 0.15, bodyR: 1, bodyL: 1.25, tailW: 1, droop: -0.02, top: 0xeceae4, sec: 0x161616, under: 0.85, pat: 1 },
   duck: { span: 0.88, neck: 1.7, tail: 0.5, fork: 0, legs: 0, chord: 0.2, tipK: 3, sweep: 0.55, bodyR: 1.55, bodyL: 1.45, tailW: 1, droop: 0, top: 0x6b5338, sec: 0x3a2c1e, under: 1.15, pat: 8 },
   swallow: { span: 0.33, neck: 0.5, tail: 1.5, fork: 0.24, legs: 0, chord: 0.2, tipK: 2.4, sweep: 0.95, bodyR: 1.05, bodyL: 1.25, tailW: 0.8, droop: 0, top: 0x1a2030, sec: 0x14161e, under: 1, pat: 16 },
+  lark: { span: 0.34, neck: 0.55, tail: 0.95, fork: 0.03, legs: 0, chord: 0.27, tipK: 3.4, sweep: 0.3, bodyR: 1.25, bodyL: 1.05, tailW: 0.9, droop: 0, top: 0x7a6244, sec: 0x46351f, under: 1.1, pat: 2 | 16 },
   crow: { span: 0.95, neck: 1.0, tail: 1.0, fork: -0.01, legs: 0, chord: 0.27, tipK: 8, sweep: 0.15, bodyR: 1.25, bodyL: 1.2, tailW: 1.1, droop: -0.03, top: 0x141518, sec: 0x101114, under: 1, pat: 0 },
 };
 
@@ -218,7 +219,7 @@ export async function buildBirds(ctx, world, { tier, W, onWater }) {
   const T = world.terrain;
   // the barn swallows nesting in the shut winter balagan (src/models/balagan.js `userData.swallows`)
   const kystyk = (world.placed || []).find((p) => p.object?.userData.swallows);
-  const counts = { kite: 3, eagle: 1, crane: 2, duck: tier === 'low' ? 5 : 8, swallow: tier === 'low' ? 5 : tier === 'high' ? 12 : 9, crow: 3, nester: kystyk ? kystyk.object.userData.swallows.nests.length + 1 : 0 };
+  const counts = { kite: 3, eagle: 1, crane: 2, duck: tier === 'low' ? 5 : 8, swallow: tier === 'low' ? 5 : tier === 'high' ? 12 : 9, crow: 3, lark: 1, nester: kystyk ? kystyk.object.userData.swallows.nests.length + 1 : 0 };
   const birds = [];
   for (const [k, n] of Object.entries(counts)) for (let i = 0; i < n; i++) birds.push(new Bird(SP[k === 'nester' ? 'swallow' : k], k));
   const near = ['crow', 'kite', 'duck'], far = birds.filter((b) => !near.includes(b.kind)), N = far.length; // the near ones are models (flock.js)
@@ -274,6 +275,7 @@ export async function buildBirds(ctx, world, { tier, W, onWater }) {
 
   const kites = birds.filter((b) => b.kind === 'kite'), eagle = birds.find((b) => b.kind === 'eagle');
   const cranes = birds.filter((b) => b.kind === 'crane'), ducks = birds.filter((b) => b.kind === 'duck');
+  const lark = birds.find((b) => b.kind === 'lark'), _d = new THREE.Vector3();
   const swallows = birds.filter((b) => b.kind === 'swallow'), crows = birds.filter((b) => b.kind === 'crow');
 
   // one kite circles low over the nearest place not yet found: a hitching post, in the end the empty winter house
@@ -642,6 +644,24 @@ export async function buildBirds(ctx, world, { tier, W, onWater }) {
   for (let i = 0; i < 30; i++) step(1 / 30);
   write(0.03); write(0.03);
 
+  // the lark that sits tight in the hay until the scythe is upon it (src/interact/work/hay.js), then bursts up, away and out of sight
+  function flushLark(x, y, z, fx, fz) {
+    if (lark.shown) return;
+    const a = rand(-0.7, 0.7), c = Math.cos(a), s = Math.sin(a);
+    lark.goal = new THREE.Vector3(fx * c - fz * s, 0, fz * c + fx * s);
+    lark.pos.set(x, y + 0.15, z); lark.vel.copy(lark.goal).multiplyScalar(2.5).setY(3.4); lark.fwd.copy(lark.goal);
+    lark.prev.pos.copy(lark.pos); lark.prev.fwd.copy(lark.fwd); lark.shown = 1; lark.t = 0; lark.amp = 0.9;
+    call('lark', lark.pos, 0.3, 12);
+  }
+  function larkStep(b, dt) {
+    if (!b.shown) return;
+    b.t += dt;
+    b.flap(dt, b.t < 1.6 || (b.t * 0.9) % 1 < 0.62, 11, 0.85); // bursts of beats, short glides between
+    _d.copy(b.goal).multiplyScalar(Math.min(9, 4 + b.t * 3)).setY(b.t < 3 ? 3 : 1.2);
+    b.fly(_d, dt, 14);
+    if (b.t > 14) { b.shown = 0; b.pos.y = -500; }
+  }
+
   function step(dt) {
     if (W.player.value.y > -900) playerPos.copy(W.player.value);
     for (const b of kites) if (!b.frozen) kiteStep(b, dt, false);
@@ -650,6 +670,7 @@ export async function buildBirds(ctx, world, { tier, W, onWater }) {
     for (const b of ducks) if (!b.frozen) duckStep(b, dt);
     for (const b of swallows) if (!b.frozen) swallowStep(b, dt);
     for (const b of crows) if (!b.frozen) crowStep(b, dt);
+    larkStep(lark, dt);
     if (nestStep) { nesters.watch(); for (const b of nesters) if (!b.frozen) nestStep(b, dt); }
     // the raft's ducks come back to the north shore after a while
     raft.t -= dt;
@@ -672,5 +693,5 @@ export async function buildBirds(ctx, world, { tier, W, onWater }) {
       b.fwd.copy(r).multiplyScalar(Math.cos(head)).addScaledVector(f, Math.sin(head)).normalize(); b.roll = 0; b.phase = phase; b.amp = amp; b.fold = fold; b.dih = 0.06;
     });
   }
-  return { mesh, birds, cranePass, lineup, call };
+  return { mesh, birds, cranePass, flushLark, lineup, call };
 }
