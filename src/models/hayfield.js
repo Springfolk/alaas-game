@@ -164,6 +164,7 @@ export default async function build(ctx, placement) {
   swath.name = 'swath'; swath.castShadow = false; swath.frustumCulled = false;
   const zero = new T.Matrix4().makeScale(0, 0, 0);
   for (let i = 0; i < SWATH; i++) swath.setMatrixAt(i, zero);
+  swath.n = 0; // as many as have been cut (hay.js)
   
   swath.userData.dynamic = true;
   object.add(swath);

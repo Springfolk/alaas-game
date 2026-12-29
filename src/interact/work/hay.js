@@ -140,6 +140,7 @@ export class Hay {
       q.setFromUnitVectors(_up, _v.set(-gx, 1, -gz).normalize()).multiply(_q.setFromAxisAngle(_up, Math.atan2(fx, fz) + (Math.random() - 0.5) * wild));
       sw.setMatrixAt(this.next, M4.compose(p, q, s.setScalar(0.55 + Math.random() * 0.35)));
       this.lie[this.next] = { x, z, s: s0 };
+      if (sw.n <= this.next) sw.n = this.next + 1;
       this.next = (this.next + 1) % this.parts.max;
     }
     sw.instanceMatrix.needsUpdate = true;

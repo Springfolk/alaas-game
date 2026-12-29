@@ -22,12 +22,12 @@ import { TIER } from '../engine/tier.js';
 // trees to FAR m from the alaas centre, the canopy band beyond; low tiers pull the full/coarse rings in (TIER.forest)
 export const BAND = 7, FAR = 950;
 
-// Phones: every tree in the forest's outer rows (DEPTH < 0.25, ~15 m in), every other one deeper in — there the far
+// Under `high`: every tree in the forest's outer rows (DEPTH < 0.25, ~15 m in), a share (TIER.trees) deeper in: there the far
 // impostors stood card behind card (fill a phone GPU pays per layer); the treeline still reads as dense
 function thin(t) {
-  if (TIER.name !== 'mobile' || KEYART) return t;
+  if (TIER.trees >= 1 || KEYART) return t;
   const keep = [];
-  for (let k = 0; k < t.N; k++) if (t.DEPTH[k] < 0.25 || ((k * 2654435761) >>> 0) % 100 < 50) keep.push(k);
+  for (let k = 0; k < t.N; k++) if (t.DEPTH[k] < 0.25 || ((k * 2654435761) >>> 0) % 100 < TIER.trees * 100) keep.push(k);
   const out = { N: keep.length };
   for (const key of ['DEPTH', 'X', 'Z', 'Y', 'ROT', 'S', 'VI']) out[key] = t[key].constructor.from(keep, (k) => t[key][k]);
   return out;

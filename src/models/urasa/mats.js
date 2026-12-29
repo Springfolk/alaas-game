@@ -90,7 +90,7 @@ export function makeMats() {
       const a = vec3(fbm3(p.mul(vec3(1.0, 0.6, 1.0)), 4), fbm3(p.mul(vec3(2.2, 1.4, 2.2)), 3), fbm3(p.mul(5.5), 4));
       const b = vec3(fbm3(p.mul(vec3(3, 0.7, 3)), 3), fbm3(p.mul(vec3(9, 3, 9)), 3), fbm3(p.mul(18), 3));
       const dir = p.xz.div(length(p.xz).add(0.01)), run = n3(vec3(dir.x.mul(9), p.y.mul(0.3), dir.y.mul(9))); // soot runs
-      const [va, vb, vr] = TIER.name === 'mobile' ? [varying(a), varying(b), varying(run)] : [a, b, run];
+      const [va, vb, vr] = TIER.lean ? [varying(a), varying(b), varying(run)] : [a, b, run];
       return { w: va.x, edgeK: va.y, lich: va.z, soot: vb.x, dirt: vb.y, splash: vb.z, run: vr };
     })();
     const w = N.w;

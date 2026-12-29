@@ -14,6 +14,7 @@ import { smooth, mulberry32, KEYART } from '../util.js';
 import { FIELD, FLOOR, fieldTexels, maskTexels } from './grass/field.js';
 import { job } from '../load/workers.js';
 import { sourceRef } from '../engine/master.js';
+import { TIER } from '../engine/tier.js';
 import { LeafMaterial } from './leaflight.js';
 
 const { res: RES, x0: X0, size: SIZE, hbase: HBASE } = FIELD; // field: 2.25 m texels over the alaas and its rim
@@ -325,7 +326,7 @@ function chunked(world, W, mat, geo, { S, C, K, name, ring = [0, Infinity], lite
       const fx = Math.max(Math.abs(ex - x0), Math.abs(ex - x0 - size)), fz = Math.max(Math.abs(ez - z0), Math.abs(ez - z0 - size));
       const dn = nx * nx + nz * nz;
       m.visible = dn < r1 * r1 && fx * fx + fz * fz > r0 * r0;
-      if (lite) m.geometry.index = dn > lite[0] * lite[0] ? lite[1] : geo.index;
+      if (lite) m.geometry.index = dn > lite[0] * Math.abs(lite[0]) ? lite[1] : geo.index;
     }
   });
   return group;
@@ -490,14 +491,16 @@ function grassMesh(world, F, W, lod) {
 
 // One species as a small merged mesh in unit-height space; attributes: position, normal, color, part (0 stem → 1 top).
 function flowerGeometry(kind) {
-  const P = [], N = [], C = [], idx = [];
+  const P = [], N = [], C = [], idx = [], lite = [];
   const add = (verts, col) => { const b = P.length / 3; for (const v of verts) { P.push(...v); N.push(0, 1, 0); C.push(...col); } return b; };
-  const quad = (a, b, c, d, col) => { const o = add([a, b, c, d], col); idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+  // (fine: left out of the lite index, for the chunks further off; there the round heads have half the corners)
+  const quad = (a, b, c, d, col, fine = false) => { const o = add([a, b, c, d], col), t = [o, o + 1, o + 2, o, o + 2, o + 3]; idx.push(...t); if (!fine) lite.push(...t); };
   const stem = (h, w, col, x = 0, z = 0) => { quad([x - w, 0, z], [x + w, 0, z], [x + w * 0.6, h, z], [x - w * 0.6, h, z], col); quad([x, 0, z - w], [x, 0, z + w], [x, h, z + w * 0.6], [x, h, z - w * 0.6], col); };
   const disc = (cx, cy, cz, r, n, col, cup = 0.3, ctr) => {
     const o = add([[cx, cy, cz]], ctr || col);
     for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2; add([[cx + Math.cos(a) * r, cy + r * cup, cz + Math.sin(a) * r]], col); }
     for (let i = 0; i < n; i++) idx.push(o, o + 1 + i + 1, o + 1 + i);
+    for (let i = 0; i < n; i += 2) lite.push(o, o + 1 + Math.min(n, i + 2), o + 1 + i);
   };
   const green = [0.07, 0.12, 0.018];
   const rnd = mulberry32(kind.length * 31);
@@ -532,7 +535,7 @@ function flowerGeometry(kind) {
       const yy = 0.7 + i * 0.024, a = i * 2.4, r = 0.05 * (1 - i / 14);
       const cx = Math.cos(a) * r, cz = Math.sin(a) * r, s = 0.022 * (1 - i / 16);
       quad([cx - s, yy, cz], [cx + s, yy, cz], [cx + s, yy + s * 1.5, cz], [cx - s, yy + s * 1.5, cz], i > 8 ? [0.35, 0.05, 0.2] : m);
-      quad([cx, yy, cz - s], [cx, yy, cz + s], [cx, yy + s * 1.5, cz + s], [cx, yy + s * 1.5, cz - s], m);
+      quad([cx, yy, cz - s], [cx, yy, cz + s], [cx, yy + s * 1.5, cz + s], [cx, yy + s * 1.5, cz - s], m, true);
     }
     for (let i = 0; i < 7; i++) { const a = i * 2.2, y = 0.12 + i * 0.08, L = 0.11; quad([0, y, 0], [Math.cos(a) * L, y + 0.04, Math.sin(a) * L], [Math.cos(a) * L + 0.01, y + 0.05, Math.sin(a) * L + 0.012], [0, y + 0.015, 0.012], green); }
   }
@@ -541,6 +544,7 @@ function flowerGeometry(kind) {
   g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   g.setIndex(idx);
+  g.userData.lite = new THREE.Uint16BufferAttribute(lite, 1);
   return g;
 }
 
@@ -595,6 +599,8 @@ function flowerNodes(F, W) {
   const normal = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz.normalize();
   return (flowerMaster = { position, color, normal });
 }
+// m from which a chunk of flowers draws the lite index (below 0: all of them)
+const LITE_FLOWERS = () => (TIER.flowers >= 1 ? 10 : TIER.flowers >= 0.85 ? 4 : TIER.flowers >= 0.7 ? 0.01 : -1);
 function flowerMesh(world, F, W, sp) {
   const geo = flowerGeometry(sp.kind);
   const mat = new LeafMaterial({ side: THREE.DoubleSide, roughness: 0.8, metalness: 0, through: PETAL });
@@ -606,7 +612,7 @@ function flowerMesh(world, F, W, sp) {
     _fHead: sp.headScale, _fMeadow: sp.where === 'meadow' ? 1 : 0, _fGrazed: sp.where === 'grazed' ? 1 : 0, _fEdge: sp.where === 'edge' ? 1 : 0, _fDry0: dry0, _fDry1: dry1,
   });
   mat.name = `flowers-${sp.kind}`;
-  return chunked(world, W, mat, geo, { S: sp.S, C: sp.C, K: sp.K, name: `flowers-${sp.kind}`, ring: [0, sp.R] });
+  return chunked(world, W, mat, geo, { S: sp.S, C: sp.C, K: sp.K, name: `flowers-${sp.kind}`, ring: [0, sp.R], lite: KEYART ? null : [LITE_FLOWERS(), geo.userData.lite] });
 }
 
 // ---------- lake edge: sedge tussocks and horsetail in the shallows (static, chunked) ----------
@@ -708,32 +714,35 @@ function shoreMeshes(world, F, W, rng) {
 
 // ---------- module ----------
 
+// near: C cells a side of a 5.6 m chunk · mid: a chunk is C × S m, K × K of them have to reach rOut
+const SWARD = {
+  0.3: { near: { C: 22, wide: 1.5, lite: 4, rIn: 6 }, mid: { C: 21, S: 0.62, nb: 2, tuft: 0.6, liteAt: 0, rIn: 5.5, fadeIn: 9, rOut: 26, sink: 16, wide: [0.1, 2.3] } },
+  0.45: { near: { C: 28, wide: 1.3, lite: 6, rIn: 7 }, mid: { C: 28, S: 0.52, nb: 3, tuft: 0.55, liteAt: 0, rIn: 6, fadeIn: 9, rOut: 36, sink: 22, wide: [0.09, 1.8] } },
+  0.7: { near: { C: 40, wide: 1.15, lite: 8, rIn: 9 }, mid: { C: 56, S: 0.43, nb: 3, tuft: 0.44, liteAt: 0, rIn: 8, fadeIn: 7.5, rOut: 48, sink: 18, wide: [0.077, 1.55] } },
+  1: { near: { C: 56, wide: 1, lite: 11, rIn: 11 }, mid: { C: 84, S: 0.36, nb: 3, tuft: 0.35, liteAt: 30, rIn: 11, rOut: 60, wide: [0.065, 1.3] } },
+};
+
 export default async function build(ctx, world) {
   const F = natureField(world), W = natureWind(world);
-  // device tier (perf's `engine.tier` when present, else the quality preset): phones and `low` halve
-  // the near blades (same 5.6 m chunks, wider cells) and draw two blades per mid tuft instead of three
-  const eng = world.engine, tier = eng.tier ?? eng.opts?.tier ?? eng.opts?.quality ?? 'medium';
-  const low = tier === 'low' || tier === 'mobile' || tier === 'phone' || (eng.opts?.dpr ?? 1) < 1;
-  // phones: the frame rate a warm iPhone sustains follows the frame's total GPU work (iPhone 14 Pro, tools/iphone.mjs),
-  // so the near ring has about half the blades (wider), coarse from 6 m, and thins out from 7 m; the mid ring is a
-  // sparse one of broad tufts, sinking into the ground's own meadow tint by 36 m; about half the flowers
-  const phone = !KEYART && (tier === 'mobile' || tier === 'phone');
-  // liteAt: coarser blades from there (bladeGeometry); near from 11 m, where it cross-fades to the mid ring (from 7 m the meadow read thinner)
+  // The sward by TIER.grassDensity (very low 0.3, low and phones 0.45, medium 0.7, high 1), chunks 5.6 m near: fewer blades, each
+  // wider, coarse from nearer; the mid ring sparser and shorter, sinking into the ground's own meadow tint. The frame
+  // rate a warm iPhone or a laptop's built-in graphics hold follows the frame's total GPU work, and the blades are most of it.
+  const sward = KEYART ? SWARD[1] : SWARD[Object.keys(SWARD).reduce((a, b) => (Math.abs(b - TIER.grassDensity) < Math.abs(a - TIER.grassDensity) ? b : a))];
+  const { near: nr, mid: md } = sward;
+  // liteAt: coarser blades from there (bladeGeometry)
   const near = grassMesh(world, F, W, {
-    name: 'near', near: true, liteAt: KEYART ? Infinity : phone ? 6 : 11, C: phone ? 28 : low ? 40 : 56, K: 7, S: phone ? 0.2 : low ? 0.14 : 0.1, segs: 3, nb: 3, tuft: 0.1, rIn: phone ? 7 : 11, rOut: 16.5, salt: 11, upBlend: 0.25, minPx: 1.3,
-    wMul: () => float(phone ? 1.3 : 1),
+    name: 'near', near: true, liteAt: KEYART ? Infinity : nr.lite, C: nr.C, K: 7, S: 5.6 / nr.C, segs: 3, nb: 3, tuft: 0.1, rIn: nr.rIn, rOut: 16.5, salt: 11, upBlend: 0.25, minPx: 1.3,
+    wMul: () => float(nr.wide),
   });
   near.traverse((o) => o.layers.set(1)); // layer 1 only: the lake reflector's camera skips it
   world.engine.camera.layers.enable(1);
   world.scene.add(near);
   {
-    const mid = grassMesh(world, F, W, phone ? {
-      name: 'mid', near: false, liteAt: 0, C: 28, K: 5, S: 0.52, segs: 2, nb: 3, tuft: 0.55, rIn: 6, fadeIn: 9, rOut: 36, sink: 22, salt: 23, upBlend: 0.3, minPx: 1.6,
-      wMul: (d) => d.mul(0.09).add(1.8),
-    } : {
+    const mid = grassMesh(world, F, W, {
       // ?keyart: the mid ring reaches over the whole alaas (90 m chunks); beyond 60 m the px rule alone widens blades
-      name: 'mid', near: false, liteAt: KEYART ? Infinity : 30, C: KEYART ? 252 : 84, K: KEYART ? 17 : 5, S: 0.36, segs: 2, nb: low ? 2 : 3, tuft: 0.35, rIn: 11, rOut: KEYART ? 700 : 60, salt: 23, upBlend: 0.3, minPx: 1.6,
-      wMul: (d) => (KEYART ? d.min(60) : d).mul(0.065).add(1.3).mul(low ? 1.4 : 1),
+      name: 'mid', near: false, K: 5, segs: 2, salt: 23, upBlend: 0.3, minPx: 1.6, ...md,
+      ...(KEYART && { liteAt: Infinity, C: 252, K: 17, rOut: 700 }),
+      wMul: (d) => (KEYART ? d.min(60) : d).mul(md.wide[0]).add(md.wide[1]),
     });
     mid.traverse((o) => o.layers.set(1)); // the reflection keeps only the static shore plants
     world.scene.add(mid);
@@ -749,7 +758,7 @@ export default async function build(ctx, world) {
   ];
   for (const sp of species) {
     if (KEYART) { sp.C *= Math.ceil(60 / (sp.C * sp.S)); sp.R = 250; sp.K = 2 * Math.ceil(sp.R / (sp.C * sp.S)) + 1; } // ?keyart: to 250 m
-    if (phone) { const C = Math.round(sp.C * 0.7); sp.S *= sp.C / C; sp.C = C; } // same cover, about half the instances
+    else if (TIER.flowers < 1) { const C = Math.round(sp.C * TIER.flowers); sp.S *= sp.C / C; sp.C = C; } // same cover, fewer instances (phones: about half)
     const f = flowerMesh(world, F, W, sp);
     f.traverse((o) => o.layers.set(1));
     world.scene.add(f);

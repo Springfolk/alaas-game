@@ -15,7 +15,7 @@ import { U } from './materials.js';
 
 const CELL = 1.05;
 // [m drawn, m of the full mesh]
-const [REACH, FINE] = KEYART ? [90, 40] : { high: [44, 11], medium: [38, 9], low: [30, 7], mobile: [26, 6] }[TIER.name] || [38, 9];
+const [REACH, FINE] = KEYART ? [90, 40] : { high: [44, 11], medium: [38, 9], low: [26, 6], mobile: [26, 6], verylow: [18, 4.5] }[TIER.name] || [38, 9];
 const STEP = 1.5; // m walked between refills: no leaf goes that close before FINE, so the change of index shows nothing
 // gone by: a leaf that stays past FINE, r 0–1 of them; one that does not
 const far = (r) => REACH * (1 - 0.55 * r), near = (r) => FINE * 0.36 + (FINE * 0.64 - STEP - 0.1) * r;

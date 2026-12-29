@@ -53,17 +53,17 @@ const MATH = { Vector2: THREE.Vector2, Vector3: THREE.Vector3, Vector4: THREE.Ve
 const unit = (a) => { for (let i = 0; i < a.length; i += 3) if (Math.abs(Math.hypot(a[i], a[i + 1], a[i + 2]) - 1) > 1e-3) return false; return true; };
 const BITS = { position: 16, uv: 14, color: 8 };
 const quant = (name, s, a) => ({ q: name === 'normal' && s === 3 && unit(a) ? { s, kind: 'oct', b: 8 } : { s, kind: 'lin', b: BITS[name] || 12 } });
-// Phones and `low` draw a lighter index of the same vertices (`l`, chosen in the bake: meshoptimizer, no surface moved
+// Every tier but `high` draws a lighter index of the same vertices (`l`, chosen in the bake: meshoptimizer, no surface moved
 // or shading turned beyond LIGHT) and keep only the vertices it uses: half the triangles of the carved posts, logs and
-// hay. Loose bits under `loose` triangles (straws, blades, stitches) stay whole. Stored where it saves a quarter or more. ?fullgeo: off (A/B).
+// hay. A patch whose colour carries its cover (4 channels: trodden trails) stays whole. Loose bits under `loose` triangles (straws, blades, stitches) stay whole. Stored where it saves a quarter or more. ?fullgeo: off (A/B).
 const LIGHT = { min: 1500, loose: 24, error: 0.002, normal: 0.01, color: 0.006, uv: 0.02 };
-const light = () => (TIER.name === 'mobile' || TIER.name === 'low') && !urlFlag('fullgeo');
+const light = () => TIER.light && !urlFlag('fullgeo');
 let simplifier = null;
 // before the first build of a bake (a wait inside one would let two builds interleave)
 export const bakeReady = async () => { if (baking) { const m = (await import('meshoptimizer')).MeshoptSimplifier; await m.ready; simplifier = m; } };
 function lightIndex(g) {
   const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, U = g.attributes.uv, n = P.count;
-  if (!simplifier || !g.index || g.index.count < LIGHT.min * 3 || !N || g.groups.length || g.drawRange.count !== Infinity
+  if (!simplifier || !g.index || g.index.count < LIGHT.min * 3 || !N || C?.itemSize === 4 || g.groups.length || g.drawRange.count !== Infinity
     || Object.values(g.attributes).some((a) => a.isInterleavedBufferAttribute || a.usage !== THREE.StaticDrawUsage)) return null;
   const A = new Float32Array(n * 8);
   for (let i = 0; i < n; i++) {

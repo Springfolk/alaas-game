@@ -19,19 +19,21 @@
 | Tier | Pixel ratio (dynamic floor) | Sun shadows | Textures | Also |
 |---|---|---|---|---|
 | `high` | ≤2 (1) | 2048, 150 m | 4096 | GTAO pre-pass; never picked by Auto |
-| `medium` | ≤1.5 (0.7) | 2048, 110 m, watched | 2048 | one scene pass (colour + velocity) |
-| `low` | 0.75 (0.5) | 1024, 70 m, watched | 1024 | no lake mirror, `leanEnv`, no glare, grass 0.6 |
+| `medium` | ≤1.25 (0.6) | 2048, 90 m, watched | 2048 | one scene pass (colour + velocity), grass 0.7, ground grid 400 |
+| `low` | ≤1, starts at 80% (0.6) | 1024, 55 m, lazy | 1024 | a phone's world on a laptop: no lake mirror, `leanEnv`, no glare, FXAA, grass 0.45, ground grid 320 |
+| `verylow` | ≤0.8 (0.5) | 512, 35 m, lazy | 512 | office computers: grass 0.3, half the flowers, models to pictures from 32 m, parts under 6 px not drawn, ground grid 240 |
 | `mobile` | native, starts at 67% (67%) | 1024, 55 m, lazy | 512 | FXAA instead of TRAA, anisotropy ≤4, atlases 1024, ≤4 pipeline compiles in flight, `release`, grass 0.45, ground grid 320 |
 | `mobile` + `LITE` | native × 0.85, starts at 67% of native (67%) | 512, 45 m | 256 | uncompressed atlases 512, ≤2 compiles, grass 0.3 |
 
-- Auto (default): phone or tablet → `mobile`, + `LITE` at ≤3 GB or <4 cores; no WebGPU, <6 cores, <4 GB, pre-Xe Intel or `maxTextureDimension2D` < 8192 → `low`; else `medium`. A change needs a reload. Custom: a preset with the player's video options on top (`src/engine/video.js`, `docs/ui.md`).
+- The levels are one even ramp: triangles in a frame about 0.8 M (`verylow`), 1.1 M (`low`, phone), 2.5 M (`medium`); a new cost takes its step from `PRESETS`, never from a tier's name.
+- Auto (default): phone or tablet → `mobile`, + `LITE` at ≤3 GB or <4 cores. Else by the chip's name (`chipTier`: cards, Apple → `medium`; recent built-in → `low`; old built-in, software → `verylow`), moved one level where a 0.25 s test (`gputest.js`, once a chip, `localStorage` `alaas-fit`) is clearly off it; at most `low` without WebGPU, under 6 cores, 4 GB or `maxTextureDimension2D` 8192. Play corrects it for the next load (`pacing.js` `fits` → `fitNote`): 40 s on a slower beat at the resolution floor → a level down, never tried again; 2 min with two thirds of the frame spare → up, `medium` at most. F3 shows the chip, the test and the next load's level. A change needs a reload. Custom: a preset with the player's video options on top (`src/engine/video.js`, `docs/ui.md`).
 - No tier renders under half the screen's own resolution (`MIN_RES`).
 - WebGPU wherever the browser gives an adapter, phones too; WebGL2 only with `?webgl`, without an adapter, or after 2 GPU losses within 2 min in the tab; after 4 the game stops with a message instead of reloading.
-- Read the tier from `engine.tier` or `TIER` (set before the world builds: `grassDensity`, `forest`, `ground`, `texMax`, `lite` …); `engine.opts.quality` is `high|medium|low` (mobile → `low`).
-- Lazy shadows (phones; high as a dynamic-quality knob before the slower beat): each of the sun's two maps re-renders on a 1.5 m move or 8° turn (≤8/s, the far one ≤6/s), when the sun or a near crow moved (0.4 s, 1 s), else every 2 s; on phones never both in one frame (`src/engine/sunmaps.js`) but after a jump; the warm-up forces both each round; `?nolazy` off.
+- Read the tier from `engine.tier` or `TIER` (set before the world builds: `grassDensity`, `forest`, `ground`, `texMax`, `lite` …); `engine.opts.quality` is `high|medium|low` (mobile, verylow → `low`).
+- Lazy shadows (phones, low, very low; high as a dynamic-quality knob before the slower beat): each of the sun's two maps re-renders on a 1.5 m move or 8° turn (≤8/s, the far one ≤6/s), when the sun or a near crow moved (0.4 s, 1 s), else every 2 s; on phones never both in one frame (`src/engine/sunmaps.js`) but after a jump; the warm-up forces both each round; `?nolazy` off.
 - Periodic work never lands whole in one frame: the running clock's sky light is baked a piece a frame into a spare map, copied over when whole, not beside a shadow map (`Engine.bakeSkySoon`); on phones none shares a frame with a refill of the tree lists (`Engine.busy`); a new one calls `Engine.did(name)`, so `?remotelog` names it beside a slow frame.
 - Ground cover and near birds are drawn only in the view cone (`groundcover.js`, `flock.js`): three does not cull instanced draws.
-- Watched shadows (medium, low): the maps re-render on any move or turn of the view or when a caster's world matrix, vertices, visibility, `castShadow` or layers change, else every 2 s; the lazy-shadow knob there caps them at 8/s, a view come to rest at once.
+- Watched shadows (medium): the maps re-render on any move or turn of the view or when a caster's world matrix, vertices, visibility, `castShadow` or layers change, else every 2 s; the lazy-shadow knob there caps them at 8/s, a view come to rest at once.
 - Model impostors from max(110 m, 6× size); phones max(45 m, 3× size), the homestead atlas at full size. Models among the trees (`userData.amongTrees`) have none: not drawn past 170 m, phones 95 m. A house on the stage seen from outside keeps its real meshes (`hold`, `merge.js`).
 - Phones (`mobile` tier or `isPhone()`): the adaptive rate starts at 30 fps (`docs/smoothness.md`: heat).
 
@@ -47,7 +49,7 @@
 - Safari gives each GPU buffer whole 16 KB pages: vertex, index and uniform buffers up to 64 KB share 1 MB slabs (`src/engine/bufpool.js`, `?nopool` off).
 - With `leanEnv` the sky's PMREM is 128 a face (read only blurred).
 - Every tier: normal maps are two-channel (`materials.js`: z comes from x and y, so never read a normal map's blue); normals and 0–1 colours go to the GPU at 8 bits a channel (`src/engine/pack.js`, `?floatverts` off).
-- `mobile` and `low` draw a lighter mesh of each baked model geometry over 1500 triangles (≤2 mm off, loose straws and blades whole; `LIGHT` in `geocache.js`, `?fullgeo` off): a model's code never relies on vertex numbers of a `section()` or bucket geometry.
+- Every tier but `high` draws a lighter mesh of each baked model geometry over 1500 triangles (≤2 mm off, loose straws and blades whole; `LIGHT` in `geocache.js`, `?fullgeo` off): a model's code never relies on vertex numbers of a `section()` or bucket geometry.
 - Every tier: `src/load/release.js` drops the JS copy of uploaded vertex data after the build and after the warm-up (`?keepgeo` off); raycast meshes keep positions + index; dev warns on a freed array.
 - `src/load/stream.js` empties each three `NodeBuilder` once its state is taken (`?keepbuilders` off).
 

@@ -152,7 +152,7 @@ function shadowProxies(root, dynamic) {
 // Applies the optimisations to the world's placed models: shadow proxies, far impostors (lod.js) and size
 // culling. Returns { update, proxies, impostors } — `update` (dt) runs the culling and the watchdog.
 export function optimizePlaced(world, camera, sun) {
-  const dynamic = new Set(), SEEN = TIER.name === 'mobile' ? 45 : 80; // m: where `userData.seen` changes over
+  const dynamic = new Set(), SEEN = TIER.seen; // m: where `userData.seen` changes over
   // targets that do more than show a card (acts, things to take, switched off/on) may move or hide
   const PLAIN = new Set(['entry', 'target', 'zone', 'label']);
   for (const it of world.interactables) if (it.target && Object.keys(it).some((k) => !PLAIN.has(k))) dynamic.add(it.target);
@@ -235,7 +235,7 @@ export function optimizePlaced(world, camera, sun) {
     }
     // a slice per frame: tiny = under ~2.5 px at the current FOV and height; a caster under SHADOW_PX casts nothing
     // (castShadow is read per draw in the shadow pass: no shader); a castShadow set elsewhere is taken as the part's own
-    const k = 2.5 * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / Math.max(1, innerHeight), ks = k * SHADOW_PX / 2.5;
+    const k = (TIER.tiny ?? 2.5) * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / Math.max(1, innerHeight), ks = k * SHADOW_PX / 2.5;
     const n = Math.min(parts.length, 96);
     for (let j = 0; j < n; j++) {
       const s = parts[cursor = (cursor + 1) % parts.length];

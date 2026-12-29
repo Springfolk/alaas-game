@@ -138,6 +138,7 @@ export function govern(e, dt, now = performance.now()) {
   if (over) lates.length = 0;
   const room = !over && late === 0 && (timed ? quick < iv * 0.8 && js < iv * 0.6 : avg < iv * 1.02);
   g.over = over ? g.over + 1 : 0; g.room = room ? g.room + 1 : 0;
+  fits(e, { room, timed, gpu, js, iv });
   e.gpuMs = gpu; // (the F3 meter)
   if (timed && !over) { // the GPU's time at the last two scales (KNOBS: how much of it the pixels are)
     const at = e.gpuAt ||= [], last = at[at.length - 1];
@@ -181,6 +182,20 @@ export function govern(e, dt, now = performance.now()) {
     }
   }
   if (e.resScale !== prev) { e.applyResolution(); g.settle = true; }
+}
+
+// Whether this level suits the computer, told once a session (`e.onFit(−1 | 1)`: tier.js fitNote, the next load's level).
+// Too heavy: 40 s of play (counted up, better windows counting back) on a slower beat with the resolution at its floor.
+// Too light: 2 min at the fastest beat, nothing stepped down, the GPU and the JS each under a third of the interval.
+const HEAVY = 80, LIGHT = 240; // windows of ~0.5 s
+function fits(e, { room, timed, gpu, js, iv }) {
+  if (!e.onFit) return;
+  const slow = (e.paceSkip || 0) > 0 && e.resScale <= e.resFloor() + 0.02;
+  const idle = room && timed && !e.knobs?.length && e.resScale >= 1 && gpu < iv / 3 && js < iv / 3;
+  const f = e.fit ||= { heavy: 0, light: 0 };
+  f.heavy = Math.max(0, f.heavy + (slow ? 1 : -1)); f.light = idle ? f.light + 1 : Math.max(0, f.light - 4);
+  const dir = f.heavy >= HEAVY ? -1 : f.light >= LIGHT ? 1 : 0;
+  if (dir) { e.onFit(dir); e.onFit = null; }
 }
 
 // One knob down (dir −1; `which`, else the first not on; `cpu`: only those that save JS; `gentle`: not a slower
@@ -229,10 +244,12 @@ const slower = (name) => ({
     return true;
   },
 });
+const GLOW = 0.1; // post.js
 export const KNOBS = [
   { name: 'shadow range ×0.7', cpu: true, ok: () => true, set: (e, d) => { e.sun.shadow.camera.far = e.opts.shadowFar * (d ? 0.7 : 1); } }, // fewer casters per cascade
   { name: 'lake mirror ×0.6', ok: (e) => !!e.reflector, set: (e, d) => { e.reflector.resolutionScale = e.opts.reflection * (d ? 0.6 : 1); } },
   { name: 'lazy shadows', cpu: true, ok: (e) => e.opts.lazyShadows !== true, set: (e, d) => { e.lazyKnob = d; if (!d && !e.opts.lazyShadows) e.sun.shadow.autoUpdate = true; } }, // the maps on a move or turn; 'watch': ≤8/s, a still view at once (Engine.lazyShadows)
+  { name: 'glow', ok: (e) => !!e.blooms?.length, set: (e, d) => { for (const b of e.blooms) { b.strength.value = d ? 0 : GLOW; b.updateBefore = d ? () => {} : b.constructor.prototype.updateBefore; } } }, // (its eleven small passes: ~4 ms on an M3 Max at any resolution)
   slower('slower beat'), slower('slower beat 2'), slower('slower beat 3'),
 ];
 

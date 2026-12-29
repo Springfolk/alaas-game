@@ -11,7 +11,7 @@ import { fastPMREM } from '../load/pmrem.js';
 import { leanEnvironment } from './leanenv.js';
 import { poolBuffers } from './bufpool.js';
 import { drawApart } from './sunmaps.js';
-import { PRESETS, TIER, LITE, setTier, detectTier, bootStep, restoreLost, webgpuAdapter, gpuBroken, isPhone } from './tier.js';
+import { PRESETS, TIER, LITE, setTier, detectTier, bootStep, restoreLost, webgpuAdapter, gpuBroken, isPhone, fitNote } from './tier.js';
 import { setTextureMax } from './materials.js';
 import { makeSky, updateSky, cloudField, cloudCover, cloudClock, CLOUD_Y } from './sky.js';
 import { makeClouds } from './clouds.js';
@@ -65,7 +65,7 @@ export class Engine {
 
   async init() {
     const auto = !PRESETS[this.requested.quality];
-    // boot guard (tier.js): after a load the OS killed, step down: mobile → LITE, medium → low
+    // boot guard (tier.js): after a load the OS killed, step down: mobile → LITE, medium → low → very low
     const step = this.bootStep = KEYART ? 0 : bootStep(auto);
     // WebGPU wherever the browser gives an adapter, phones too (an iPhone 14 Pro: 17 ms a frame at the urasa where
     // WebGL2 took 45, its per-draw cost far lower); WebGL2 only without one (or ?webgl)
@@ -79,11 +79,12 @@ export class Engine {
       const d = await detectTier({ webgl: !!this.requested.webgl });
       this.tier = d.name;
       this.tierExtra = d.extra || (step && this.tier === 'mobile' ? LITE : undefined);
-      if (step && this.tier !== 'mobile') this.tier = 'low';
+      if (step && this.tier !== 'mobile') this.tier = this.tier === 'medium' ? 'low' : 'verylow';
       this.opts = this.presetOpts(this.tier);
       TIER.auto = true; TIER.reason = d.reason + (step ? `, boot step ${step}` : '');
     }
     this.tierAuto = TIER.auto;
+    if (TIER.auto && !isPhone()) this.onFit = fitNote;
     this.resScale = this.opts.resStart ?? 1; // phones start low and climb (dynamicResolution)
     this.phone = this.tier === 'mobile' || isPhone();
     // a battery running low (≤20%, unplugged), where the browser tells (Chromium): the adaptive frame rate stays at 30
@@ -408,6 +409,16 @@ export class Engine {
     this.renderer.setSize(innerWidth, innerHeight, false);
   }
 
+  // The post chain of this frame: TRAA at (nearly) the screen's own resolution, FXAA under it (post.js; 0.82–0.92: neither
+  // flips back and forth). While loading they take turns, so both are built.
+  chain() {
+    if (!this.soft) return this.pipeline;
+    if (this.warming) { this.turn = !this.turn; return this.turn ? this.soft : this.pipeline; }
+    const r = this.renderer.getPixelRatio() / devicePixelRatio;
+    this.fewer = this.fewer ? r < 0.92 : r < 0.82;
+    return this.fewer ? this.soft : this.pipeline;
+  }
+
   render() {
     // world matrices once a frame, not once per pass (shadows, mirror, AO pre-pass: each render walked the whole graph)
     const s = this.scene;
@@ -420,7 +431,7 @@ export class Engine {
       // first met them that frame (the scene pass, or the sun's shadows within it), and every change of that nesting
       // built the pre-pass's shaders again in play
       if (this.aoPass?._ao) this.renderer._nodes.nodeFrame.updateBeforeNode(this.aoPass); // (once three has set it up)
-      if (this.pipeline) { this.pipeline.render(); this.meter?.tick(this.meterDt || 0); }
+      if (this.pipeline) { this.chain().render(); this.meter?.tick(this.meterDt || 0); }
       else this.renderer.render(s, this.camera);
     } finally { s.matrixWorldAutoUpdate = true; }
   }

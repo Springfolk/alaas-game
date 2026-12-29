@@ -213,7 +213,7 @@ export function trodden(ctx, { key = 'trodden', hoof = 1 } = {}) {
     const w = positionWorld.xz;
     const u1 = w.mul(0.45), u2 = w.mul(0.31).add(vec2(0.3, 0.7));
     // phones: the slow noises per vertex (the patch's grid is 0.5 m), the hoof rim's fine wobble dropped
-    const phone = TIER.name === 'mobile';
+    const phone = TIER.lean;
     const slow = phone ? varying(vec2(mx_noise_float(w.mul(0.22)), mx_noise_float(w.mul(1.6)))) : vec2(mx_noise_float(w.mul(0.22)), mx_noise_float(w.mul(1.6)));
     const mix1 = smoothstep(-0.3, 0.3, slow.x);
     const col = mix(texture(mud.diff, u1).rgb.mul(vec3(0.9, 0.86, 0.82)), texture(path.diff, u2).rgb.mul(0.7), mix1.mul(0.4));
