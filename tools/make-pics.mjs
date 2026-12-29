@@ -1,5 +1,5 @@
 // The pictures of a job's steps (docs/ui.md `h-make`; `STEPS` in src/ui/hud.js), taken in the game itself:
-// public/assets/ui/make/<job>-<step>.webp, 160 px. node tools/make-pics.mjs [bark|wood|pail|trap …] — needs the dev server (PORT) and `cwebp`.
+// public/assets/ui/make/<job>-<step>.webp, 160 px. node tools/make-pics.mjs [bark|wood|pail|trap|cranes …] — needs the dev server (PORT) and `cwebp`.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,7 +17,7 @@ await page.waitForFunction(() => window.game?.sharp, null, { timeout: 90000 });
 await page.addStyleTag({ content: 'body > *:not(canvas), .h-make { visibility: hidden !important; }' });
 await page.evaluate(() => { window.game.hints.update = () => {}; }); // (no lights of the hints in the pictures)
 const shot = async (name, clip) => {
-  const png = join(tmp, name + '.png');
+  const png = join(tmp, name.replace(/.*\//, '') + '.png');
   await page.screenshot({ path: png, clip });
   execFileSync('cwebp', ['-quiet', '-q', '82', '-m', '6', '-resize', '160', '160', png, '-o', `${out}${name}.webp`]);
 };
@@ -60,6 +60,13 @@ if (wants('trap')) {
   await look('trap-wait', [t.gap[0], t.gap[1] - 0.25, t.gap[2]], 1.15, 1.35, 1.0);
   await at(() => { const F = window.game.hints.fish; F.state = 'shore'; F.parts.inBasket.userData.show(F.parts.max.basket); });
   await look('trap-lift', t.b, 1.5, 2.3, 0.7);
+}
+if (wants('cranes')) { // the tenth place on the riddles' shelf
+  const c = await at(() => { const g = window.game, [x, z] = g.world.life.kytalyk.at(); g.player.frozen = true; g.player.place(x + 14, z + 9, 0); return [x + 1.1, g.world.terrain.height(x, z) + 0.95, z]; });
+  await page.waitForTimeout(1500);
+  await at(() => window.game.world.life.kytalyk.go('dance'));
+  await page.waitForTimeout(2600);
+  await look('../keep/cranes', c, 5.4, 0.5, 0.1);
 }
 if (wants('bark')) {
   await page.evaluate(() => { window.game.player.view = null; });
