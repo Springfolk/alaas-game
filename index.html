@@ -693,6 +693,8 @@
   #teach.touch { left: calc(12px + env(safe-area-inset-left)); top: calc(152px + env(safe-area-inset-top)); transform: none; zoom: 1; padding: 10px 16px 10px 14px; gap: 10px; }
   #teach.touch.t-turn { top: calc(12px + env(safe-area-inset-top)); }
   @media (max-height: 520px) { #teach.touch { left: calc(130px + env(safe-area-inset-left)); top: calc(12px + env(safe-area-inset-top)); } }
+  .making #teach.touch { top: calc(232px + env(safe-area-inset-top)); } /* under the bark job's pictures */
+  @media (max-height: 520px) { .making #teach.touch { top: calc(102px + env(safe-area-inset-top)); } }
   .t-art { display: flex; align-items: center; gap: 10px; min-height: 46px; }
   .t-art kbd { font-size: 18px; padding: 5px 0; min-width: 36px; border-radius: 7px; }
   .t-art .lit, .t-art .tap, .t-press { animation: t-key 1.2s ease-in-out infinite; }
@@ -747,6 +749,7 @@
   .prewarm :is(#dot, #murmur, #prompt, #puthint, #hud, #toasts, #dip, #card, #journal, #lightbox, #rest, #pause, #teach, #teach-ghost, #fps, #guide, #gshimmer, #vcursor, #flip, .tc-root) { pointer-events: none !important; z-index: 1 !important; }
   .prewarm #keyart { opacity: .999; transition: none; }
   .prewarm.bare :is(#dot, #murmur, #prompt, #puthint, #hud, #toasts, #dip, #card, #journal, #lightbox, #rest, #pause, #teach, #teach-ghost, #fps, #guide, #gshimmer, #vcursor, #flip, .tc-root) { opacity: .01 !important; }
+  .cut :is(#hud, #hud *, #murmur, #dip, #flip, #guide, #gshimmer, #dot, #rest, #pause, #card, #journal, #lightbox) { transition: none !important; } /* the end of that pass */
   #fade { position: fixed; inset: 0; background: #000; opacity: 1; transition: opacity 2.4s ease; pointer-events: none; }
   #fade.clear { opacity: 0; }
 

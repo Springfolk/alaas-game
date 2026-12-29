@@ -83,6 +83,9 @@ export class Hud {
   }
   known() { const g = this.game; return `${g.state.found.size}|${g.interact?.ways?.found.size || 0}`; } // (more is known: drawn again)
 
+  // after the load-time paint (src/ui/prewarm.js): nothing shown, the bark job's pictures included, until play asks for it
+  clear() { this.show = this.on = this.mk = false; this.el.classList.remove('on'); this.make.classList.remove('on'); document.documentElement.classList.remove('making'); }
+
   update(dt) {
     const g = this.game, on = this.show || (g.ready && !g.title && !g.paused && !g.ui.open && !g.aloft && !g.framed?.on);
     if (on !== this.on) { this.on = on; this.el.classList.toggle('on', !!on); }
@@ -106,7 +109,7 @@ export class Hud {
     const f0 = this.show ? null : this.hearth; let fx = '';
     if (f0) { const a = (f0.x - p.x) * s, b = (f0.z - p.z) * s, r = Math.hypot(a, b), R = this.D / 2 - 2, f = r > R ? R / r : 1; fx = `translate(${(a * f).toFixed(1)}px,${(b * f).toFixed(1)}px)`; }
     if (fx !== this.fx) { this.fx = fx; this.fire.classList.toggle('on', !!fx); if (fx) this.fire.style.transform = fx; }
-    const mk = !!this.show || (!!f0 && !g.acting); if (mk !== this.mk) { this.mk = mk; this.make.classList.toggle('on', mk); }
+    const mk = !!this.show || (!!f0 && !g.acting); if (mk !== this.mk) { this.mk = mk; this.make.classList.toggle('on', mk); document.documentElement.classList.toggle('making', mk); }
     // the place being led to: on the map, or at its rim that way
     const d = g.guide?.target; let dx = '', way = '';
     if (d) { const a = (d.x - p.x) * s, b = (d.z - p.z) * s, r = Math.hypot(a, b), R = this.D / 2 - 1, f = r > R ? R / r : 1; way = `${Math.round(r * f)}|${Math.atan2(b, a).toFixed(3)}`; dx = `translate(${(a * f).toFixed(1)}px,${(b * f).toFixed(1)}px) rotate(45deg)`; }

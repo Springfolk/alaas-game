@@ -11,7 +11,7 @@ Principle: a visual show, not explanation; portrait phone first. Styles in `inde
 - Glyphs: `src/ui/icons.js` (`icon`, `actIcon(act)` = an act's own tool, `glyph(control, touch)`, `MOUSE`).
 - Scale: `--ui` (`UI.fit`): 1 up to 1600×900 and on phones, then with the screen (2560×1440: 1.6); every surface has `zoom: var(--ui)` (the finder marker: its parts).
 - Select (`src/ui/select.js`, `.sel[data-sel]`): the current choice on a button, the list drops from it, the current one ticked. Language (`lang`: title, pause, stage, journal) and quality (`q`).
-- Every surface and state is painted while loading (`src/ui/prewarm.js`); a new one must be added there.
+- Every surface and state is painted while loading (`src/ui/prewarm.js`); a new one must be added there, and be off again when the pass ends (`.cut`, `hud.clear()`).
 
 ## In play
 | Surface | Shows |
