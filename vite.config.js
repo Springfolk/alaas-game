@@ -65,4 +65,15 @@ function geoKeysPlugin() {
 }
 
 // BASE: the public path for a sub-path host, e.g. GitHub Pages (`BASE=/alaas-game/ npm run build`)
-export default defineConfig({ base: process.env.BASE || '/', plugins: [geoKeysPlugin()] });
+// A relative BASE (itch.io: a folder that changes) made whole in the page: a worker would read a relative address from its own folder
+const wholeBase = () => ({
+  name: 'whole-base', enforce: 'pre',
+  transform: (code, id) => (id.includes('/src/') && code.includes('BASE_URL') ? code.replace(/import\.meta\.env\??\.BASE_URL/g, 'globalThis.__BASE__') : undefined),
+  transformIndexHtml: () => [{ tag: 'script', children: "window.__BASE__=new URL('./',document.baseURI).href", injectTo: 'head-prepend' }],
+});
+
+// ONE_CHUNK: the code in one file (tools/itch.mjs: itch.io takes 1000 files at most)
+export default defineConfig({
+  base: process.env.BASE || '/', plugins: [geoKeysPlugin(), process.env.BASE === './' && wholeBase()],
+  ...(process.env.ONE_CHUNK && { build: { rolldownOptions: { output: { codeSplitting: false } } } }),
+});

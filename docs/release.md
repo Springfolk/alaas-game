@@ -15,5 +15,5 @@
 - Needs butler on the `PATH`, signed in once: `butler login`.
 - The first push makes a new upload: on the *Edit game* page tick "This file will be played in the browser" for it and remove the old ZIP.
 - itch.io has no API for the page itself: description, pictures, tags and embed options are edited on the site.
-- Limits for a browser game: 1000 files, 500 MB unpacked, 200 MB a file.
+- Limits for a browser game: 1000 files (the code goes in one file for it, `ONE_CHUNK`; the tool stops over the limit), 500 MB unpacked, 200 MB a file.
 - Progress on itch.io and on GitHub Pages is separate (`localStorage` is per address).
