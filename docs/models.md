@@ -42,6 +42,7 @@ export default async function build(ctx, placement) {
 - Chorons hold kymys (`urasa/kymys.js` `kymysSurface`): a volume (`vol`, m³) kept level as the cup tilts; past `capacity` it spills; the surface's uv.x runs 0 (middle) → 1 (wall).
 - Дьэдьэн (`chores/dyedyen.js`): colonies at `COLONIES`, instanced per ~45 m region, on the unrendered layer beyond 80 m, berries and flowers beyond 40 m (low and phones: 45 and 25 m); the crowns nearest the eye swap to near meshes, their far instances hidden meanwhile.
 - A mesh the save shows or hides (a ribbon the player ties) is `userData.bySave`: kept out of the shipped far atlas, whose key would else miss and the phone bake it at every load.
+- A thing shown, grown or moved in play is `userData.roams` (on it or a parent): in no far picture. One big enough to be seen from afar carries two meshes, `userData.seen` `'near'` and `'far'` (a few triangles), changing over at 80 m (phones 45), so its far shape is what the player made (the haystacks, `hayfield.js`).
 - An `Instances` mesh (`src/engine/instances.js`; never `InstancedMesh`) in a model is `userData.dynamic`: `merge.js` size-culls by one instance's bounds at the model's origin.
 - Yard props by the uraha (`yardlife` paths, `chores` pail) take its position from `layout.js` and its door radius from `urasa/frame.js` `DOOR.r`.
 

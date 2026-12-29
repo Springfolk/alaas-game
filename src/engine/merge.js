@@ -13,7 +13,7 @@
 // no recompiles, no clash with the models' own visibility).
 import * as THREE from 'three/webgpu';
 import { lights } from 'three/tsl';
-import { buildImpostors } from './lod.js';
+import { buildImpostors, roams } from './lod.js';
 import { TIER } from './tier.js';
 import { LAKE } from '../world/terrain.js';
 import { KEYART, urlFlag } from '../util.js';
@@ -152,7 +152,7 @@ function shadowProxies(root, dynamic) {
 // Applies the optimisations to the world's placed models: shadow proxies, far impostors (lod.js) and size
 // culling. Returns { update, proxies, impostors } — `update` (dt) runs the culling and the watchdog.
 export function optimizePlaced(world, camera, sun) {
-  const dynamic = new Set();
+  const dynamic = new Set(), SEEN = TIER.name === 'mobile' ? 45 : 80; // m: where `userData.seen` changes over
   // targets that do more than show a card (acts, things to take, switched off/on) may move or hide
   const PLAIN = new Set(['entry', 'target', 'zone', 'label']);
   for (const it of world.interactables) if (it.target && Object.keys(it).some((k) => !PLAIN.has(k))) dynamic.add(it.target);
@@ -197,12 +197,12 @@ export function optimizePlaced(world, camera, sun) {
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       _s.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
       let cl = clusterOf.get(o) ?? -1;
-      if (cl < 0) cl = built.clusters.findIndex((c) => c.object === object && inside(c, _s.center));
+      if (cl < 0 && !roams(o)) cl = built.clusters.findIndex((c) => c.object === object && inside(c, _s.center));
       // a moving part outside every cluster is sized where it is now (`live`); one instance's bounds say nothing
       const live = isDynamic(o) && cl < 0;
       if (live && o.isInstances) return;
       if (_s.radius >= 3 && cl < 0) return;
-      parts.push({ o, parent: o.parent, x: _s.center.x, y: _s.center.y, z: _s.center.z, r: _s.radius, cl, live, mask: o.layers.mask, culled: false, cast: o.castShadow, shade: o.castShadow });
+      parts.push({ o, parent: o.parent, x: _s.center.x, y: _s.center.y, z: _s.center.z, r: _s.radius, cl, live, mask: o.layers.mask, seen: o.userData.seen, culled: false, cast: o.castShadow, shade: o.castShadow });
     });
     // static objects keep their matrices (no per-frame compose and multiply; `?nofreeze` off); one that moves after all thaws at once
     if (!urlFlag('nofreeze')) world.scene.traverse((o) => {
@@ -243,7 +243,8 @@ export function optimizePlaced(world, camera, sun) {
       if (s.gone) continue;
       if (s.live) { _v.copy(s.o.geometry.boundingSphere.center).applyMatrix4(s.o.matrixWorld); s.x = _v.x; s.y = _v.y; s.z = _v.z; }
       const d = Math.hypot(s.x - cam.x, s.y - cam.y, s.z - cam.z);
-      const cull = (s.cl >= 0 && far[s.cl] === 1) || 2 * s.r < d * k;
+      // `seen` 'near' | 'far': a thing's full mesh and its few triangles for the distance, both for a metre each side
+      const cull = (s.cl >= 0 && far[s.cl] === 1) || 2 * s.r < d * k || (s.seen === 'near' ? d > SEEN + 1 : s.seen === 'far' && d < SEEN - 1);
       if (cull !== s.culled) { s.culled = cull; s.o.layers.mask = cull ? 1 << CULL_LAYER : s.mask; }
       if (s.o.castShadow !== s.shade) s.cast = s.o.castShadow;
       if (s.cast) {

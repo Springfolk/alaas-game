@@ -100,11 +100,16 @@ export default async function build(ctx, placement) {
   interactables.push({ target: rake, rakeTool: true, entry: 'hay-making', label: { sah: 'тараах', en: 'hay rake (taraakh)', ru: 'грабли (тараах)' } });
 
   // ── what is raked: a heap (бугул) many times, the same as an armful, and the stack (кэбиһии) growing round its pole ──
-  const loose = (R, H, n, len, tint) => { // (its own meshes: they are shown, moved and scaled in play)
+  const loose = (R, H, n, len, tint, far) => { // (its own meshes: they are shown, moved and scaled in play)
     const S = new Bucket(() => -1), G = new T.Group(), { g } = roundStack(R, H, rng, { seg: 28, rings: 14 });
     S.add(g, M.hayGreen, null, tint); S.add(strawFringe(g, n, 307 + n, { len, out: 0.1 }), M.hayGreen, null, tint);
-    for (const m of S.build(G)) m.castShadow = true;
-    G.userData.dynamic = true;
+    for (const m of S.build(G)) { m.castShadow = true; if (far) m.userData.seen = 'near'; }
+    if (far) { // its few triangles for the distance (src/engine/merge.js `seen`): the same group, so as high as the hay laid
+      const F = new Bucket(() => -1);
+      F.add(roundStack(R + 0.06, H + 0.04, () => 0.5, { seg: 14, rings: 7 }).g, M.hayGreen, null, tint);
+      for (const m of F.build(G)) { m.castShadow = true; m.userData.seen = 'far'; }
+    }
+    G.userData.dynamic = G.userData.roams = true;
     return G;
   };
   const hidden2 = new T.MeshBasicMaterial({ visible: false });
@@ -123,14 +128,14 @@ export default async function build(ctx, placement) {
   for (const a of [-0.45, 0, 0.45]) addLog(BP, [sx - 0.95, ground(sx - 0.95, sz + a) + 0.05, sz + a], [sx + 0.95, ground(sx + 0.95, sz + a * 1.1) + 0.05, sz + a * 1.1], 0.045, 0.036, rng, M.wood, M.end, { seg: 6 });
   for (const m of BP.build(pole)) m.castShadow = true;
   object.add(pole);
-  const stack = loose(1.2, 2.35, 2200, 0.38, [1.08, 1.2, 1.1]); stack.position.set(sx, s0 + 0.04, sz); object.add(stack);
+  const stack = loose(1.2, 2.35, 2200, 0.38, [1.08, 1.2, 1.1], true); stack.position.set(sx, s0 + 0.04, sz); object.add(stack);
   const stackBox = box(1.3, 2.4, sx, s0 + 1.2, sz);
   interactables.push({ target: stackBox, stackPole: true, entry: 'hay-making', label: { sah: 'кэбиһии', en: 'haystack (kebihii)', ru: 'стог (кэбиһии)' } });
   // the ones raised elsewhere: the same pole, bed and hay, out of sight until begun (moved by src/interact/work/rake.js)
   const more = [];
   for (let i = 0; i < MORE; i++) {
     const at = new T.Group(), p = pole.clone(), h = stack.clone();
-    p.position.set(-sx, -s0, -sz); h.position.set(0, 0.04, 0); at.add(p, h); at.userData.dynamic = true; at.visible = false; object.add(at);
+    p.position.set(-sx, -s0, -sz); h.position.set(0, 0.04, 0); at.add(p, h); at.userData.dynamic = at.userData.roams = true; at.visible = false; object.add(at);
     const b = box(1.3, 2.4, 0, -50, 0); more.push({ at, stack: h, box: b });
     interactables.push({ target: b, stackPole: true, off: true, entry: 'hay-making', label: { sah: 'кэбиһии', en: 'haystack (kebihii)', ru: 'стог (кэбиһии)' } });
   }

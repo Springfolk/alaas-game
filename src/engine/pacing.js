@@ -112,7 +112,10 @@ export function govern(e, dt, now = performance.now()) {
   // e.govHold: the view stands still behind a window (journal, pause): its frames are cheaper than play's and would
   // lift the resolution play cannot hold. Nothing is measured; play starts a fresh window.
   if (e.govHold) { const g = e.gov; if (g) { g.n = g.t = g.late = g.deep = g.js = g.room = g.over = 0; g.settle = true; } if (e.gpuTimes) e.gpuTimes.length = 0; return; }
-  const g = e.gov ||= { n: 0, t: 0, late: 0, deep: 0, js: 0, room: 0, over: 0 };
+  const g = e.gov ||= { n: 0, t: 0, late: 0, deep: 0, js: 0, room: 0, over: 0, stall: 0 };
+  // a stall (the browser away for 4 intervals and more: a card laid out, a picture decoded, the heap swept) says nothing
+  // of what a frame costs: not counted, unless they keep coming (over 5, one forgotten per 30 frames)
+  if (ms > iv * 4) { if (++g.stall <= 5) { e.paceSteps = null; e.gpuHeld = 0; return; } } else g.stall = Math.max(0, g.stall - 1 / 30);
   g.n++; g.t += Math.min(ms, iv * 3); g.js += e.jsMs || 0;
   // a refresh or more over, on the display's grid (pace), else by the interval (at 30 on a 60 Hz display that is 50 ms, 1.5×)
   if (e.paceSteps != null ? e.paceSteps > (e.paceN || 1) : ms > iv + 0.5 * iv / (e.paceN || 1)) g.late++;
@@ -190,7 +193,8 @@ export function knob(e, dir, now, cpu = false, gentle = false, which = null) {
     const k = which && !on.includes(which) ? which : KNOBS.find((k) => !on.includes(k) && (!cpu || k.cpu) && k.ok(e));
     if (!k || (gentle && k.fits)) return false;
     const w = k.fits ? 'beatWait' : 'knobWait';
-    if (e.phone && k.fits && e.knobUp === k && now - e.knobUpAt > 25000) e.beatWait = Math.max(e.beatWait, 240000); // held, then failed: the phone is warm
+    const held = now - e.knobUpAt;
+    if (e.phone && k.fits && e.knobUp === k && held > 25000) e.beatWait = held > 120000 ? 60000 : Math.min(480000, Math.max(60000, e.beatWait * 2)); // held, then failed: the phone may be warm
     else if (now - e.knobAt < soon && e.knobUp === k) e[w] = Math.min(e.phone ? 480000 : 120000, e[w] * (e.phone && k.fits ? 4 : 2));
     on.push(k); k.set(e, true);
   } else {
