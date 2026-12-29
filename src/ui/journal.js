@@ -137,6 +137,14 @@ export class Journal {
     this.game?.audio?.play('page');
     turnLeaf(this.el, () => this.draw(tab, here, sel), k(tab) > k(this.tab)); // a leaf of the book turns, forwards or back
   }
+  // a page read over the book is closed (src/ui/ui.js `shutLeaf`): the leaf as it was left, drawn again only if something on it changed
+  back(tab) {
+    this.away = false;
+    const id = this.ui.current;
+    if ((tab && tab !== this.tab) || this.look !== this.sign()) { this.draw(tab || this.tab); return; }
+    if (this.tab === 'finds') { const t = this.el.querySelector(`[data-leaf=finds] [data-entry="${id}"]`); t?.classList.remove('new'); }
+  }
+  sign() { return `${this.tab}|${this.ui.state.lang}|${this.ui.state.found.size}`; }
   left() { if (!this.game || warming() || (this.away && this.tab === 'finds')) return; read(this.game, this.tab); if (this.fresh) this.fresh[this.tab] = 0; }
   closed() { if (this.shown) this.left(); this.away = false; flat(); this.still(); this.tiles.clear(); this.shown = false; setTimeout(() => { if (!this.shown) this.cv.width = this.cv.height = 0; }, 900); } // (their pictures go, once the book is away)
   draw(tab, here, sel) {
@@ -158,6 +166,7 @@ export class Journal {
     else if (tab === 'finds') this.drawFinds($('[data-leaf=finds]'), sel);
     else if (tab === 'work') this.drawWork($('[data-leaf=work]'));
     else this.drawRiddles($('[data-leaf=riddles]'), sel);
+    this.look = this.sign();
   }
   // the strip of keys along the foot: what the mouse and keys do on this leaf, and Tab, which shuts the book
   drawFoot(tab) {
@@ -175,7 +184,7 @@ export class Journal {
       <div class="rg">${RIDDLES.riddles.map((r) => {
       const s = have[r.id], e = BY_ID[r.answers[0]];
       if (s === undefined) return `<button class="rs blank" data-way="${r.way}"><span class="r-ic">${mapmark('post')}</span><p>${t('wayUnknown')}<small>${t('rdWhere')}</small></p></button>`;
-      const own = lang === 'sah' ? '' : `<small>${esc(r[lang])}</small>`, text = `<p>${esc(sakha(r.sah, lang))}${own}</p>`;
+      const own = esc(sakha(r.sah, lang)), text = lang === 'sah' ? `<p>${own}</p>` : `<p>${esc(r[lang])}<small>${own}</small></p>`; // (the reader's language first, the riddle's own under it)
       return s ? `<button data-entry="${e.id}" class="rs solved${sel === r.id ? ' new' : ''}">${text}<span class="ra">${this.thumb(e.id, true)}<b>${icon('check')}${nameHTML(e, lang)}</b><small>${esc(sakha(r.answer, lang))}</small></span></button>`
         : `<button data-seek="${e.id}" class="rs held${sel === r.id ? ' new' : ''}">${text}<span class="ra ask"><b>${t('rdAsk')}</b><em>${icon('map')}${t('rdWhere')}</em></span></button>`;
     }).join('')}</div>`;
@@ -518,7 +527,7 @@ export class Journal {
       if (t.closest('[data-act=close]') || t === this.el) { ui.onAction?.('close'); return; }
       const tab = t.closest('[data-tab]'), z = t.closest('[data-zoom]'), pin = t.closest('[data-pin]'), go = t.closest('[data-go]'), open = t.closest('[data-open]'), ride = t.closest('[data-answer]'), way = t.closest('[data-way]'), seek = t.closest('[data-seek]');
       const job = t.closest('[data-job]'), entry = t.closest('[data-entry]');
-      if (tab) this.show(tab.dataset.tab);
+      if (tab) { if (ui.leaf) ui.onAction?.('leaf', tab.dataset.tab); else this.show(tab.dataset.tab); }
       else if (z) { if (+z.dataset.zoom) this.zoom(+z.dataset.zoom > 0 ? 1.6 : 1 / 1.6); else if (this.game) { this.glideTo(this.game.player.pos, 120); } }
       else if (pin) { if (e.isTrusted) return; this.select(this.pins[+pin.dataset.pin]); } // (the drawn cursor's click; a real pointer's tap is taken on the map below)
       else if (go) this.go(go.dataset.go);
@@ -566,7 +575,7 @@ export class Journal {
       const p = local(e);
       this.zoom(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0016)), p[0], p[1]);
     }, { passive: true });
-    addEventListener('resize', () => { this.sz = this.rt = null; if (ui.open === 'journal' && this.tab === 'map' && this.view) this.apply(true); });
+    addEventListener('resize', () => { ui.seatLeaf(); this.sz = this.rt = null; if (ui.open === 'journal' && this.tab === 'map' && this.view) this.apply(true); });
   }
   // the drawn cursor (pointer locked): a drag, the wheel, a click on the bare map, at screen px
   cursorPan(dx, dy) { const k = this.ratio(); this.pan(dx * k, dy * k); }

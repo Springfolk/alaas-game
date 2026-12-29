@@ -49,7 +49,7 @@ Principle: a visual show, not explanation; portrait phone first. Styles in `inde
 ## Inspect stage (`src/ui/stage.js`, `ui.showEntry`)
 - The view leaves the body and goes to the thing in the live world; no copy, render target or shader.
 - First press (`peek()`): a system panel beside the thing (landscape: right; portrait: below): category, name, one line, the entry's saying (`say` in `views.json`), reference photographs as a strip, `E` / "Read more", the language select, the close button. Names of found things round it on the view (a tap goes there).
-- "Read more" (`book()`): the birch book, full screen: the photograph with its credit and the strip on the left page (`showImg`), title, lead, text, facts, related and sources on the right; a phone: one page that scrolls.
+- "Read more" (`book()`): the birch book, full screen: the photograph with its credit and the strip on the left page (`showImg`), title, lead, text, facts, related and sources on the right; a phone: one page that scrolls. A picture still loading: its frame at its size with a turning ring (`arrive`, `.wait`). Opened from the journal it is a page of it (`ui.leaf`): the leaf turns there and, closed, back to the leaf as it was left (`shutLeaf`); Tab shuts the whole book.
 - Turning: drag (mouse under the drawn cursor, finger, ← →), wheel = nearer / further, a slow turn of its own unless camera motion is low.
 - Round a small thing the eye stops short of walls (thin long colliders, 16 cm clear) and of the ground.
 - A thing indoors: the eye stays inside its room, clear of walls, cover and ceiling (`ROOMS` `free` in `src/interact/hints.js`).
@@ -76,9 +76,9 @@ Principle: a visual show, not explanation; portrait phone first. Styles in `inde
 - Along the foot the light strip (`drawFoot`): what the mouse and keys do on this leaf, Tab closes, L language; not on touch.
 - New finds and jobs: a gold frame and "New" until their leaf has been left, a find also once its text was opened (`src/ui/news.js`); the leaf opens at the latest. While the "New find" notice is up the journal key (touch: a tap on it too) opens that find's text.
 - A find opened from the journal, a link or the notice shows its text at once, the view staying where it is; the name and one line on the stage come first only in person (E).
-- Finds: square pictures by kind (found: the thing as the stage shows it → the stage; not found: the same in greys (`img.grey`) with "?" → its marker on the map).
+- Finds: square pictures by kind (found: the thing as the stage shows it → its page; not found: the same in greys (`img.grey`) with "?" → its marker on the map).
 - Work: a picture per job with glyphs and counts of what was made (`WORKS` in `work/list.js`) → its marker on the map.
-- Riddles: at the top what a taabyryn is and four drawn steps (find a post, get its riddle, look closer at the thing it means, solved); nine slips, Sakha (Latin letters in English) with the reader's language under it; "A hitching post to find" = not found yet, its post on the map; "What is it?" = in hand, a tap shows the answer's place on the map; solved = the answer's picture and name (`docs/interactions.md`).
+- Riddles: at the top what a taabyryn is and four drawn steps (find a post, get its riddle, look closer at the thing it means, solved); nine slips, the reader's language with the Sakha (Latin letters in English) under it; "A hitching post to find" = not found yet, its post on the map; "What is it?" = in hand, a tap shows the answer's place on the map; solved = the answer's picture and name (`docs/interactions.md`).
 - Pictures: `public/assets/ui/journal/<id>.webp` (320 px), `work-<job>.webp`, `way-<post>.webp`: `npm run bake-journal`. `map.webp` (drawn in pigment on bark, edges faded out) + its extent in `src/data/journal.json`: `npm run bake-map` (after a change to the terrain; both it and the squares draw with `src/ui/mapdraw.js`).
 
 ## Rest (`#rest`, `ui.openRest()`)
