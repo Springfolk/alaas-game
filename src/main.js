@@ -273,13 +273,14 @@ class Game {
     const t0 = performance.now(), s = this.stream, e = this.engine, cam = e.camera;
     if (this.covered) setRes(e, 1); // full resolution again: the pacing frames below are play's
     this.world.update(1 / 60, { dt: 1 / 60, time: 0, camera: cam, player: this.player, game: this }); // models finish their materials on the first tick
+    // a round needs the shaders of the one before, not its pipelines: those compile side by side; once all are in, a last
+    // round draws them (one made without a draw stalls later)
     let meshes = 0;
-    for (let round = 0; round < 8; round++) {
+    for (let round = 0, all = false; round < 12; round++) {
       const n = s.total;
       // the sun's maps re-render every round, lazy or not (phones: Engine.lazyShadows), so each caster's shadow shader is built
       meshes = await this.inFrame(() => s.collect(e.scene, cam, () => { e.sun.shadow.needsUpdate = true; e.sun.shadow.only = null; e.render(); }));
-      await s.drain();
-      if (s.total === n) break;
+      if (s.total !== n) { all = false; await s.asked(); } else if (all) break; else { all = true; await s.drain(); }
     }
     mark('warmBuilt');
     // frames with everything built until two come at a normal pace (≤ 3 s): the GPU process has then compiled

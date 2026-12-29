@@ -201,9 +201,11 @@ export class ShaderStream {
     while (mine.some((it) => !it.done)) await wait(16);
   }
 
-  // Builds the queue in the background (one runner at a time); `drain()` waits until nothing is left.
+  // Builds the queue in the background (one runner at a time). `asked()`: until every shader queued is built and its
+  // pipeline asked for; `drain()`: until the pipelines are in too.
   pump() { return (this.running ||= this.run().finally(() => { this.running = null; })); }
-  async drain() { while (this.waiting || this.running) await this.pump(); while (this.flying.size) await Promise.all(this.flying); }
+  async asked() { while (this.waiting || this.running) await this.pump(); }
+  async drain() { await this.asked(); while (this.flying.size) await Promise.all(this.flying); }
   // Resolves once nothing the last view render missed waits for its shader (or after `max` ms).
   async viewBuilt(max = 1500) {
     const t0 = performance.now();

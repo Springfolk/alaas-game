@@ -3,7 +3,7 @@
 // shallows show the muddy bed and the edge fades to a wet line with no foam.
 import * as THREE from 'three/webgpu';
 import {
-  Fn, texture, reflector, positionWorld, cameraPosition, vec2, vec3, vec4, float, normalize, dot, max, pow, mix, exp,
+  Fn, texture, reflector, velocity, positionWorld, cameraPosition, vec2, vec3, vec4, float, normalize, dot, max, pow, mix, exp,
   smoothstep, clamp, length, reflect, pmremTexture,
 } from 'three/tsl';
 import { LAKE } from '../world/terrain.js';
@@ -38,6 +38,30 @@ function rippleTexture() {
   return t;
 }
 
+// The mirror draws into the same colour targets as the view (colour and, with TRAA, velocity), so everything seen in both
+// shares its shaders and pipelines: with one target of its own the mirror adds ~40 to a load. What it writes as velocity is
+// not read, and the velocity node must not see the mirror's camera: it keeps one last view for the whole frame.
+// (Not with AO: the first pass there writes normals. three r186 ReflectorNode, VelocityNode: recheck on upgrade.)
+function sameTargets(engine, base, render) {
+  if (engine.opts.ao) return render;
+  const r = engine.renderer, own = base.getRenderTarget, still = () => {};
+  base.getRenderTarget = function (camera) {
+    if (!this.renderTargets.has(camera) && r.getMRT()) {
+      const rt = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, count: 2, samples: this.samples });
+      rt.textures[0].name = 'output'; rt.textures[1].name = 'velocity';
+      this.renderTargets.set(camera, rt);
+    }
+    return own.call(this, camera);
+  };
+  return (frame) => {
+    const mrt = r.getMRT();
+    if (!mrt) return render(frame);
+    r.setMRT = (m) => Object.getPrototypeOf(r).setMRT.call(r, m || mrt);
+    velocity.update = velocity.updateAfter = still;
+    try { return render(frame); } finally { delete r.setMRT; delete velocity.update; delete velocity.updateAfter; }
+  };
+}
+
 export default async function build(ctx, world) {
   const F = natureField(world), W = natureWind(world);
   const engine = world.engine;
@@ -55,7 +79,7 @@ export default async function build(ctx, world) {
     refl.reflector.getVirtualCamera(engine.camera).layers.enable(0);
     // the reflection reuses this frame's sun shadow map: re-rendering (and re-fitting) the cascades
     // for the mirrored camera would cost a whole shadow pass and leave the map fitted to the wrong view
-    const base = refl.reflector, render = base.updateBefore.bind(base);
+    const base = refl.reflector, render = sameTargets(engine, base, base.updateBefore.bind(base));
     // perf: model parts the mirror can't show are hidden for the mirrored pass only (visibility, not layers:
     // no recompiles, raycasts unaffected) — those whose reflected sight line meets the water plane outside
     // the lake, and those under ~3 reflection pixels across
