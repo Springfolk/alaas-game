@@ -132,7 +132,7 @@ export class Hay {
     const s0 = again ? again.s : g.save.work.swaths?.length || 0;
     const first = this.next, wild = 1.1 - 0.7 * this.flow; // blows in time lay the grass in an even swath
     for (let i = 0; i < cells.length; i += 2) {
-      if (Math.random() < 0.6) continue;
+      if (Math.random() < 0.45) continue;
       const x = cells[i] + (Math.random() - 0.5) * 0.3 + sx * 0.15, z = cells[i + 1] + (Math.random() - 0.5) * 0.3 + sz * 0.15;
       // on the ground as drawn, tipped to its slope
       const W = g.world, gx = (W.drawnAt(x + 0.3, z) - W.drawnAt(x - 0.3, z)) / 0.6, gz = (W.drawnAt(x, z + 0.3) - W.drawnAt(x, z - 0.3)) / 0.6;

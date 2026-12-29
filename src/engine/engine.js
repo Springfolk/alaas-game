@@ -1,5 +1,6 @@
 // Renderer, sky, sun (with drifting cloud shadows), aerial haze and the post chain
 // (post chain: post.js; sky and clouds: sky.js; interior sky occlusion: interiors.js).
+import { worldMatrices } from './matrices.js';
 import * as THREE from 'three/webgpu';
 import {
   uniform, vec4, Fn, output, BasicShadowFilter, positionWorld, positionView, float, exp, max, min, cameraPosition, dot, smoothstep, texture, uv,
@@ -411,7 +412,7 @@ export class Engine {
     // world matrices once a frame, not once per pass (shadows, mirror, AO pre-pass: each render walked the whole graph)
     const s = this.scene;
     this.beforeMatrices?.();
-    s.updateMatrixWorld();
+    worldMatrices(s);
     s.matrixWorldAutoUpdate = false;
     if (this._lazy?.watch && !this.sun.shadow.autoUpdate) this.watchShadows(); // (Engine.lazyShadows)
     try {

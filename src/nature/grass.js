@@ -4,7 +4,7 @@
 // weights come from a baked field texture of the terrain; wind is a scrolling noise texture.
 import * as THREE from 'three/webgpu';
 import {
-  Fn, uniform, texture, instanceIndex, hash, vec2, vec3, vec4, float, floor, length, normalize, cross, mix, smoothstep, max,
+  Fn, If, uniform, texture, instanceIndex, hash, vec2, vec3, vec4, float, floor, length, normalize, cross, mix, smoothstep, max,
   min, abs, clamp, select, positionLocal, positionWorld, cameraPosition, cameraViewMatrix, varyingProperty, attribute, dot, pow,
   sqrt, sin, cos, PI2, positionPrevious,
 } from 'three/tsl';
@@ -122,7 +122,7 @@ function clearingMask(world) {
     stamp(R, sx - 3, sz - 3, sx + 3, sz + 3, (x, z) => 1 - smooth(1.0, 2.2, Math.hypot(x - sx, z - sz)));
     stamp(G, sx - 7, sz - 7, sx + 7, sz + 7, (x, z) => 1 - smooth(3.5, 6, Math.hypot(x - sx, z - sz)));
   }
-  // B = grazed (field formula, max mown), A = bare soil: baked in a worker, filled in when it arrives
+  // G = cut by the player (0 here), B = grazed (field formula, max mown), A = bare soil: baked in a worker, filled in when it arrives
   const d = new Uint8Array(nx * nz * 4), spots = SPOTS();
   let loaded = false; const after = []; // (`whenLoaded`: the saved mowing is cut again once the texels are in)
   job('mask', { R, G, spots, mask: MASK }, () => maskTexels(R, G, spots, MASK)).then((m) => { d.set(m); loaded = true; for (const f of after) f(); tex.needsUpdate = true; });
@@ -132,7 +132,7 @@ function clearingMask(world) {
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
   tex.needsUpdate = true;
   // Mowing in play (src/interact/work/hay.js): texels where inside(x, z) and the sward still stands tall become
-  // mown (G and B full); returns how many changed. The blades and the ground read the texture every frame.
+  // cut (G and B full); returns how many changed. The blades and the ground read the texture every frame.
   const mow = (minX, minZ, maxX, maxZ, inside, whole = false) => {
     const i0 = Math.max(1, Math.floor((minX - x0) / px)), i1 = Math.min(nx - 2, Math.ceil((maxX - x0) / px));
     const j0 = Math.max(1, Math.floor((minZ - z0) / px)), j1 = Math.min(nz - 2, Math.ceil((maxZ - z0) / px));
@@ -355,7 +355,7 @@ function grassMesh(world, F, W, lod) {
     const A = F.sampleA(xz), B = F.sampleB(xz);
     const y = A.x.add(F.HBASE), lakeD = A.y;
     const M = F.sampleM(xz);
-    const forest = B.x, path = max(B.y, M.x), dry = B.z, grazed = max(B.w, M.y);
+    const forest = B.x, path = max(B.y, M.x), dry = B.z, cut = smoothstep(0.42, 0.58, M.y), grazed = max(B.w, max(M.z.sub(M.y), cut)); // (the cut's edge is sharp)
 
     // where it grows and how much of it this ring draws
     const shore = float(1).sub(smoothstep(0.5, 9, lakeD));                  // lush sedge belt
@@ -380,6 +380,7 @@ function grassMesh(world, F, W, lod) {
     // grazed sward 3–12 cm, with rank tufts left long where the cattle would not bite (around dung)
     const rank = select(rb(17).greaterThan(0.96), float(1), float(0));
     H = mix(H, mix(rb(4).mul(0.09).add(0.03), rb(4).mul(0.15).add(0.2), rank), grazed);
+    H = mix(H, rb(4).mul(0.04).add(0.05), cut);                          // stubble: 5–9 cm, even
     H = mix(H, rb(4).mul(0.07).add(0.03), smoothstep(0.25, 0.85, path));   // trodden: 3–10 cm
     H = H.mul(mix(1, 0.8, dry)).mul(mix(1, 0.55, forest));
     if (!lod.near) H = H.mul(float(1).sub(smoothstep(rOut - (lod.sink ?? 12), rOut, d)));   // sink away at the far edge
@@ -435,8 +436,10 @@ function grassMesh(world, F, W, lod) {
     c = mix(c, lin(0xb3a26c), select(rb(10).greaterThan(0.94), float(0.45), float(0)).mul(float(1).sub(far)));   // dead stalks
     c = mix(c, lin(0x4d6e38), shore.mul(0.8));
     c = mix(c, mix(lin(0x6f8a37), lin(0xa09a58), rb(16).mul(rb(16))), grazed.mul(0.6)); // grazed/mown: stubble among regrowth
+    c = mix(c, mix(lin(0x7d8436), lin(0xc4b870), rb(15).mul(0.5).add(t.mul(0.5))), cut.mul(0.85)); // cut by the scythe: pale straw stubble
     c = c.mul(ch(11).mul(0.3).add(0.82)).mul(mix(rb(11).mul(0.16).add(0.92), float(1), far)).mul(0.93);
     c = c.mul(W.gust(xz).mul(0.12).add(0.95));   // gusts roll across as soft lighter waves (blades turn their pale sides)
+    c = mix(c, vec3(0.3, 0.36, 0.35), W.dew.mul(t.mul(0.16)));   // dew: a cool grey bloom over the sward
     vC.assign(c);
     vT.assign(t.add(stemF.mul(2)));
     vD?.assign(rb(61));
@@ -451,19 +454,25 @@ function grassMesh(world, F, W, lod) {
   const tip = mix(vec3(1), vec3(1.08, 1.06, 0.86), smoothstep(0.6, 1, tt).mul(float(1).sub(vF)));
   const head = select(isStem, smoothstep(0.68, 0.8, tt), float(0)).mul(mix(0.75, 0.25, vF));
   const headCol = mix(lin(0x8f8460), lin(0x7a6c52), vC.y.mul(9).fract());
-  // dew: a cool grey bloom over the sward, and close by a drop on every third blade, lit as the eye moves
-  const sward = mix(vC.mul(tip), headCol, head);
-  mat.colorNode = mix(sward, vec3(0.3, 0.36, 0.35), W.dew.mul(tt.mul(0.16))).mul(ao);
+  mat.colorNode = mix(vC.mul(tip), headCol, head).mul(ao);
   mat.roughnessNode = mix(0.88, 1, vF);
   // light through the blades when looking towards the sun (soft lobe, strongest in the upper blade)
   const toFrag = normalize(positionWorld.sub(cameraPosition));
   const back = pow(max(dot(toFrag, W.sunDir), 0), 2);
   mat.emissiveNode = vC.mul(W.sunCol).mul(back.mul(0.14).mul(tt.mul(0.7).add(0.3))).mul(vec3(0.95, 1.1, 0.55));
 
+  // close by, while there is dew, a drop on every third blade, lit as the eye moves (no dew: the pixels skip it)
   if (vD) {
-    const lane = vD.mul(3).fract(), drop = float(1).sub(smoothstep(0.012, 0.035, abs(tt.sub(lane.mul(0.6).add(0.35))))).mul(vD.lessThan(1 / 3).toFloat());
-    const lit = pow(sin(dot(toFrag, vec3(41, 67, 53)).add(vD.mul(400))).mul(0.5).add(0.5), 6);
-    mat.emissiveNode = mat.emissiveNode.add(W.sunCol.mul(drop.mul(lit.mul(0.9).add(0.05)).mul(W.dew)).mul(float(1).sub(vF)));
+    const glow = mat.emissiveNode;
+    mat.emissiveNode = Fn(() => {
+      const e = glow.toVar();
+      If(W.dew.greaterThan(0.01).and(vD.lessThan(1 / 3)), () => {
+        const drop = float(1).sub(smoothstep(0.012, 0.035, abs(tt.sub(vD.mul(3).mul(0.6).add(0.35)))));
+        const lit = pow(sin(dot(toFrag, vec3(41, 67, 53)).add(vD.mul(400))).mul(0.5).add(0.5), 6);
+        e.addAssign(W.sunCol.mul(drop.mul(lit.mul(0.9).add(0.05)).mul(W.dew)).mul(float(1).sub(vF)));
+      });
+      return e;
+    })();
   }
 
   return chunked(world, W, mat, geo, { S, C, K: lod.K, name: `grass-${lod.name}`, ring: [lod.near ? 0 : rIn, rOut], lite: [lod.liteAt, geo.userData.lite] });
@@ -546,12 +555,12 @@ function flowerNodes(F, W) {
     const d = length(xz.sub(W.cam.xz));
     const A = F.sampleA(xz), B = F.sampleB(xz);
     const M = F.sampleM(xz);
-    const forest = B.x, path = max(B.y, M.x), dry = B.z, grazed = max(B.w, M.y), lakeD = A.y;
+    const forest = B.x, path = max(B.y, M.x), dry = B.z, grazed = max(B.w, M.z), lakeD = A.y, cut = smoothstep(0.42, 0.58, M.y);
     // patchy: flowers grow in drifts
     const drift = smoothstep(0.45, 0.8, texture(W.noise, xz.mul(P('Drift')).add(P('SaltF'))).level(0).x);
-    const meadow = float(1).sub(path).mul(float(1).sub(forest)).mul(smoothstep(1, 4, lakeD)).mul(mix(1, 0.3, grazed));
+    const meadow = float(1).sub(path).mul(float(1).sub(forest)).mul(smoothstep(1, 4, lakeD)).mul(mix(1, 0.3, grazed)).mul(float(1).sub(cut));
     const where = meadow.mul(mix(P('Dry0'), P('Dry1'), dry)).mul(P('Meadow'))
-      .add(grazed.mul(float(1).sub(path)).mul(0.6).mul(P('Grazed')))
+      .add(grazed.mul(float(1).sub(path)).mul(0.6).mul(float(1).sub(cut)).mul(P('Grazed'))) // (the scythe takes the flowers too)
       .add(smoothstep(0.08, 0.35, forest).mul(float(1).sub(smoothstep(0.6, 0.9, forest))).mul(float(1).sub(path)).mul(0.9).mul(P('Edge')));
     // none on fully cut ground (earth floors, trodden yards): the boost would otherwise let one through
     const R = P('R');

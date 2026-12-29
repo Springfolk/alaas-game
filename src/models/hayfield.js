@@ -11,7 +11,7 @@ import { Instances } from '../engine/instances.js';
 import { LeafMaterial } from '../nature/leaflight.js';
 
 export const SCYTHE = { handle: 0.73, blade: 0.75 }; // the handle along +Y from the grip's end; the blade runs on from its top towards +X
-const SWATH = 360, HEAPS = 6;
+const SWATH = 480, HEAPS = 6;
 const RAKE = 1.62, POLE = [2.9, -1.7]; // the rake's haft; where the stack's pole stands (its middle, from the post)
 
 export default async function build(ctx, placement) {
@@ -126,16 +126,16 @@ export default async function build(ctx, placement) {
   const stackBox = box(1.3, 2.4, sx, s0 + 1.2, sz);
   interactables.push({ target: stackBox, stackPole: true, entry: 'hay-making', label: { sah: 'кэбиһии', en: 'haystack (kebihii)', ru: 'стог (кэбиһии)' } });
 
-  // ── cut grass: a flat wisp of a dozen blades, laid where the scythe went ──
+  // ── cut grass: a wisp of a score of blades, laid where the scythe went ──
   const wisp = (() => {
     const pos = [], col = [], idx = [];
-    for (let b = 0; b < 12; b++) {
-      const len = 0.38 + rng() * 0.3, o = (rng() - 0.5) * 0.16, a = (rng() - 0.5) * 0.5, y = 0.012 + rng() * 0.05, w = 0.006 + rng() * 0.004, s = (rng() - 0.5) * 0.3;
+    for (let b = 0; b < 20; b++) {
+      const len = 0.42 + rng() * 0.32, o = (rng() - 0.5) * 0.24, a = (rng() - 0.5) * 0.6, y = 0.03 + rng() * 0.085, w = 0.009 + rng() * 0.006, s = (rng() - 0.5) * 0.3;
       const dx = Math.cos(a), dz = Math.sin(a), k = pos.length / 3, g = 0.7 + rng() * 0.5;
       for (const [t, lift] of [[0, 0], [0.5, 0.012 * (rng() - 0.3)], [1, 0]]) {
         const cx = s + dx * len * t, cz = o + dz * len * t, ww = w * (1 - t * 0.8);
         pos.push(cx - dz * ww, y + lift, cz + dx * ww, cx + dz * ww, y + lift, cz - dx * ww);
-        const c = [0.19 * g, 0.24 * g, 0.045 * g]; col.push(...c, ...c);
+        const c = [0.21 * g, 0.255 * g, 0.06 * g]; col.push(...c, ...c);
       }
       idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3, k + 2, k + 4, k + 3, k + 3, k + 4, k + 5);
     }
