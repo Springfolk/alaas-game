@@ -14,18 +14,30 @@ function clone(el) {
   el.querySelectorAll('canvas').forEach((a, i) => { if (a.width && a.height) b[i].getContext('2d').drawImage(a, 0, 0); });
   return c;
 }
-function copy(book) {
+// `side`: the page it is for ('l', 'r', 'all'): pictures out of sight there are left out, so nothing unseen is decoded.
+// `take`: its pictures are the book's own, already decoded (a copy of a picture is blank for a frame or more); the book
+// keeps their copies.
+function copy(book, side = 'all', take = false) {
   const own = '.j-list, .rd-in, .rd-r', c = clone(book), a = book.querySelectorAll(own), b = c.querySelectorAll(own);
+  c.style.visibility = ''; // (the page read is unseen while its copy turns)
+  const R = book.getBoundingClientRect(), mid = R.left + R.width / 2, from = [...book.querySelectorAll('img')], to = [...c.querySelectorAll('img')];
+  const seen = from.map((im) => { const r = im.getBoundingClientRect(); return r.width > 0 && r.bottom > R.top && r.top < R.bottom && (side === 'all' || (side === 'l' ? r.left < mid : r.right > mid)); });
   a.forEach((el, i) => {
     if (el.classList.contains('j-list') && !el.classList.contains('on')) { b[i].replaceChildren(); return; }
     const y = el.scrollTop, bar = el.offsetWidth - el.clientWidth; b[i].style.overflow = 'clip';
     if (bar) b[i].style.paddingRight = `${parseFloat(getComputedStyle(el).paddingRight) + bar}px`; // (its scrollbar's room)
     if (y) for (const ch of b[i].children) { ch.style.position = 'relative'; ch.style.top = `${-y}px`; }
   });
-  c.querySelectorAll('img').forEach((im) => { im.loading = 'eager'; im.decoding = 'sync'; });
+  to.forEach((im, i) => {
+    if (!seen[i]) im.removeAttribute('src');
+    else if (take && from[i].complete && !from[i].coming) { const hole = document.createComment(''); im.replaceWith(hole); from[i].replaceWith(im); hole.replaceWith(from[i]); }
+    im.loading = 'eager'; im.decoding = 'sync';
+  });
   c.querySelector('.j-tabs')?.style.setProperty('visibility', 'hidden');
   return c;
 }
+const drawn = (...els) => Promise.all(els.flatMap((e) => [...e.querySelectorAll('img[src]')]).map((i) => i.decode().catch(() => {})));
+const atMost = (p, ms) => Promise.race([p, new Promise((ok) => setTimeout(ok, ms))]);
 const PAGE = { l: `inset(${-OUT}px 50% ${-OUT}px ${-OUT}px)`, r: `inset(${-OUT}px ${-OUT}px ${-OUT}px 50%)`, all: 'none' };
 function sheet(box, book, side) {
   const s = document.createElement('div'), sh = document.createElement('i');
@@ -39,16 +51,26 @@ export function turnLeaf(box, change, fwd, page = () => null) {
   end?.();
   const jw = box.querySelector('.jw'), one = matchMedia('(max-width: 700px)').matches;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !jw.animate) { change(); return; }
-  const old = copy(page() || jw), cover = sheet(box, old, 'all'); // the old spread, still, until the new one's pictures are there
+  const was = page() || jw, front = one ? null : copy(was, fwd ? 'r' : 'l');
+  const cover = sheet(box, copy(was, 'all', true), 'all'); // the old spread, still, until the new one is ready to be seen
   change();
-  const top = page(), book = top || jw;
+  const top = page(), book = top || jw, waits = [];
   if (top) top.style.visibility = 'hidden';
   let anims = [], over = false;
-  const done = end = () => { if (over) return; over = true; end = null; if (top) top.style.visibility = ''; for (const a of anims) a.cancel(); box.querySelectorAll('.leaf').forEach((e) => e.remove()); };
-  const imgs = [...book.querySelectorAll('.j-leaf.on img, .rd-l img')].slice(0, 24); imgs.forEach((i) => { i.loading = 'eager'; });
-  Promise.race([Promise.all(imgs.map((i) => i.coming || (i.complete ? i.decode().catch(() => {}) : new Promise((ok) => { i.onload = i.onerror = ok; })))), new Promise((ok) => setTimeout(ok, 260))]).then(() => requestAnimationFrame(() => {
+  const done = end = () => { if (over) return; over = true; end = null; if (top) top.style.visibility = ''; waits.forEach(clearTimeout); for (const a of anims) a.cancel(); box.querySelectorAll('.leaf').forEach((e) => e.remove()); };
+  const R = book.getBoundingClientRect(), imgs = [...book.querySelectorAll('.j-leaf.on img, .rd-l img')].filter((i) => { const r = i.getBoundingClientRect(); return r.bottom > R.top && r.top < R.bottom; }).slice(0, 40);
+  imgs.forEach((i) => { i.loading = 'eager'; });
+  atMost(Promise.all(imgs.map((i) => i.coming || i.decode().catch(() => {}))), 260).then(async () => {
     if (over) return;
-    if (top) box.insertBefore(sheet(box, copy(top), 'all').s, cover.s);
+    // every sheet of the turn is made and its pictures decoded before the first moves (they lie under the cover)
+    const under = top && (!one || fwd) ? sheet(box, copy(top, one ? 'all' : fwd ? 'r' : 'l'), 'all') : null;
+    const fr = front && sheet(box, front, fwd ? 'r' : 'l'), bk = one ? (fwd ? null : sheet(box, copy(book), 'all')) : sheet(box, copy(book, fwd ? 'l' : 'r'), fwd ? 'l' : 'r');
+    if (under) box.insertBefore(under.s, cover.s);
+    for (const l of [fr, bk]) if (l) { l.s.style.opacity = 0.001; l.s.style.willChange = 'transform'; } // (painted, not seen yet)
+    await atMost(drawn(...[under, fr, bk].filter(Boolean).map((l) => l.s)), 120);
+    await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+    if (over) return;
+    for (const l of [fr, bk]) if (l) l.s.style.opacity = '';
     const go = (o, keys, opt) => { const a = o.animate(keys, { fill: 'both', ...opt }); anims.push(a); return a; };
     const rot = (o, from, to, a, b, ease, origin) => {
       o.s.style.transformOrigin = origin; o.s.style.zIndex = 3;
@@ -59,22 +81,21 @@ export function turnLeaf(box, change, fwd, page = () => null) {
     const IN = 'cubic-bezier(.5,0,.9,.6)', OUTE = 'cubic-bezier(.1,.4,.5,1)';
     let last;
     if (one) {
-      const sh = cover;
-      if (fwd) rot(sh, 0, -92, 0, MS * 0.7, 'cubic-bezier(.45,0,.75,.75)', '-8px 50%');
-      else { const n = sheet(box, copy(book), 'all'); rot(n, -92, 0, 0, MS * 0.8, 'cubic-bezier(.2,.4,.4,1)', '-8px 50%'); }
+      if (fwd) rot(cover, 0, -92, 0, MS * 0.7, 'cubic-bezier(.45,0,.75,.75)', '-8px 50%');
+      else rot(bk, -92, 0, 0, MS * 0.8, 'cubic-bezier(.2,.4,.4,1)', '-8px 50%');
       last = MS * (fwd ? 0.7 : 0.8);
     } else {
       // the page left lying (its other half opens on the new spread under it), the leaf's front, then its back
       cover.s.style.clipPath = PAGE[fwd ? 'l' : 'r']; cover.s.style.zIndex = 2;
-      const front = sheet(box, clone(old), fwd ? 'r' : 'l'), back = sheet(box, copy(book), fwd ? 'l' : 'r'), h = MS / 2, s = fwd ? 1 : -1;
-      rot(front, 0, -90 * s, 0, h, IN, '50% 50%');
-      rot(back, 90 * s, 0, h, MS, OUTE, '50% 50%');
-      go(front.s, [{ visibility: 'visible' }, { visibility: 'visible', offset: 0.999 }, { visibility: 'hidden' }], { duration: h });
-      go(back.s, [{ visibility: 'hidden' }, { visibility: 'visible', offset: 0.001 }, { visibility: 'visible' }], { delay: h, duration: h });
+      const h = MS / 2, s = fwd ? 1 : -1;
+      rot(fr, 0, -90 * s, 0, h, IN, '50% 50%');
+      rot(bk, 90 * s, 0, h, MS, OUTE, '50% 50%');
+      go(fr.s, [{ visibility: 'visible' }, { visibility: 'visible', offset: 0.999 }, { visibility: 'hidden' }], { duration: h });
+      go(bk.s, [{ visibility: 'hidden' }, { visibility: 'visible', offset: 0.001 }, { visibility: 'visible' }], { delay: h, duration: h });
       last = MS;
     }
-    setTimeout(done, last + 30);
-  }));
+    waits.push(setTimeout(done, last + 30));
+  });
 }
 export const flat = () => end?.(); // the turn over at once (the book closes)
 

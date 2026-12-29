@@ -135,7 +135,7 @@ function groundMaterial() {
   const regrade = (c, mean, tint, k) => mix(c, tint.mul(mix(lum(c).div(mean), float(1), far.mul(0.75))), k);
   const H = makeHooks();
   const fM = (H.maskNode = texture(blank(), wp.sub(H.maskXf.xy).mul(H.maskXf.zw)));
-  const grazed = fM.z, bareG = fM.w;
+  const grazed = fM.z, bareG = fM.w, cut = fM.y.smoothstep(0.42, 0.58);
   const wD = w(s.w), wF = w(s.x), wS = w(s.y);
   // a path stamped in the fine mask lies on the forest floor as the trodden needles of a game trail
   const wP = max(w(s.z), bareG.mul(wF).mul(1.3).min(0.65));
@@ -156,6 +156,7 @@ function groundMaterial() {
       v = mix(v, vec4(regrade(dv.rgb, 0.2, mix(meadowTint, lin(0x9a9050), 0.4), 0.85), dv.a), wD);
       // grazed sward: tighter, greener-yellow, broken by bare trodden soil (same patches the grass leaves)
       v = vec4(mix(v.rgb, regrade(v.rgb, 0.045, mix(lin(0x55622a), lin(0x6c6d34), macro2), 0.9), grazed), v.a);
+      v = vec4(mix(v.rgb, regrade(v.rgb, 0.045, lin(0x5e5c2c), 0.85), cut.mul(0.8)), v.a); // the hay meadow cut by the player: straw between the stubble
       v = mix(v, path, bare);
       v = mix(v, fv, wF);
       v = mix(v, path, kP);

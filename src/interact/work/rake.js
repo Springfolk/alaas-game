@@ -1,17 +1,19 @@
 // The mown grass raked together (от мунньуу) into heaps (бугул), the heaps carried in the arms to the pole and laid
-// into a stack (кэбиһии) that stays. The rake draws whatever lies in front of the mower towards the nearest heap, or
+// into a stack (кэбиһии) that stays; with that one full, the next is begun wherever the player lays the hay. The rake draws whatever lies in front of the mower towards the nearest heap, or
 // into a new one; an armful is a whole heap. Each hayfield (src/models/hayfield.js) has its own heaps and stack.
-// Saved: `save.work.heaps[field]` = [x, z (dm), hay, …], `save.work.stacks[field]` = heaps laid.
+// Saved: `save.work.heaps[field]` = [x, z (dm), hay, …], `save.work.stacks[field]` = heaps
+// laid at the pole, `save.work.more[field]` = [x, z (dm), heaps laid, …] for the others.
 import * as THREE from 'three/webgpu';
 import { clamp, damp, ease, fwdX, fwdZ } from '../../util.js';
 
 const L = (sah, en, ru) => ({ sah, en, ru });
 const TXT = {
-  rake: L('кыраабыл', 'hay rake', 'грабли'),
+  rake: L('тараах', 'hay rake', 'грабли'),
   hay: L('от', 'armful of hay', 'охапка сена'),
-  pull: L('оту кыраабыллаа', 'rake the hay together', 'сгрести сено'),
+  pull: L('оту тараа', 'rake the hay together', 'сгрести сено'),
   lift: L('оту ыл', 'take the hay in your arms', 'взять сено в охапку'),
   lay: L('оту кэбис', 'lay it on the stack', 'уложить в стог'),
+  begin: L('кэбиһиини саҕалаа', 'start a haystack here', 'начать стог здесь'),
   drop: L('оту уур', 'put the hay down', 'положить сено'),
   back: L('төттөрү уур', 'put it back', 'вернуть на место'),
 };
@@ -39,33 +41,62 @@ export class Rake {
     this.thing.it.thing = this.thing;
     this.thing.put = () => (g.player.pos.distanceTo(this.home.p) < 2.6 ? this.backAct : undefined);
     this.bundle = hands.addThing({ kind: 'hay', obj: parts.bundle, it: { off: true }, name: TXT.hay, hay: 0 });
-    this.bundle.put = () => (this.atPole() ? this.layAct : this.dropAct);
+    this.bundle.put = () => this.dropAct;
     parts.bundle.visible = false;
     // the heaps, in world space
     this.heaps = parts.heaps.map((o, i) => { g.engine.scene.attach(o); g.engine.scene.attach(parts.boxes[i]); return { o, it: find(parts.boxes[i]), hay: 0, h: 0 }; });
-    this.pole = parts.stack.getWorldPosition(V(0, 0, 0)); this.poleIt = find(parts.stackBox);
-    this.wall = { kind: 'circle', x: this.pole.x, z: this.pole.z, r: 0.14 }; g.world.colliders.push(this.wall);
+    // the stacks: the one at the field's pole, and those the player begins elsewhere (`at`: its pole and bed, unseen until then)
+    const rick = (stack, box, at) => { const p = stack.getWorldPosition(V(0, 0, 0)), wall = { kind: 'circle', x: p.x, z: p.z, r: 0.14 }; if (!at) g.world.colliders.push(wall); return { p, stack, it: find(box), wall, at, on: !at, laid: 0, high: 0 }; };
+    for (const m of parts.more) { g.engine.scene.attach(m.at); g.engine.scene.attach(m.box); }
+    this.ricks = [rick(parts.stack, parts.stackBox), ...parts.more.map((m) => rick(m.stack, m.box, m.at))];
     const W = g.save.work, S = W.heaps?.[this.n] || [];
     for (let i = 0; i + 2 < S.length; i += 3) this.heapAt(S[i] / 10, S[i + 1] / 10, S[i + 2]);
     for (const h of this.heaps) { h.h = h.hay; this.shape(h); }
-    this.laid = this.high = W.stacks?.[this.n] || 0; this.stand();
+    this.ricks[0].laid = W.stacks?.[this.n] || 0;
+    const O = W.more?.[this.n] || [];
+    for (let i = 0; i + 2 < O.length && i / 3 + 1 < this.ricks.length; i += 3) { const k = this.ricks[i / 3 + 1]; this.found(k, O[i] / 10, O[i + 1] / 10); k.laid = O[i + 2]; }
+    for (const k of this.ricks) { k.high = k.laid; this.stand(k); }
     this.flying = []; this.k = -1;
     const own = hands.pose;
     hands.pose = (dt, cam) => (hands.held === this.thing ? this.posed(cam) : own?.(dt, cam));
   }
   get held() { return this.hands.held === this.thing; }
   get carrying() { return this.hands.held === this.bundle; }
-  atPole() { return this.laid < STACK && this.game.player.pos.distanceTo(this.pole) < 3.4; }
+  get pole() { return this.ricks[0].p; }
+  // the stack within reach that still takes hay
+  atPole() { return this.ricks.find((k) => k.on && k.laid < STACK && this.game.player.pos.distanceTo(k.p) < 3.4); }
+  // where a new stack could stand in front of the player: none unfinished, open meadow near the field, clear of everything; or null
+  site() {
+    const free = this.ricks.find((k) => !k.on), P = this.game.player, W = this.game.world;
+    if (!free || this.ricks.some((k) => k.on && k.laid < STACK)) return null;
+    const x = P.pos.x + fwdX(P.yaw) * 2.2, z = P.pos.z + fwdZ(P.yaw) * 2.2, h = W.terrain.height(x, z);
+    if (Math.hypot(x - this.pole.x, z - this.pole.z) > 45 || !this.hay.mask.open(x, z, 1.2)) return null;
+    for (const [a, b] of [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]]) if (Math.abs(W.terrain.height(x + a, z + b) - h) > 0.25) return null;
+    const c = W.collide(x, z, 1.3, h);
+    return Math.hypot(c.x - x, c.z - z) < 0.05 ? { free, x, z } : null;
+  }
+  // a pole is set on its bed there
+  found(k, x, z) {
+    const W = this.game.world, y = W.drawnAt(x, z);
+    k.at.position.set(x, y, z); k.at.rotation.y = x * 5 + z; k.at.visible = k.on = true; k.p.set(x, y + 0.04, z); k.at.updateMatrixWorld();
+    k.it.target.position.set(x, y + 1.2, z); k.it.target.userData.sphere = undefined; k.it.target.updateMatrixWorld(); k.it.off = false;
+    k.wall.x = x; k.wall.z = z; W.colliders.push(k.wall);
+  }
 
   actFor(it) {
     if (it === this.thing.it) return this.hands.held ? null : this.hands.takeAct;
-    if (it === this.poleIt) return this.carrying && this.laid < STACK ? this.layAct : undefined;
+    const k = this.ricks.find((o) => o.it === it);
+    if (k) return this.carrying && k.laid < STACK ? this.layAct : undefined;
     const h = this.heaps.find((o) => o.it === it);
     if (h) return this.hands.held ? undefined : this.liftAct;
     return undefined;
   }
   idleAct() {
-    if (this.carrying) return this.atPole() ? this.layAct : null;
+    if (this.carrying) {
+      if (this.atPole()) return this.layAct;
+      const now = performance.now(); if (now - (this.sought || 0) > 200) { this.sought = now; this.here = this.site(); }
+      return this.here ? this.beginAct : null;
+    }
     if (!this.held) return null;
     if (this.k >= 0) return this.busyAct;
     const now = performance.now();
@@ -108,23 +139,35 @@ export class Rake {
       b.obj.visible = false; h.hay += b.hay; this.keep(); this.rustle(1.4);
     },
   };
-  layAct = {
-    id: 'lay-hay', label: TXT.lay,
+  beginAct = {
+    id: 'begin-stack', label: TXT.begin,
     run: async () => {
-      const b = this.bundle;
-      if (!this.carrying || this.laid >= STACK) return;
-      this.hands.letGo();
-      await this.hands.fly(b, V(this.pole.x, this.pole.y + 0.3 + this.top(this.laid) * 0.8, this.pole.z), new THREE.Quaternion(), 0.55);
-      b.obj.visible = false; this.rustle(2);
-      const W = this.game.save.work, S = W.stacks ||= [];
-      this.laid = Math.min(STACK, this.laid + Math.min(1, b.hay / HEAP)); // (a small heap raises it by as much)
-      if (this.laid > STACK - 0.02) this.laid = STACK;
-      S[this.n] = Math.round(this.laid * 100) / 100; for (let i = 0; i < S.length; i++) S[i] ||= 0;
-      this.work.count('hayLaid');
-      if (this.laid === STACK) this.work.count('haystacks');
-      this.game.promptKey = null;
+      const at = this.carrying && this.site(); this.here = null;
+      if (!at) return;
+      this.found(at.free, at.x, at.z); this.game.audio?.play('wood-lay', at.free.p);
+      await this.lay(at.free);
     },
   };
+  layAct = { id: 'lay-hay', label: TXT.lay, run: async () => { const k = this.atPole(); if (k) await this.lay(k); } };
+  async lay(k) {
+    const b = this.bundle;
+    if (!this.carrying) return;
+    this.hands.letGo();
+    const n = Math.min(1, b.hay / HEAP); // (a small heap raises it by as much)
+    await this.hands.fly(b, V(k.p.x, k.p.y + 0.3 + this.top(k.laid) * 0.8, k.p.z), new THREE.Quaternion(), 0.55);
+    b.obj.visible = false; this.rustle(2);
+    k.laid = Math.min(STACK, k.laid + n); if (k.laid > STACK - 0.02) k.laid = STACK;
+    this.keepStacks();
+    this.work.count('hayLaid');
+    if (k.laid === STACK) this.work.count('haystacks');
+    this.game.promptKey = null;
+  }
+  keepStacks() {
+    const W = this.game.save.work, S = W.stacks ||= [], O = W.more ||= [], two = (v) => Math.round(v * 100) / 100;
+    S[this.n] = two(this.ricks[0].laid); for (let i = 0; i < S.length; i++) S[i] ||= 0;
+    O[this.n] = this.ricks.slice(1).filter((k) => k.on).flatMap((k) => [Math.round(k.p.x * 10), Math.round(k.p.z * 10), two(k.laid)]); for (let i = 0; i < O.length; i++) O[i] ||= [];
+    this.game.persist();
+  }
   rustle(k) { const a = this.game.audio; a?.step?.('grass', k); setTimeout(() => a?.step?.('grass', k * 0.7), 130); }
 
   // the wisps lying in the rake's sweep (of whichever field's scythe cut them); at most `max`
@@ -147,7 +190,7 @@ export class Rake {
     if (this.carrying) return 2;
     if (held && held !== this.thing && held.kind !== 'khotuur') return -1;
     if (this.loose() >= (this.held ? 1 : 45)) return 0; // (four blows' grass on the ground)
-    return this.laid < STACK && this.heaps.some((h) => h.hay >= 20 && h.o.position.distanceTo(P) < 7) ? 1 : -1;
+    return this.ricks.some((k) => !k.on || k.laid < STACK) && this.heaps.some((h) => h.hay >= 20 && h.o.position.distanceTo(P) < 7) ? 1 : -1;
   }
 
   size(hay) { return Math.cbrt(clamp(hay / HEAP, 0.06, 1.3)); }
@@ -195,12 +238,12 @@ export class Rake {
   }
 
   top(n) { return 2.35 * clamp(0.16 + 0.84 * n / STACK, 0, 1); } // m: how high the stack stands
-  stand() {
-    const n = this.high, s = this.parts.stack, k = clamp(n / STACK, 0, 1);
+  stand(o) {
+    const n = o.high, s = o.stack, k = clamp(n / STACK, 0, 1);
     s.visible = n > 0.05;
     const r = 0.72 + 0.28 * Math.sqrt(k);
     s.scale.set(r, this.top(n) / 2.35, r); s.updateMatrixWorld();
-    this.wall.r = n > 0.05 ? 1.05 * r : 0.14;
+    o.wall.r = n > 0.05 ? 1.05 * r : 0.14;
   }
 
   update(dt) {
@@ -209,7 +252,7 @@ export class Rake {
       const wait = this.flying.some((w) => w.h === h && w.t < w.T * 0.6);
       if (!wait) { h.h = damp(h.h, h.hay, 5, dt); if (Math.abs(h.h - h.hay) <= 0.3) h.h = h.hay; this.shape(h); }
     }
-    if (Math.abs(this.high - this.laid) > 0.004) { this.high = damp(this.high, this.laid, 4, dt); if (Math.abs(this.high - this.laid) <= 0.004) this.high = this.laid; this.stand(); }
+    for (const k of this.ricks) if (Math.abs(k.high - k.laid) > 0.004) { k.high = damp(k.high, k.laid, 4, dt); if (Math.abs(k.high - k.laid) <= 0.004) k.high = k.laid; this.stand(k); }
     if (this.flying.length) {
       const M = this._m4 ||= new THREE.Matrix4(), dirty = new Set();
       this.flying = this.flying.filter((w) => {

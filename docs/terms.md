@@ -9,6 +9,7 @@ Research behind the Sakha and Russian words (`docs/content.md`). Sources: sakhat
 | oron | кэтэҕириин | sah.wiki spelling; sakhatyla has кэтэҕэриин |
 | toyon-baghana | тойон баҕана | not in the dictionary or sah.wiki; from the research |
 | khoton | сиэнилээх (with a porch) | loan from сени; the writer's choice |
+| hay-making | тараах (rake), «оту тараа» | the owner's choice over the loan кыраабыл; sakhatyla has тараах as comb, crest, harrow; тараа= to comb, to harrow |
 | urasa | туос лиистэрэ; «балык хатырыгын курдук» | the writer's words for bark strips and the 'like roof tiles' simile |
 | ampaar | үүт хоспоҕо | from Folkways; хоспох is in sah.wiki's list of yard buildings |
 | homestead-layout | арҕаа = 'back' | sakhatyla: only dialectal ('диал. задняя сторона'); the Sakha text says so |
