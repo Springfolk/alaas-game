@@ -237,13 +237,15 @@
   .h-fire .mm { display: block; width: 100%; height: 100%; } .h-fire .u { stroke: #ffb45a; }
   .tc-live .h-fire { width: 20px; height: 20px; margin: -10px; padding: 3px; }
   /* what the thing in the hands becomes: the sheet, the fire it needs now (it glows), the vessel to come */
-  .h-make { position: absolute; left: 50%; top: 24px; transform: translate(-50%, -14px); zoom: var(--ui); display: flex; align-items: center; gap: 9px; padding: 9px 12px; background: var(--sy); border: 1px solid var(--ln); border-radius: 4px; opacity: 0; visibility: hidden; transition: opacity .4s, transform .4s var(--ease), visibility 0s .4s; }
+  .h-make { position: absolute; left: 50%; top: 24px; transform: translate(-50%, -14px); zoom: var(--ui); padding: 9px 12px; background: var(--sy); border: 1px solid var(--ln); border-radius: 4px; opacity: 0; visibility: hidden; transition: opacity .4s, transform .4s var(--ease), visibility 0s .4s; }
   .h-make.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .4s, transform .4s var(--ease); }
+  .h-make > div { display: none; align-items: center; gap: 9px; } .h-make > .on { display: flex; }
   .h-make span { width: 92px; height: 92px; border-radius: 3px; overflow: hidden; border: 1.5px solid rgba(244,240,228,.4); } .h-make img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .h-make > i { width: 9px; height: 14px; background: #fff; opacity: .8; clip-path: polygon(0 0, 100% 50%, 0 100%); }
-  .h-make .m-fire { border-color: #ffb45a; animation: mfire 1.6s ease-in-out infinite; } .h-make .m-vessel { opacity: .8; border-style: dashed; }
+  .h-make i { width: 9px; height: 14px; background: #fff; opacity: .8; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+  .h-make u { width: 2px; height: 34px; background: #fff; opacity: .5; }
+  .h-make .now { border-color: #ffb45a; animation: mfire 1.6s ease-in-out infinite; } .h-make .then { opacity: .8; border-style: dashed; }
   @keyframes mfire { 50% { box-shadow: 0 0 14px 3px rgba(255,150,60,.85); } }
-  .tc-live .h-make { top: calc(16px + env(safe-area-inset-top)); padding: 6px 8px; gap: 6px; } .tc-live .h-make span { width: 60px; height: 60px; }
+  .tc-live .h-make { top: calc(16px + env(safe-area-inset-top)); padding: 6px 8px; } .tc-live .h-make > div { gap: 6px; } .tc-live .h-make span { width: 60px; height: 60px; }
   @media (orientation: portrait) { .tc-live .h-make { top: calc(146px + env(safe-area-inset-top)); } }
   .h-n { position: absolute; z-index: 1; left: 50%; top: -14px; width: 20px; margin-left: -10px; text-align: center; font: 700 11px/18px var(--sans); color: #11181c; background: rgba(244,240,228,.93); border-radius: 9px; }
   .h-time { position: absolute; z-index: 1; left: -34px; bottom: -6px; display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; background: rgba(9,14,18,.86); border: 1px solid var(--ln); border-radius: 3px; font: 600 14px/1.2 var(--sans); font-variant-numeric: tabular-nums; color: #fff; }

@@ -1,5 +1,5 @@
 // The next thing to do (docs/interactions.md "Hints"): only while a job is under way or something is carried (work not
-// begun is never advertised). The player is first left alone; still nowhere nearer after a while, a quiet line of
+// begun is never advertised), and only to a player who stands still with idle hands. They are first left alone; still nowhere nearer after a while, a quiet line of
 // words says what the hands might go to (`SAY`); later still the thing itself answers now and then as it would in
 // life: resin glints on the billets, the catch splashes in the trap, hot iron spits, the hearth's fire settles with a
 // knock. Going the right way puts the clock back. Indoors (or with the thing indoors) the light leads to the doorway
@@ -44,16 +44,17 @@ const LOOK = {
 const BEAT = { rim: [0.9, 1.5], glint: [1.8, 3.2], sheen: [1.4, 2.6], ember: [1.2, 2.4], ripple: [1.6, 3], splash: [1.1, 2.4], fire: [2.4, 3.6], door: [1.6, 2.8], berries: [1.6, 2.8] };
 // s without getting nearer: before the words, before the first light; between the same words again; beats this much rarer
 const WORDS = 14, LIGHT = 30, AGAIN = 50, RARE = 2.2;
+// Nothing is hinted to a player on the move or at work: only once they have stood `STAND` s with idle hands. The strip
+// of pictures (src/ui/hud.js) of a job whose steps can't be guessed: after `PIC` s, `KNOWN` s once the job has been done
+// or its strip seen twice; gone after `SHOWN` s, not again for `REST` s.
+const STAND = 2.5, PIC = 4, KNOWN = 20, SHOWN = 12, REST = 60;
+const DONE = { bark: 'torduya', wood: 'drywood', trap: 'mundu' }; // the count of a job once done (save.work)
 const L = (sah, en, ru) => ({ sah, en, ru });
 const SAY = {
   trap: L('Туу хамсыыр.', 'Something stirs in the trap.', 'В верше что-то плещется.'),
   berries: L('Дьэдьэн буспут.', 'The strawberries are ripe.', 'Земляника поспела.'),
   hot: L('Тимир өссө итии.', 'The iron is still hot.', 'Железо ещё горячее.'),
   cold: L('Тимир сойбут.', 'The iron has cooled: the bellows would wake the fire.', 'Железо остыло: мехи раздуют огонь.'),
-  log: L('Уот маһы көрдүүр.', 'The fire is asking for wood.', 'Огонь просит дров.'),
-  pile: L('Кыстаммыт мас чугас.', 'The woodpile is near.', 'Поленница рядом.'),
-  empty: L('Ыаҕас кураанах, күөл чугас.', 'The pail is empty, and the lake is near.', 'Ведро пустое, а озеро рядом.'),
-  home: L('Ууну ураһаҕа илдьиэххэ.', 'The water is wanted in the uraha.', 'Воду ждут в ураһе.'),
 };
 const SWELL = 1.8; // s: a bloom's swell and fade
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _b = new THREE.Box3(), _ray = new THREE.Raycaster();
@@ -80,6 +81,7 @@ export class Hints {
     this.cur = null; this.t = 0; this.beat = 0.5; this.flash = -1; this.again = 0; this.left = 0; this.swell = -1;
     this.lit = null; this.spot = new THREE.Vector3(); this.need = 1;
     this.wait = 0; this.best = Infinity; this.told = -1e9;
+    this.stood = 0; this.at = new THREE.Vector3(1e9, 0, 0); this.strip = null; this.shownAt = 0; this.rested = {};
     this.gain = { glint: 0.45, bloom: 0.28, shaft: 0.08 }; // the lights' strengths: barely there, a curious eye finds them
     this.rooms = [];
     this.pailHome = this.hands?.pail.obj.position.clone();
@@ -199,15 +201,37 @@ export class Hints {
     }
     if (held?.kind === 'log') {
       const pile = h.pile.getWorldPosition(new THREE.Vector3()), fire = this.hearth(), fp = fire && (fire.fireplace.pos?.() || this.centre(fire));
-      return fp && fp.distanceTo(P) < pile.distanceTo(P) ? { ...this.fireHint(fire), say: 'log' } : { ...this.sheen(this.pile.target), say: 'pile' };
+      return fp && fp.distanceTo(P) < pile.distanceTo(P) ? { ...this.fireHint(fire), say: 'wood' } : { ...this.sheen(this.pile.target), say: 'wood' };
     }
     if (held === h.pail) {
-      if (h.pail.level < 0.02) return { kind: 'ripple', at: this.shore(P), say: 'empty' };
+      if (h.pail.level < 0.02) return { kind: 'ripple', at: this.shore(P), say: 'pail' };
       const u = this.rooms.find((r) => r.model === 'urasa'); // water carried home: the uraha's doorway, its place beside it
-      return u && this.room(P) !== u && P.distanceTo(this.pailHome) > 2.5 ? { kind: 'door', at: u.doorOut, say: 'home' } : null;
+      return u && this.room(P) !== u && P.distanceTo(this.pailHome) > 2.5 ? { kind: 'door', at: u.doorOut, say: 'pail' } : null;
     }
     return null;
   }
+  // The job whose pictures would help here, and its step (0–2) to do now: { id, step } or null
+  steps() {
+    const g = this.game, h = this.hands, held = h?.held, F = this.fish, T = this.tuos;
+    if (!h || g.interact.seat.on) return null;
+    if (T?.held) return T.made || T.busy ? null : { id: 'bark', step: 1 };
+    if (held === h.pail) return h.pail.level < 0.02 ? { id: 'pail', step: 1 } : this.game.player.pos.distanceTo(this.pailHome) > 2.5 ? { id: 'pail', step: 2 } : null;
+    if (held?.kind === 'log') return { id: 'wood', step: 1 };
+    if (F && !F.busy && !held && g.player.pos.distanceTo(F.gap) < 7) return { id: 'trap', step: F.state === 'shore' ? 0 : F.n < 3 ? 1 : 2 };
+    return null;
+  }
+  // every 0.2 s: how long the player has stood with idle hands, and the strip that calls for
+  stand(live) {
+    const g = this.game, P = g.player.pos, now = performance.now() / 1000;
+    if (!live || g.acting || P.distanceTo(this.at) > 0.12) { this.stood = 0; this.at.copy(P); } else this.stood += 0.2;
+    const s = this.stood > PIC ? this.steps() : null, old = this.strip;
+    if (!s || now < (this.rested[s.id + s.step] || 0)) { this.strip = null; if (old && now - this.shownAt > 2) this.seen(old); return; }
+    const seen = (g.save.strips ||= {})[s.id] || 0;
+    if (!old && this.stood < (seen > 1 || g.save.work?.[DONE[s.id]] ? KNOWN : PIC)) return;
+    if (old?.id !== s.id) this.shownAt = now;
+    if (now - this.shownAt > SHOWN) { this.seen(s); this.strip = null; } else if (old?.id !== s.id || old.step !== s.step) this.strip = s;
+  }
+  seen({ id, step }) { const g = this.game; this.rested[id + step] = performance.now() / 1000 + REST; g.save.strips[id] = (g.save.strips[id] || 0) + 1; g.persist(); }
   // One beat of the hint `c`: what the world does now and then.
   pulse(c) {
     const g = this.game, a = g.audio, water = g.world.life?.water, L = LOOK[c.kind];
@@ -264,7 +288,7 @@ export class Hints {
     if (!c) return;
     const d = this.game.player.pos.distanceTo((c.to || c).at);
     if (d < this.best - 1.2) { this.best = d; this.wait = Math.max(0, Math.min(this.wait, LIGHT) - 6); } else this.wait += 0.2;
-    if (key && this.wait > WORDS && performance.now() - this.told > AGAIN * 1000 && SAY[key]) { this.told = performance.now(); this.game.ui.murmur(SAY[key]); }
+    if (key && this.wait > WORDS && this.stood > STAND && performance.now() - this.told > AGAIN * 1000 && SAY[key]) { this.told = performance.now(); this.game.ui.murmur(SAY[key]); }
   }
 
   update(dt) {
@@ -275,11 +299,12 @@ export class Hints {
       let c = null;
       try { c = live ? this.route(this.next()) : null; } catch (e) { if (!this.warned) { this.warned = true; console.warn('hints: a rule no longer fits its job', e); } } // a job reworked under the table never stops the frame
       if (c?.kind !== this.cur?.kind) { this.beat = c?.kind === 'fire' ? 0.6 : 0.3; this.call = 0; this.left = 0; }
+      this.stand(live);
       this.patience(c);
       this.cur = c;
     }
     const c = this.cur, cam = g.engine.camera, H = innerHeight;
-    if (c && BEAT[c.kind] && this.wait > (c.say === 'bark' ? 0 : c.near ? LIGHT / 4 : LIGHT) && (this.beat -= dt) <= 0) { const [lo, hi] = BEAT[c.kind]; this.beat = rand(lo, hi) * RARE; this.pulse(c); }
+    if (c && BEAT[c.kind] && this.wait > (c.say === 'bark' ? 0 : c.near ? LIGHT / 4 : LIGHT) && this.stood > STAND && (this.beat -= dt) <= 0) { const [lo, hi] = BEAT[c.kind]; this.beat = rand(lo, hi) * RARE; this.pulse(c); }
     const lit = this.lit, L = lit && LOOK[lit.kind];
     if (lit && this.left > 0 && (this.again -= dt) <= 0) { this.left--; this.again = rand(0.3, 0.6); this.flash = 0; this.place(lit); }
     // how much the hint is needed: full far off, fading on the way in, faint once the eye is on it (eased: no pop)
