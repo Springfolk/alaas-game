@@ -145,7 +145,8 @@ export function fitNote(dir) {
 // Boot guard: a load the OS kills (iOS jetsam on memory: Safari reloads the page, then gives up with "A problem
 // repeatedly occurred") leaves no JS error to react to, so each load marks itself in localStorage until ready
 // (bootDone) or a normal leave (pagehide); while hidden (locked, another app or tab) it is unmarked: the OS freezing
-// a background page is not the load failing. Finding an unfinished mark under 10 min old, the next load steps down:
+// a background page is not the load failing. Finding an unfinished mark under 10 min old, the next load steps down
+// (a computer's only after two in a row: one is more often an interrupted load than too heavy a level):
 // 1 = auto picks mobile + LITE / the desktop level below (never WebGL2: that only where WebGPU is missing). A load that finished at a step tries one step up next time,
 // on a phone at most once a day (a failed try blocks the next for a day: no jetsam crash loop), on a desktop at once —
 // so interrupted loads never demote a device for good. A chosen quality resets it.
@@ -155,6 +156,8 @@ const GUARD = 'alaas-boot5'; // 5: unknown phones start at step 1 (4: drops the 
 const DAY = 86400000;
 let guard = { step: 0 }, loading = true;
 const keep = (g) => { guard = g; try { localStorage.setItem(GUARD, JSON.stringify(g)); } catch { /* storage blocked */ } };
+// the step after a failed load: a phone's at once, a computer's at the second in a row
+const failedAt = (g) => (isPhone() || g.bad ? 1 : g.step || 0);
 export function bootStep(auto) {
   let g = {};
   try { g = JSON.parse(localStorage.getItem(GUARD)) || {}; localStorage.removeItem('alaas-boot4'); } catch { /* none */ }
@@ -162,7 +165,8 @@ export function bootStep(auto) {
   const unknown = !('step' in g) && isPhone() && !(typeof navigator !== 'undefined' && navigator.deviceMemory);
   let step = auto ? g.step ?? (unknown ? 1 : 0) : 0;
   if (killed()) { told('closed by the browser (memory)'); if (auto && isPhone()) { step = 1; g.tryAt = now; } }
-  if (auto && g.pending && now - g.pending < 600000) { step = 1; g.tryAt = now; }
+  if (!auto || (!isPhone() && step && !g.bad)) step = g.step = g.bad = 0; // (a computer's step always has its failures counted)
+  if (auto && g.pending && now - g.pending < 600000) { step = failedAt(g); g.bad = (g.bad || 0) + 1; g.tryAt = now; }
   else if (auto && step > 0 && g.ok && (!isPhone() || !(now - (g.tryAt || 0) < DAY))) { step--; g.tryAt = now; }
   keep({ ...g, step, ok: false, pending: now });
   addEventListener('pagehide', () => { if (guard.pending && !failed) keep({ ...guard, pending: 0 }); });
@@ -171,9 +175,10 @@ export function bootStep(auto) {
 }
 let failed = false, shownAt = -5000; // (when the page last came back into view: a device lost while hidden says nothing of its size)
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden) shownAt = performance.now(); });
-export const bootDone = () => { loading = false; keep({ ...guard, pending: 0, ok: true }); };
-// a start that threw: the next load steps down (a phone tries back up a day later, bootStep)
-export const bootFailed = () => { if (failed) return; failed = true; keep({ ...guard, step: Math.max(1, guard.step || 0), pending: 0, ok: false, tryAt: Date.now() }); };
+// (finished only at the step-down: one failure still counts, so a failed try of the full level steps down at once)
+export const bootDone = () => { loading = false; keep({ ...guard, pending: 0, ok: true, bad: guard.step ? 1 : 0 }); };
+// a start that threw counts as a killed one (a phone tries back up a day later, bootStep)
+export const bootFailed = () => { if (failed) return; failed = true; keep({ ...guard, step: failedAt(guard), bad: (guard.bad || 0) + 1, pending: 0, ok: false, tryAt: Date.now() }); };
 // The GPU device lost (iOS takes it back under memory pressure or a GPU timeout, or hands it back broken after the
 // page was hidden: the canvas freezes on its last frame while the page still answers). three cannot rebuild a
 // renderer's GPU state in place, so it is restored by a reload where the player stood (main.js resumes there, title
