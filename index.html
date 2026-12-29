@@ -462,6 +462,16 @@
   .rs .ra.ask { width: 132px; } .ra.ask b { font: italic 600 17px/1.2 var(--serif); } .ra em { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 7px; font: 600 12.5px/1.25 var(--sans); } .ra em .ic { width: 19px; height: 19px; }
   .rs.solved .ra b .ic { width: 15px; height: 15px; color: #40681f; stroke-width: 3; margin-right: 3px; vertical-align: -2px; } .ra small { font: 500 12px/1.2 var(--sans); color: var(--dim); } .ra .nm { display: inline-grid; justify-items: center; }
   /* what a riddle is and how it is solved, step by step */
+  /* the shelf of the riddles' keepsakes, and the cranes all nine bring */
+  .shelf { display: grid; grid-template-columns: repeat(5, 1fr) 120px repeat(5, 1fr); padding: 6px 12px 4px; }
+  .shelf > * { position: relative; min-width: 0; padding: 8px 0 13px; border: 0; background: linear-gradient(#3a1f0c, #5a3416 78%, #4a2a11); box-shadow: inset 0 9px 9px -6px rgba(0,0,0,.6); display: grid; justify-items: center; align-items: end; } .shelf > :nth-child(6) { grid-column: 7; }
+  .shelf > ::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 15px; background: linear-gradient(#b98148, #8a5426 34%, #6b3d18); box-shadow: inset 0 1px 0 rgba(255,226,176,.55), 0 4px 7px rgba(50,24,4,.4); }
+  .shelf > :is(:first-child, :nth-child(6))::before { border-radius: 3px 0 0 3px; } .shelf > :is(:nth-child(5), :last-child)::before { border-radius: 0 3px 3px 0; }
+  .keep { display: block; position: relative; width: min(100%, 104px); aspect-ratio: 1; background-size: auto 100%; background-repeat: no-repeat; filter: drop-shadow(0 3px 4px rgba(20,8,0,.55)); }
+  .shelf button { cursor: grab; } .keep[data-keep] { touch-action: pan-y; } .keep.held { cursor: grabbing; } .keep.foot { opacity: .45; }
+  .shelf button:is(:hover, .vh) .keep:not(.held) { animation: keepturn 5s steps(35) infinite; } @keyframes keepturn { from { background-position-x: 0; } to { background-position-x: 100%; } }
+  .shelf .cranes img { width: min(78%, 76px); aspect-ratio: 1; object-fit: cover; border: 3px solid #fbf3e0; box-shadow: 0 1px 5px rgba(50,24,4,.5); margin-bottom: 4px; } .shelf span.cranes img { opacity: .72; }
+  .toast .keep { flex: none; width: 92px; margin: -8px 0; animation: keepturn 5s steps(35) infinite; } .toast.say > div { min-width: 0; } .toast.say > div small { display: block; }
   .rhow { padding: 2px 12px 8px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 120px; align-items: center; }
   .rhow p { margin: 0; font: 500 17.5px/1.45 var(--serif); color: var(--ink); } .rhow ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .rhow li { position: relative; text-align: center; font: 600 12.5px/1.3 var(--sans); color: #4c3018; } .rhow li > i { position: absolute; left: 2px; top: 0; font: 700 13px/1 var(--serif); color: var(--c-head); }
@@ -547,6 +557,7 @@
     .j-tabs { left: 14px; right: 14px; gap: 7px; top: -52px; } .j-tabs button { flex: 1; --k: .28; padding: 4px 0 54px; font-size: 14px; line-height: 1.15; letter-spacing: -.01em; gap: 1px; flex-direction: column; height: 94px; } .j-tabs button .ic { width: 18px; height: 18px; } :root[lang=sah] .j-tabs button { font-size: 12px; }
     .j-cols { columns: 1; } .jg { grid-template-columns: repeat(3, 1fr); gap: 12px 10px; }
     .jg.work { grid-template-columns: repeat(2, 1fr); } .jg.work .jt.jt:nth-child(n) { grid-column: auto; }
+    .shelf { grid-template-columns: repeat(5, 1fr); row-gap: 8px; padding: 4px 2px 8px; } .shelf > :nth-child(6) { grid-column: auto; }
     .rg { grid-template-columns: 1fr; row-gap: 18px; } .rhow { grid-template-columns: 1fr; row-gap: 12px; padding: 2px 4px 4px; } .rhow p { font-size: 16px; } .rhow li { font-size: 11.5px; }
     .j-sel { gap: 9px; padding: 8px 10px; } .j-thumb { width: 44px; height: 44px; } .j-name b { font-size: 16px; white-space: normal; } .j-sel { flex-wrap: wrap; width: calc(100% - 20px); } .j-name { flex: 1; } .j-name em { max-width: none; font-size: 13px; } .j-dos { width: 100%; flex-direction: row; } .j-do { flex: 1; justify-content: center; padding: 0 8px; gap: 7px; }
   }
@@ -558,7 +569,7 @@
     .jw .win-head { padding-top: 0; padding-bottom: 2px; } .jw .win-head h2 { font-size: 20px; }
     .j-count .bar, .j-lang { display: none; }
     .j-tabs { top: -37px; left: 40px; } .j-tabs button { height: 74px; padding: 2px 6px 38px; font-size: 14.5px; --k: .3; }
-    .j-cols { column-gap: 60px; } .jg.work { grid-template-columns: repeat(6, 1fr); } .rg, .rhow { column-gap: 60px; } .rg { row-gap: 14px; }
+    .j-cols { column-gap: 60px; } .jg.work { grid-template-columns: repeat(6, 1fr); } .rg, .rhow { column-gap: 60px; } .shelf { grid-template-columns: repeat(5, 1fr) 60px repeat(5, 1fr); } .rg { row-gap: 14px; }
   }
   /* the finder's marker: a small ochre drop over the place, or at the screen edge with an arrow */
   .gmark { display: inline-block; width: 10px; height: 10px; flex: none; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--gold); border: 1px solid #7a4a10; }

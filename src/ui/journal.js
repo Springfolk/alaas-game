@@ -18,6 +18,7 @@ import { MapTiles } from './maptiles.js';
 import RIDDLES from '../data/riddles.json';
 import { WAYS } from '../world/ways.js';
 import { turnLeaf, flat } from './leaf.js';
+import { keep, foot } from './keepsake.js';
 
 const BY_ID = Object.fromEntries(ENTRIES.map((e) => [e.id, e]));
 export const MAP = JOURNAL.map;
@@ -179,8 +180,11 @@ export class Journal {
   drawRiddles(box, sel) {
     const have = this.game?.save.riddles || {}, lang = this.ui.state.lang;
     const t = (k) => esc(this.t(T[k])), kb = '<kbd class="kb">E</kbd>';
+    const all = RIDDLES.riddles.every((r) => have[r.id]); // (then the cranes come to dance by home: src/interact/ways.js)
+    const cranes = `<img${all ? '' : ' class="grey"'} src="${esc(src('assets/ui/keep/cranes.webp'))}" alt="" decoding="async">`;
     const step = (n, art, k) => `<li><i>${n}</i><span class="rd-art">${art}</span><span>${t(k)}</span></li>`;
     box.innerHTML = `<div class="rhow"><p>${t('rdWhat')}</p><ol>${step(1, mapmark('post'), 'rd1')}${step(2, icon('riddle'), 'rd2')}${step(3, `${kb}${icon('eye')}`, 'rd3')}${step(4, icon('check'), 'rd4')}</ol></div>
+      <div class="shelf">${RIDDLES.riddles.map((r) => (have[r.id] ? `<button data-entry="${r.answers[0]}">${keep(r.id)}</button>` : `<span>${foot()}</span>`)).join('')}${all ? `<button class="cranes" data-entry="kytalyk">${cranes}</button>` : `<span class="cranes">${cranes}</span>`}</div>
       <div class="rg">${RIDDLES.riddles.map((r) => {
       const s = have[r.id], e = BY_ID[r.answers[0]];
       if (s === undefined) return `<button class="rs blank" data-way="${r.way}"><span class="r-ic">${mapmark('post')}</span><p>${t('wayUnknown')}<small>${t('rdWhere')}</small></p></button>`;

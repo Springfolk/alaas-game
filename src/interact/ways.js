@@ -1,6 +1,7 @@
 // The round of nine hitching posts (src/world/ways.js, src/models/waypost.js): touching one marks it on the journal's
 // map, from where it can be ridden to, and gives its birch-bark slip: a riddle (таабырын), answered by going to the
-// thing itself and looking at it closer. State: save.ways (found posts), save.riddles { id: 0 held | 1 solved }.
+// thing itself and looking at it closer. Each answer leaves its keepsake in the journal; all nine, and the white cranes
+// come to dance on the meadow below home, for good (`save.cranes`). State: save.ways (found posts), save.riddles { id: 0 held | 1 solved }.
 import * as THREE from 'three/webgpu';
 import { WAYS } from '../world/ways.js';
 import RIDDLES from '../data/riddles.json';
@@ -8,6 +9,7 @@ import { yawTo } from '../util.js';
 import { T } from '../ui/i18n.js';
 import { nameIn, sakha } from '../ui/names.js';
 import { BY_ID } from '../ui/ui.js';
+import { keep } from '../ui/keepsake.js';
 
 export const RIDDLE = RIDDLES.riddles;
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -56,11 +58,13 @@ export class Ways {
     if (!got.length) return;
     const g = this.game;
     for (const r of got) this.held[r.id] = 1;
-    g.persist();
     const n = RIDDLE.filter((r) => this.held[r.id] === 1).length, all = n === RIDDLE.length;
+    if (all) g.save.cranes = true;
+    g.persist();
     setTimeout(() => {
       g.audio?.play(all ? 'khomus' : 'khomus-pluck');
-      g.ui.toast(`<b>${g.tt(all ? T.allSolved : T.solved)}</b><small>${got.map((r) => { const L = g.state.lang, a = sakha(r.answer, L); return `${sakha(r.sah, L)} — ${L === 'sah' ? a : `${nameIn(BY_ID[id], L)} (${a})`}`; }).join('<br>')}</small>`, all ? 9000 : 5200, 'say');
+      if (all) setTimeout(() => g.world.life.kytalyk?.come(), 2500);
+      g.ui.toast(`${got.map((r) => keep(r.id)).join('')}<div><b>${g.tt(all ? T.allSolved : T.solved)}</b><small>${got.map((r) => { const L = g.state.lang, a = sakha(r.answer, L); return `${L === 'sah' ? r.sah : r[L]} — ${L === 'sah' ? a : `${nameIn(BY_ID[id], L)} (${a})`}`; }).join('<br>')}</small></div>`, all ? 9000 : 5200, 'say');
     }, 700);
   }
 
