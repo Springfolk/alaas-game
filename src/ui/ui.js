@@ -10,7 +10,7 @@ import { VirtualCursor } from './cursor.js';
 import { VIEWS } from './stage.js';
 import { Journal } from './journal.js';
 import { names, nameHTML, fade } from './names.js';
-import { flip } from './leaf.js';
+import { flip, flat, turnLeaf } from './leaf.js';
 
 export const BY_ID = Object.fromEntries(ENTRIES.map((e) => [e.id, e]));
 // { entryId: [{ src, w, h, caption: {sah,en,ru}, credit, license, url }] } — optional (src/data/images.json)
@@ -33,6 +33,17 @@ const L = {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const imgSrc = (s) => /^(https?:|data:|\/)/.test(s) ? s : versioned(import.meta.env.BASE_URL + s.replace(/^(\.\/|public\/)/, ''));
+
+// A picture on its way: its frame at the picture's own size at once (a blank of it), a turning ring in it (`.wait`), then the
+// picture. `img.coming`: when it is there (leaf.js waits a moment for it before the leaf turns).
+function arrive(img, im) {
+  const src = imgSrc(im.src), real = new Image(), box = img.parentElement;
+  real.src = src;
+  if (real.complete && real.naturalWidth) { img.src = src; return; }
+  img.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${im.w || 1200}" height="${im.h || 800}"/>`)}`;
+  box.classList.add('wait');
+  img.coming = real.decode().then(() => { img.src = src; box.classList.remove('wait'); }, () => box.remove());
+}
 
 export class UI {
   constructor(state) {
@@ -88,6 +99,7 @@ export class UI {
       if (img.tagName !== 'IMG') return;
       (img.closest('.st-strip button, .rd-gal button') || img).remove();
     }, true);
+    this.card.addEventListener('load', (e) => e.target.closest?.('.st-strip button, .rd-gal button')?.classList.remove('wait'), true);
     this.j = new Journal(this, CATS, L.journal); // (src/ui/journal.js; it takes its own clicks and drags)
     this.cursor.onMapPan = (dx, dy) => this.j.cursorPan(dx, dy);
     this.cursor.onMapGrab = (on) => { if (on) this.j.grab(); else this.j.loose(); };
@@ -158,9 +170,35 @@ export class UI {
   // there) and its type is a panel beside it: its Sakha name, one line, its reference photographs as a strip to
   // compare with, the names of the things round it. mode 'peek' = that; 'full' = the book open on it (its pictures on
   // the left page; title, text, facts, related, sources on the right). kind: what the stage shows ('near' | 'out' | 'here' | 'photo').
-  showEntry(id, { mode = 'peek', kind = this.kind, fresh = false } = {}) {
+  // `leaf`: a page of the open journal: the leaf turns to it, the journal lies under it, `shutLeaf` turns back.
+  showEntry(id, { mode = 'peek', kind = this.kind, fresh = false, leaf = this.leaf } = {}) {
+    if (!BY_ID[id]) return;
+    if (leaf && !(this.leaf && this.current === id)) {
+      this.j.game?.audio?.play('page');
+      turnLeaf(this.journal, () => { this.leaf = true; this.drawEntry(id, { mode, kind, fresh }); }, true, () => this.card.querySelector('.rd'));
+    } else this.drawEntry(id, { mode, kind, fresh });
+  }
+  // the page read lies on the journal's own place, to the pixel
+  seatLeaf() {
+    const w = this.leaf && this.card.querySelector('.rdw');
+    if (!w) return;
+    const r = this.journal.querySelector('.jw').getBoundingClientRect();
+    w.style.cssText = `inset:auto;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;padding:0;background:none;animation:none`;
+  }
+  // back from a page read to the journal's, as it was left (`tab`: to another of its leaves)
+  shutLeaf(tab) {
+    if (!this.leaf) return;
+    this.j.game?.audio?.play('page');
+    turnLeaf(this.journal, () => { this.dropCard(); this.open = 'journal'; this.j.back(tab); }, false, () => this.card.querySelector('.rd'));
+    this.cursor.sync();
+  }
+  dropCard() {
+    this.leaf = false; this.mode = null;
+    this.card.classList.remove('show', 'leafed'); this.lightbox.classList.remove('show'); this.card.innerHTML = '';
+    document.documentElement.classList.remove('carded');
+  }
+  drawEntry(id, { mode, kind, fresh }) {
     const e = BY_ID[id];
-    if (!e) return;
     const lang = this.state.lang, full = mode === 'full';
     this.quiet();
     const again = this.open === 'card' && this.current === id;
@@ -186,14 +224,14 @@ export class UI {
           <p class="lead">${esc(this.t(e.short))}</p>
           ${say ? `<p class="say">${esc(this.t(say))}</p>` : ''}
         </div>
-        ${imgs.length ? `<div class="st-strip">${imgs.map((m, k) => `<button data-img="${k}"><img decoding="async" src="${esc(imgSrc(m.src))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
+        ${imgs.length ? `<div class="st-strip">${imgs.map((m, k) => `<button class="wait" data-img="${k}"><img decoding="async" src="${esc(imgSrc(m.src))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
         <div class="st-go"><button class="btn primary" data-act="more">${kb('E')} ${esc(this.t(T.readMore))}</button>${this.langSelect()}</div>
       </div></div>`;
     const book = () => `
       <div class="rdw"><div class="rd book win">${x}
         <div class="rd-in"><div class="rd-l"><div class="cat">${cat}</div><h2>${nameHTML(e, lang)}</h2>
           <figure class="rd-pic">${imgs.length ? '' : `<div class="hero own"><img decoding="async" src="${esc(imgSrc(`assets/ui/journal/${id}.webp`))}" alt=""></div>`}</figure><div class="rd-cap"></div>
-          ${imgs.length > 1 ? `<div class="rd-gal">${imgs.map((m, k) => `<button data-img="${k}"><img decoding="async" src="${esc(imgSrc(m.src))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
+          ${imgs.length > 1 ? `<div class="rd-gal">${imgs.map((m, k) => `<button class="wait" data-img="${k}"><img decoding="async" src="${esc(imgSrc(m.src))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
         </div><div class="rd-r client">
           ${title === nameHTML(e, lang) ? '' : `<h3>${title}</h3>`}
           <p class="lead">${esc(this.t(e.short))}</p>
@@ -208,8 +246,9 @@ export class UI {
     const read = again && full && this.mode === 'full'; // (the language changed: the book does not open again)
     this.card.innerHTML = `<div class="st-orbit" data-orbit>${photo && imgs.length ? '<img class="st-hero" alt="">' : ''}</div>${full ? book() : peek()}`;
     if (read) this.card.querySelector('.rdw').style.animation = 'none';
-    if (!again) fade(this.card);
-    this.card.className = `layer stage show k-${kind || 'near'}${full ? ' read' : ''}${again ? ' again' : ''}`;
+    if (this.leaf) this.card._nm?.cancel(); else if (!again) fade(this.card);
+    this.card.className = `layer stage show k-${kind || 'near'}${full ? ' read' : ''}${again ? ' again' : ''}${this.leaf ? ' leafed' : ''}`;
+    this.seatLeaf();
     document.documentElement.classList.add('carded');
     this.open = 'card';
     this.mode = full ? 'full' : 'peek';
@@ -227,7 +266,8 @@ export class UI {
     const imgs = this.images[this.current] || [], fig = this.card.querySelector('.st-fig'), page = this.card.querySelector('.rd-pic');
     if (page && imgs.length) { // the book's left page: always one of them
       const im = imgs[this.img = (i + imgs.length) % imgs.length];
-      page.innerHTML = `<button class="hero"><img decoding="async" src="${esc(imgSrc(im.src))}" ${im.w ? `width="${im.w}" height="${im.h}"` : ''} alt=""></button>`;
+      page.innerHTML = `<button class="hero"><img alt=""></button>`;
+      arrive(page.querySelector('img'), im);
       this.card.querySelector('.rd-cap').innerHTML = this.capHTML(im);
       for (const b of this.card.querySelectorAll('.rd-gal button')) b.classList.toggle('on', +b.dataset.img === this.img);
       return;
@@ -240,8 +280,9 @@ export class UI {
     const im = imgs[i], cap = im.caption?.[this.state.lang] || im.caption?.en || '';
     const hero = this.card.querySelector('.st-hero');
     if (hero) hero.src = imgSrc(im.src);
-    fig.innerHTML = show ? `${photo ? '' : `<button class="hero"><img decoding="async" src="${esc(imgSrc(im.src))}" ${im.w ? `width="${im.w}" height="${im.h}"` : ''} alt="${esc(cap)}"></button>`}
+    fig.innerHTML = show ? `${photo ? '' : `<button class="hero"><img alt="${esc(cap)}"></button>`}
       <figcaption>${this.capHTML(im)}</figcaption>` : '';
+    if (show && !photo) arrive(fig.querySelector('.hero img'), im);
     this.card.classList.toggle('pic', show && !photo);
     for (const b of this.card.querySelectorAll('.st-strip button')) b.classList.toggle('on', show && +b.dataset.img === i);
     this.layout();
@@ -305,6 +346,7 @@ export class UI {
   // The journal (src/ui/journal.js): the map, the finds, the work. `tab`: which leaf (none: the last one);
   // 'book': the page it was last left at, the map aside; `here`: the map comes up round the player.
   showJournal(tab, here = false, sel) {
+    if (this.leaf) { this.shutLeaf(tab); return; }
     this.card.classList.remove('show');
     this.journal.classList.add('show');
     this.quiet();
@@ -335,6 +377,7 @@ export class UI {
 
   // (`on`: something else comes up in its place: the journal is not shut first)
   close(on = false) {
+    if (this.leaf) { flat(); this.dropCard(); this.open = 'journal'; } // (a page of the journal read: the journal shuts)
     if (this.open === 'journal') { if (!on) { this.j.game?.audio?.play('book-shut'); flip(this.journal, false, this.seat(true)); } else this.seat()?.classList.remove('away'); this.j.closed(); }
     this.card.classList.remove('show');
     this.journal.classList.remove('show');

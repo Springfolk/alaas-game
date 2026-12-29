@@ -180,7 +180,8 @@ class Game {
     this.ui.onAction = (a, id, it, back) => { // window buttons, journal tiles, card links, the names on the stage
       if (a === 'learn') this.discover(id, true);
       else if (a === 'more') this.inspect(null);
-      else if (a === 'open') { if (back) this.ui.close(true); this.read(id, it, back); }
+      else if (a === 'open') this.read(id, it, back);
+      else if (a === 'leaf') { this.reading = null; this.ui.shutLeaf(id); } // (a tab of the journal under the page read)
       else this.closeUI();
     };
     watchSelects((name, v) => {
@@ -468,6 +469,7 @@ class Game {
     if (ui.modal) {
       if (ui.open === 'journal' && ui.j.asking && /^(KeyE|Enter|Escape)$/.test(e.code)) { ui.j.answer(e.code !== 'Escape'); return; } // "ride there?"
       if (e.code === 'KeyM' && ui.open === 'journal') { if (ui.j.tab === 'map') this.closeUI(); else ui.j.show('map', true); return; }
+      if (ui.leaf && /^(Tab|Key[JM])$/.test(e.code)) { e.preventDefault(); this.reading = null; if (e.code === 'KeyM') ui.shutLeaf('map'); else ui.close(); return; } // (as the strip along its foot says)
       if (e.code === 'KeyE' && ui.open === 'card') this.inspect(null);
       else if (e.code === 'Escape' || e.code === 'KeyE' || e.code === 'KeyJ' || e.code === 'Tab' || (ui.open === 'card' && /^Key[WASD]$/.test(e.code))) this.closeUI();
       return;
@@ -502,6 +504,7 @@ class Game {
     this.reading = null;
     if (this.framed?.on) { this.framed.leave(); return; }
     if (!this.cardOpen() && !this.stage?.on) return;
+    if (this.ui.leaf) { this.ui.shutLeaf(); return; } // a page of the journal: turned back
     if (this.cardOpen()) this.ui.close();
     if (r?.fresh && r.mode === 'peek' && r.back !== 'journal') this.ui.discovered(r.id); // where it now is: the journal
     this.stage.close();
@@ -531,7 +534,7 @@ class Game {
     this.teach.note('read');
     const mode = it ? 'peek' : 'full', kind = it ? this.stage.open(id, it) : 'near';
     if (!it) { looked(this, id); this.persist(); }
-    this.ui.showEntry(id, { mode, kind, fresh });
+    this.ui.showEntry(id, { mode, kind, fresh, leaf: this.ui.leaf || (back === 'journal' && this.ui.open === 'journal') });
     this.reading = { id, it, mode, back: back || r?.back, fresh };
     this.interact?.ways.looked(id, it); // the answer to a riddle in hand?
   }

@@ -15,10 +15,11 @@ function clone(el) {
   return c;
 }
 function copy(book) {
-  const c = clone(book), a = book.querySelectorAll('.j-list'), b = c.querySelectorAll('.j-list');
+  const own = '.j-list, .rd-in, .rd-r', c = clone(book), a = book.querySelectorAll(own), b = c.querySelectorAll(own);
   a.forEach((el, i) => {
-    if (!el.classList.contains('on')) { b[i].replaceChildren(); return; }
-    const y = el.scrollTop; b[i].style.overflow = 'clip';
+    if (el.classList.contains('j-list') && !el.classList.contains('on')) { b[i].replaceChildren(); return; }
+    const y = el.scrollTop, bar = el.offsetWidth - el.clientWidth; b[i].style.overflow = 'clip';
+    if (bar) b[i].style.paddingRight = `${parseFloat(getComputedStyle(el).paddingRight) + bar}px`; // (its scrollbar's room)
     if (y) for (const ch of b[i].children) { ch.style.position = 'relative'; ch.style.top = `${-y}px`; }
   });
   c.querySelectorAll('img').forEach((im) => { im.loading = 'eager'; im.decoding = 'sync'; });
@@ -32,17 +33,22 @@ function sheet(box, book, side) {
   return { s, sh };
 }
 
-export function turnLeaf(box, change, fwd) {
+// `page`: the page read over the book (`.rd`, src/ui/ui.js), when there is one: asked before and after the change. It
+// lies on another layer, over the turning leaf: unseen while it turns, a copy of it in the book's place.
+export function turnLeaf(box, change, fwd, page = () => null) {
   end?.();
-  const book = box.querySelector('.jw'), one = matchMedia('(max-width: 700px)').matches;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !book.animate) { change(); return; }
-  const old = copy(book), cover = sheet(box, old, 'all'); // the old spread, still, until the new one's pictures are there
+  const jw = box.querySelector('.jw'), one = matchMedia('(max-width: 700px)').matches;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !jw.animate) { change(); return; }
+  const old = copy(page() || jw), cover = sheet(box, old, 'all'); // the old spread, still, until the new one's pictures are there
   change();
+  const top = page(), book = top || jw;
+  if (top) top.style.visibility = 'hidden';
   let anims = [], over = false;
-  const done = end = () => { if (over) return; over = true; end = null; for (const a of anims) a.cancel(); box.querySelectorAll('.leaf').forEach((e) => e.remove()); };
-  const imgs = [...book.querySelectorAll('.j-leaf.on img')].slice(0, 24); imgs.forEach((i) => { i.loading = 'eager'; });
-  Promise.race([Promise.all(imgs.map((i) => (i.complete ? i.decode().catch(() => {}) : new Promise((ok) => { i.onload = i.onerror = ok; })))), new Promise((ok) => setTimeout(ok, 260))]).then(() => requestAnimationFrame(() => {
+  const done = end = () => { if (over) return; over = true; end = null; if (top) top.style.visibility = ''; for (const a of anims) a.cancel(); box.querySelectorAll('.leaf').forEach((e) => e.remove()); };
+  const imgs = [...book.querySelectorAll('.j-leaf.on img, .rd-l img')].slice(0, 24); imgs.forEach((i) => { i.loading = 'eager'; });
+  Promise.race([Promise.all(imgs.map((i) => i.coming || (i.complete ? i.decode().catch(() => {}) : new Promise((ok) => { i.onload = i.onerror = ok; })))), new Promise((ok) => setTimeout(ok, 260))]).then(() => requestAnimationFrame(() => {
     if (over) return;
+    if (top) box.insertBefore(sheet(box, copy(top), 'all').s, cover.s);
     const go = (o, keys, opt) => { const a = o.animate(keys, { fill: 'both', ...opt }); anims.push(a); return a; };
     const rot = (o, from, to, a, b, ease, origin) => {
       o.s.style.transformOrigin = origin; o.s.style.zIndex = 3;
