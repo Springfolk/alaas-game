@@ -17,7 +17,7 @@ const KEYS = [['walk', ['KeyW', 'ArrowUp'], ['KeyA', 'ArrowLeft'], ['KeyS', 'Arr
 const MARGIN = 34; // px of drawn map outside the window
 
 // the jobs told in pictures (src/interact/hints.js `steps`; pictures: tools/make-pics.mjs; `|`: or, instead of the step before it)
-const STEPS = { bark: ['sheet', 'fire', 'vessel'], wood: ['branch', 'fire', '|pile'], pail: ['empty', 'lake', 'home'], trap: ['set', 'wait', 'lift'] };
+const STEPS = { bark: ['sheet', 'fire', 'vessel'], wood: ['branch', 'fire', '|pile'], pail: ['empty', 'lake', 'home'], trap: ['set', 'wait', 'lift'], hay: ['swath', 'heap', 'stack'] };
 
 export class Hud {
   constructor(game) {

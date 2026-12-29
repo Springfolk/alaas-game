@@ -1,5 +1,5 @@
 // The pictures of a job's steps (docs/ui.md `h-make`; `STEPS` in src/ui/hud.js), taken in the game itself:
-// public/assets/ui/make/<job>-<step>.webp, 160 px. node tools/make-pics.mjs [bark|wood|pail|trap|cranes …] — needs the dev server (PORT) and `cwebp`.
+// public/assets/ui/make/<job>-<step>.webp, 160 px. node tools/make-pics.mjs [bark|wood|pail|trap|hay|cranes …] — needs the dev server (PORT) and `cwebp`.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -60,6 +60,22 @@ if (wants('trap')) {
   await look('trap-wait', [t.gap[0], t.gap[1] - 0.25, t.gap[2]], 1.15, 1.35, 1.0);
   await at(() => { const F = window.game.hints.fish; F.state = 'shore'; F.parts.inBasket.userData.show(F.parts.max.basket); });
   await look('trap-lift', t.b, 1.5, 2.3, 0.7);
+}
+if (wants('hay')) {
+  const s = await at(() => {
+    const g = window.game, H = window.__hay = g.work.jobs.filter((j) => j.rake).pop(), P = g.player, h = H.home.p, x = h.x - 1, z = h.z - 6;
+    P.frozen = true;
+    for (let i = 0; i < 6; i++) { P.place(x + (i % 3) * 1.3 - 1.3, z + (i > 2 ? 1.4 : 0), i % 2 ? 2 : -1); H.cut(1, 1); }
+    P.place(x, z + 1.8, 0); H.rake.thing.obj.visible = true; g.interact.hands.hold(H.rake.thing);
+    return [x, g.world.terrain.height(x, z), z];
+  });
+  await page.waitForTimeout(700);
+  await at(([x, y, z]) => { const g = window.game, R = window.__hay.rake, o = R.thing.obj, P = g.player; R.pull(); R.update(0.42); R.update = () => {}; g.interact.hands.held = null; P.place(x + 5, z + 5, 0); o.rotation.set(-1.35, 0, 0); o.rotateY(Math.PI); o.position.set(x + 0.1, y + 0.42, z + 1.9); }, s);
+  await look('hay-swath', [s[0], s[1] + 0.1, s[2] + 0.3], 1.9, 0.55, 0.75);
+  await at(([x, , z]) => { const R = window.__hay.rake, h = R.heaps[0]; delete R.update; R.flying = []; R.k = -1; for (const o of R.heaps) { o.hay = o.h = 0; R.shape(o); } R.heapAt(x, z, 60); h.h = 60; R.shape(h); R.thing.obj.visible = false; }, s);
+  await look('hay-heap', [s[0], s[1] + 0.3, s[2]], 2.6, 0.7, 0.4);
+  const k = await at(() => { const R = window.__hay.rake; R.laid = R.high = 5; R.stand(); return [R.pole.x, R.pole.y + 1.2, R.pole.z]; });
+  await look('hay-stack', k, 5.4, 0.9, 0.16);
 }
 if (wants('cranes')) { // the tenth place on the riddles' shelf
   const c = await at(() => { const g = window.game, [x, z] = g.world.life.kytalyk.at(); g.player.frozen = true; g.player.place(x + 14, z + 9, 0); return [x + 1.1, g.world.terrain.height(x, z) + 0.95, z]; });

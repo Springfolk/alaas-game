@@ -7,6 +7,7 @@
 // went. Nothing is told in words. Props: src/models/hayfield.js.
 import * as THREE from 'three/webgpu';
 import { clamp, ease, fwdX, fwdZ } from '../../util.js';
+import { Rake } from './rake.js';
 
 const L = (sah, en, ru) => ({ sah, en, ru });
 const TXT = {
@@ -52,25 +53,28 @@ export class Hay {
     this.flow = 0; this.idle = 9; // how well the blows run on (0 … 1); s since the scythe came back
     this.calm = 7 + Math.random() * 6; this.larkAt = 3; // blows until the meadow may answer; answers until the lark
     this.next = 0; // the swath's next wisp
+    this.lie = new Array(parts.max).fill(null); // where each wisp lies ({ x, z, s: its blow in the save }), null once raked up
     const own = hands.pose;
     hands.pose = (dt, cam) => (hands.held === this.scythe ? this.posed(dt, cam) : own?.(dt, cam));
     game.engine.scene.attach(parts.swath); // world space: wisps are placed by world coordinates
     parts.swath.position.set(0, 0, 0); parts.swath.quaternion.identity(); parts.swath.updateMatrixWorld();
-    // the mowing kept in the save (`save.work.swaths`: per blow x, z (dm), yaw, power (/100), side) is cut again
+    this.rake = new Rake(this, parts, find);
+    // the mowing kept in the save (`save.work.swaths`: per blow x, z (dm), yaw, power (/100; below 0: its grass raked up), side) is cut again
     // once the meadow's texels are in; it is shared by every scythe (one meadow mask)
-    if (!work.mowReplayed) { work.mowReplayed = true; const S = game.save.work.swaths; if (S?.length) this.mask?.whenLoaded(() => { for (let i = 0; i + 4 < S.length; i += 5) this.cut(S[i + 3] / 100, S[i + 4], { x: S[i] / 10, z: S[i + 1] / 10, yaw: S[i + 2] / 100 }); }); }
+    if (!work.mowReplayed) { work.mowReplayed = true; const S = game.save.work.swaths; if (S?.length) this.mask?.whenLoaded(() => { for (let i = 0; i + 4 < S.length; i += 5) this.cut(Math.abs(S[i + 3]) / 100, S[i + 4], { s: i, bare: S[i + 3] < 0, x: S[i] / 10, z: S[i + 1] / 10, yaw: S[i + 2] / 100 }); }); }
   }
   get held() { return this.hands.held === this.scythe; }
   get mask() { return this.game.world._field?.mask; }
 
   actFor(it) {
+    const r = this.rake.actFor(it); if (r !== undefined) return r;
     if (it.khotuur) return this.hands.held || this.sw ? null : this.hands.takeAct;
     if (it.rack) return this.held && !this.sw ? this.hangAct : undefined;
     return undefined;
   }
   // the hands with nothing in focus: the scythe strikes
   idleAct() {
-    if (!this.held) return null;
+    if (!this.held) return this.rake.idleAct();
     return !this.sw || this.sw.phase === 'back' ? this.mowAct : this.noAct;
   }
   noAct = { id: 'none', label: L('', '', ''), run: async () => {} };
@@ -122,9 +126,10 @@ export class Hay {
     }, !!again);
     if (!again) g.player.springV -= 0.25 + 0.6 * power;
     if (again) { /* quiet */ } else if (n && power > 0.3) g.audio?.play('scythe', _v.set(x0 + fx, pl.pos.y, z0 + fz)); else g.audio?.step?.('grass', 1 + 2 * power);
-    if (!n) return;
+    if (!n || again?.bare) return;
     // wisps of cut grass, lying across the blade's path, carried towards the side the blade ends on
     const sw = this.parts.swath, M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
+    const s0 = again ? again.s : g.save.work.swaths?.length || 0;
     const first = this.next, wild = 1.1 - 0.7 * this.flow; // blows in time lay the grass in an even swath
     for (let i = 0; i < cells.length; i += 2) {
       if (Math.random() < 0.6) continue;
@@ -134,6 +139,7 @@ export class Hay {
       p.set(x, W.drawnAt(x, z) + 0.006, z);
       q.setFromUnitVectors(_up, _v.set(-gx, 1, -gz).normalize()).multiply(_q.setFromAxisAngle(_up, Math.atan2(fx, fz) + (Math.random() - 0.5) * wild));
       sw.setMatrixAt(this.next, M4.compose(p, q, s.setScalar(0.55 + Math.random() * 0.35)));
+      this.lie[this.next] = { x, z, s: s0 };
       this.next = (this.next + 1) % this.parts.max;
     }
     sw.instanceMatrix.needsUpdate = true;
@@ -175,6 +181,7 @@ export class Hay {
   }
 
   update(dt) {
+    this.rake.update(dt);
     if (this.loose?.length) this.fall(dt);
     const sw = this.sw, g = this.game;
     const off = !this.held;
