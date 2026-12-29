@@ -4,7 +4,7 @@ import { Engine } from './engine/engine.js';
 import { setAnisotropy, setTextureRenderer, sharpenTextures } from './engine/materials.js';
 import { found, looked } from './ui/news.js';
 import { bootDone, bootFailed, restoreLost, resumeSpot, noteLive, lastRestart, PRESETS, TIER } from './engine/tier.js';
-import { VIDEO, fromOpts, toOpts, needsReload, applyLive } from './engine/video.js';
+import { VIDEO, fromOpts, toOpts, needsReload, applyLive, costOf, costOfLevel, costOfRate } from './engine/video.js';
 import { releaseGeometry } from './load/release.js';
 import { bakeReady } from './load/geocache.js';
 import { offline } from './load/offline.js';
@@ -271,6 +271,7 @@ class Game {
   // hidden props, every LOD, every pass (shadows, lake reflection, post), until a round finds nothing new
   // (passes appear as the materials that drive them get built). Nothing compiles in play.
   async warmUp() {
+    this.engine.warming = true; // both post chains
     const t0 = performance.now(), s = this.stream, e = this.engine, cam = e.camera;
     if (this.covered) setRes(e, 1); // full resolution again: the pacing frames below are play's
     this.world.update(1 / 60, { dt: 1 / 60, time: 0, camera: cam, player: this.player, game: this }); // models finish their materials on the first tick
@@ -291,6 +292,7 @@ class Game {
       const now = performance.now();
       ok = now - t1 < 40 ? ok + 1 : 0; t1 = now;
     }
+    this.engine.warming = false;
     this.complete = true; // (tools: everything built)
     s.sync = false; s.budget = 12; // anything streamed later is in view again
     console.info(`warm-up: ${meshes} meshes, ${s.total} render objects built while loading; last rounds ${Math.round(performance.now() - t0)} ms`);
@@ -354,17 +356,25 @@ class Game {
   // the side panel: what the setting under the pointer does (none: the first one's; `el`: anything in the menu)
   describe(el) {
     const row = el?.closest?.('#pause .settings .row') || null, box = document.querySelector('#pause .mn-desc');
-    if (row === this.descRow && row) return;
+    if (row === this.descRow && row) { this.showCost(row); return; }
     this.descRow?.classList.remove('at'); this.descRow = row; row?.classList.add('at');
     const first = this.pausePg === 'settings' ? document.querySelector('#pause .settings .row') : null, of = row || first;
     box.classList.toggle('off', !of);
-    if (of) { box.querySelector('h3').textContent = this.tt(T[of.dataset.d]); box.querySelector('p').textContent = this.tt(T[of.dataset.h]); }
+    if (of) { box.querySelector('h3').textContent = this.tt(T[of.dataset.d]); box.querySelector('p').textContent = this.tt(T[of.dataset.h]); this.showCost(of); }
+  }
+  // under the description, two bars: what the setting as it stands asks of the graphics card and of the processor
+  showCost(row) {
+    const s = this.save.settings, d = row.dataset, el = document.querySelector('#pause .mn-desc .cost');
+    const v = this.bootVideo && this.shownVideo();
+    const c = d.v ? v && costOf(d.v, v[d.v]) : d.d === 'quality' ? s.quality !== 'custom' && costOfLevel(PRESETS[s.quality] ? s.quality : this.engine?.tier) : d.d === 'fpsRate' ? costOfRate(s.fps) : null;
+    el.hidden = !c;
+    if (c) el.querySelectorAll('.lv').forEach((b, i) => { b.className = `lv n${c[i]}`; b.setAttribute('aria-label', `${c[i]}/5`); });
   }
   // Graphics: the quality preset and, under Advanced, the options it sets (src/engine/video.js); changing one makes it Custom.
   // Live options apply at once; the rest (and another preset) after the reload the note offers.
   fillQuality() {
     const s = this.save.settings, q = s.quality, cap = (v) => v[0].toUpperCase() + v.slice(1);
-    fillSelects('q', ['auto', 'high', 'medium', 'low', 'mobile', 'custom'].map((v) => [v, this.tt(T['q' + cap(v)])]), q);
+    fillSelects('q', ['auto', 'high', 'medium', 'low', 'verylow', 'mobile', 'custom'].map((v) => [v, this.tt(T['q' + cap(v)])]), q);
     fillSelects('fps', RATES.map((v) => [String(v), v === 'auto' ? this.tt(T.fpsAuto) : String(v)]), String(s.fps));
     if (!this.bootVideo) return; // (the engine not up yet)
     const v = this.shownVideo(), adv = document.getElementById('v-adv');
@@ -385,6 +395,7 @@ class Game {
       if (el) el.checked = !!v[o.key];
       else fillSelects('v-' + o.key, o.values.map((x, i) => [String(x), word(o, x, i)]), String(v[o.key]));
     }
+    if (this.descRow) this.showCost(this.descRow);
     document.getElementById('qnote').hidden = q === 'custom' ? !needsReload(this.bootVideo, s.video) : q === this.bootQuality;
   }
   // the options shown: the custom ones, else those of this load's preset (or of the chosen one, from its table)
@@ -711,7 +722,7 @@ Game.prototype.fpsMeter = function (dt) {
   if (el.classList.contains('on')) {
     const info = this.engine.renderer.info.render, e = this.engine;
     el.textContent = `${Math.round(m.n / m.t)} fps · ${(m.t / m.n * 1000).toFixed(1)} ms (worst ${(m.worst * 1000).toFixed(0)})\n` +
-      `${info.drawCalls} calls · ${(info.triangles / 1e6).toFixed(1)} M tris\n${e.tier}${e.tierAuto ? ' (auto)' : ''} · ${e.fpsCap} fps cap${e.knobs?.length ? ` (${e.knobs.map((k) => k.name).join(', ')})` : ''} · gpu ${e.gpuSilent >= 2 ? 'untimed' : `${Math.round(e.gpuMs || 0)} ms`} · res ${Math.round(e.renderer.getPixelRatio() / devicePixelRatio * 100)}% of native · ${e.backend}${e.fallback ? ` (${e.fallback})` : ''}\n${lastRestart()}`;
+      `${info.drawCalls} calls · ${(info.triangles / 1e6).toFixed(1)} M tris\n${e.tier}${e.tierAuto ? ` (auto: ${TIER.reason}${TIER.next ? `; next load ${TIER.next}` : ''})` : ''} · ${e.fpsCap} fps cap${e.knobs?.length ? ` (${e.knobs.map((k) => k.name).join(', ')})` : ''} · gpu ${e.gpuSilent >= 2 ? 'untimed' : `${Math.round(e.gpuMs || 0)} ms`} · res ${Math.round(e.renderer.getPixelRatio() / devicePixelRatio * 100)}% of native · ${e.opts.aa === 'none' ? 'no aa' : e.soft && !e.fewer ? 'TRAA' : 'FXAA'} · ${e.backend}${e.fallback ? ` (${e.fallback})` : ''}\n${lastRestart()}`;
   }
   m.t = 0; m.n = 0; m.worst = 0;
 };

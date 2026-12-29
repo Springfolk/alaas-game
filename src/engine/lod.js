@@ -100,7 +100,7 @@ export async function buildImpostors(world, { skip = () => false, cell = 128, mi
       const w = new THREE.Vector3(cx, box.min.y, cz).applyMatrix4(object.matrixWorld);
       const S = Math.max(2 * R, H); // square cell: uniform scale keeps the baked normals true
       const among = object.userData.amongTrees;
-      (among ? lone : list).push({ object, parts, cx, cz, y0: box.min.y, R, H, S, yaw, x: w.x, y: w.y, z: w.z, far: among ? (TIER.name === 'mobile' ? 95 : 170) : TIER.name === 'mobile' ? Math.max(45, 3 * S) : Math.max(110, 6 * S) }); // phones: the draws of whole houses were most of a WebGL2 frame
+      (among ? lone : list).push({ object, parts, cx, cz, y0: box.min.y, R, H, S, yaw, x: w.x, y: w.y, z: w.z, far: among ? TIER.lone : Math.max(TIER.far[0], TIER.far[1] * S) }); // phones: the draws of whole houses were most of a WebGL2 frame
     }
   }
   const N = list.length, COLS = 16, ROWS = Math.ceil(N * FRAMES / COLS);

@@ -35,7 +35,7 @@ Principle: a visual show, not explanation; portrait phone first. Styles in `inde
 |---|---|---|
 | `look` | the walk begins | turning the view |
 | `walk` | after `look` | walking 3 m |
-| `aim` | 2.5 s beside a thing without looking at it | the dot on a thing |
+| `aim` | 2.5 s beside a thing without looking at it | no card: a ring round the nearest thing itself (`#teach-aim`) |
 | `read` | a thing with a card is in view | inspecting |
 | `turn` | the stage is open | dragging the thing |
 | `do` | the hands can do something (its own tool drawn) | doing it |
@@ -90,9 +90,9 @@ Principle: a visual show, not explanation; portrait phone first. Styles in `inde
 - The line moves by transforms with transitions (it keeps moving while the main thread builds); its shader count runs up to what the last load of this tier built (`localStorage` `alaas-load`).
 
 ## Pause (`#pause`, `game.pausePage`)
-- Full screen over the dimmed world: tabs along the top (Settings, Controls, About), the page's rows, beside them what the chosen row does (`describe`), Continue and Exit; the version and the keys along the foot. It opens on Settings.
+- Full screen over the dimmed world: tabs along the top (Settings, Controls, About), the page's rows, beside them what the chosen row does (`describe`) and, for graphics, what its value costs the graphics card and the processor in two bars of five (`COST`, `video.js`), Continue and Exit; the version and the keys along the foot. It opens on Settings.
 - Settings: language; look speed, field of view, camera motion, look smoothing (each slider between two drawn extremes); invert Y (switch); volume; quality (reload note); frame rate (Adaptive, 30, 45, 60, 75, 90: `docs/smoothness.md`); under Advanced, always shown: the video options, each a name over a one-line hint.
-- Video options (`src/engine/video.js`): resolution (50–100% of the screen's), adaptive resolution, shadow detail (512/1024/2048), shadow distance (45–150 m), ambient occlusion (not on low or phone: their sky light leaves the ground no texture slot), anti-aliasing (TRAA/FXAA/off), grass density, draw distance (forest rings), glow, lake reflection (off/low/high). They show the running preset's values; changing one makes the quality Custom (its preset + the options).
+- Video options (`src/engine/video.js`): resolution (50–100% of the screen's), adaptive resolution, shadow detail (512/1024/2048), shadow distance (35–150 m), ambient occlusion (not on low or phone: their sky light leaves the ground no texture slot), anti-aliasing (TRAA/FXAA/off; TRAA draws only near full resolution, FXAA under it), grass density, draw distance (forest rings), glow, lake reflection (off/low/high). They show the running preset's values; changing one makes the quality Custom (its preset + the options).
 - Applied at once: resolution, adaptive resolution, frame rate, shadow distance, lake reflection low ↔ high. The rest (built with the world or the post chain) and any other preset: the reload note, pinned at the foot of the settings page under the scrolling list.
 - Controls: every control drawn (keys and mouse, or on a phone its stick, drag and buttons) with what it does.
 - About: Springfolk mark, links, licence.

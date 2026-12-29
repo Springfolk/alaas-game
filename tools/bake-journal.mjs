@@ -107,7 +107,7 @@ const castAll = async ({ views, only }) => {
 };
 const ids = Object.keys(views).filter((id) => !views[id].cam && !views[id].photo && (!only.length || only.includes(id)));
 const dirs = Object.assign({}, ...await Promise.all(Array.from({ length: Math.min(SHARDS, ids.length) }, async (_, k) => {
-  const { browser, page } = await open('keepgeo&q=medium&noaa');
+  const { browser, page } = await open('keepgeo&q=medium&fullgeo&noaa');
   const r = await page.evaluate(castAll, { views, only: ids.filter((_, i) => i % SHARDS === k) });
   await browser.close();
   return r;

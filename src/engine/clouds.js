@@ -15,7 +15,7 @@ import { KEYART } from '../util.js';
 const THICK = 900;                     // tallest cumulus, m
 const MEAN = CLOUD_Y + 300;            // the height the drift is reprojected through
 const SPAN = 49152, FIELD = 512;       // the coarse field read by the march: metres across, texels
-const SIZE = { high: [4096, 768, 84], medium: [3072, 576, 64], low: [2048, 384, 36], mobile: [1536, 320, 34] }; // width, height, steps
+const SIZE = { high: [4096, 768, 84], medium: [2560, 480, 50], low: [2048, 384, 36], mobile: [1536, 320, 34], verylow: [1280, 256, 26] }; // width, height, steps
 const STRIPS = 144;                    // frames a redraw takes
 const HOLD = 14, FADE = 5;             // s between redraws, s of the cross-fade
 const HURRY = { strips: 36, phone: 64, hold: 0, fade: 0.55 }; // the same while the time-lapse runs (engine.pass > 1); a phone's strips are thinner

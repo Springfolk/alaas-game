@@ -6,7 +6,7 @@ import { notes } from '../load/note.js';
 import { T } from './i18n.js';
 
 const KEY = 'alaas-load'; // render objects the last load built, by tier: what the shader count runs up to
-const EXPECT = { high: 1100, medium: 1000, low: 800, mobile: 663 };
+const EXPECT = { high: 1100, medium: 1000, low: 700, mobile: 663, verylow: 663 };
 const CREEP = 0.05; // how far ahead of the counted work the line may run
 
 const $ = (s) => document.querySelector(s);

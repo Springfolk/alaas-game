@@ -108,10 +108,10 @@ function groundMaterial() {
   const w = (v) => v.add(edge).clamp(0, 1).smoothstep(0.25, 0.75);
   // low/mobile: the normals from one scale only (5 of the pixel's 21 samples; the colour keeps both, so tiling stays hidden)
   const oneNor = TIER.quality === 'low';
-  // phones: a set is sampled only where it shows (most pixels show one or two of the five). Samples in a branch take
+  // phones, low: a set is sampled only where it shows (most pixels show one or two of the five). Samples in a branch take
   // their gradients from outside it (textureGrad), so filtering stays right at the branch's edges.
   // (TSL emits a node where it is first used: the gradients and the scale pick are assigned before any branch)
-  const lean = TIER.name === 'mobile';
+  const lean = TIER.lean;
   let gA = null, gB = null, pick = brk;
   const before = () => {
     const v = (n, x) => { const o = n.toVar(); o.assign(x); return o; };

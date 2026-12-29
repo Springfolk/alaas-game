@@ -11,7 +11,7 @@
 | `src/world/daytime.js` · `ways.js` | sun, eye, tint and lake mist by the hour, the running clock, the four hours a rest goes to · the nine hitching posts |
 | `src/engine/tier.js` · `pacing.js` | tiers, boot guard (`docs/performance.md`) · frame pacing, dynamic quality (`docs/smoothness.md`) |
 | `src/engine/merge.js` · `lod.js` | after the homestead (`?nomerge` off): a depth-only shadow proxy per model (layer 2); impostors per cluster (8 azimuths, one instanced draw, also in the lake mirror); parts under ~2.5 px → layer 30 (moving ones sized where they are); casters under 6 px cast no shadow |
-| `src/engine/post.js` | [GTAO, high] → TRAA (phones: FXAA at the end) → sharpen → glare → time-of-day tint, AgX look → vignette, grain; 64×36 luminance meter every 0.15 s |
+| `src/engine/post.js` | [GTAO, high] → TRAA (phones, low levels, and any under ~0.85 of the screen's own resolution: FXAA at the end, a second chain, `Engine.chain`) → sharpen → glare → time-of-day tint, AgX look → vignette, grain; 64×36 luminance meter every 0.15 s |
 | `src/engine/interiors.js` | sky occlusion inside urasa, balagan (+ khoton), ampaar, from `layout.js` placements |
 | `src/engine/sunmaps.js` | phones: the sun's two shadow maps drawn in separate frames |
 | `src/engine/pack.js` · `bufpool.js` | 8-bit normals and colours, packed before a geometry's first draw · small GPU buffers in shared slabs |

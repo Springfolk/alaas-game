@@ -11,7 +11,7 @@ import {
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
-import { urlFlag } from '../util.js';
+import { urlFlag, KEYART } from '../util.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { interiorOcclusion } from './interiors.js';
 
@@ -88,23 +88,23 @@ export function buildPost(engine) {
   // glare: a soft veil from the brightest things (sun, sunlit cloud rims, glints on water). The input is
   // capped so the sun glows as through a lens instead of whiting out the frame.
   const useBloom = engine.opts.bloom ?? tier !== 'low';
-  const glow = engine.bloom = bloom(aa, 0.1, 0.55, 2.5);
-  glow.smoothWidth.value = 6;
-  glow.highPassFn = Fn(({ input, threshold, smoothWidth }) => {
+  const flare = Fn(({ input, threshold, smoothWidth }) => {
     const l = luminance(input.rgb);
     const k = l.sub(threshold).div(smoothWidth).clamp(0, 1);
     return vec4(input.rgb.mul(k.mul(k)).mul(min(1, float(40).div(l.max(1e-4)))), 1);
   });
+  const veil = (of) => { const b = bloom(of, 0.1, 0.55, 2.5); b.smoothWidth.value = 6; b.highPassFn = flare; return b; };
+  engine.blooms = [];
 
   // exposure (set by Engine.update), look and grade
   engine.grade = {
     exposure: uniform(1), tint: uniform(new THREE.Vector3(1, 1, 1)), // (tint: src/world/daytime.js)
-    sharpen: uniform(taa ? 0.8 : 0), // no TRAA softness to undo
+    sharpen: uniform(0.8), // (after TRAA only: its softness undone)
     power: uniform(1.24), saturation: uniform(1.22), vignette: uniform(0.16), grain: uniform(tier === 'low' ? 0 : 0.01),
   };
   const g = engine.grade;
   pipe.outputColorTransform = false;
-  const graded = Fn(() => {
+  const grade = (aaTex, aa, taa) => { const glow = useBloom ? veil(aa) : null; if (glow) engine.blooms.push(glow); return Fn(() => {
     // TRAA leaves the image soft: a strong, halo-free sharpen (clamped to the local range; SMAA, tried, shimmered in motion)
     // (no TRAA, phones: sharpen 0, so not its four taps either)
     const c = aaTex.sample(screenUV).rgb;
@@ -125,21 +125,31 @@ export function buildPost(engine) {
     const seed = screenCoordinate.x.add(screenCoordinate.y.mul(2048)).toUint().add(floor(time.mul(60)).toUint().mul(2654435));
     o = o.add(hash(seed).sub(0.5).mul(g.grain));
     return vec4(o, 1);
-  })();
+  })(); };
+  const graded = grade(aaTex, aa, taa);
+  const smooth = (img) => fxaa(rtt(img, null, null, { type: THREE.UnsignedByteType, depthBuffer: false }));
   // phones (no TRAA): FXAA on the graded display-space image (its edge search needs gamma, not linear HDR); ?noaa: none
   // (graded is display-referred 0–1: FXAA reads it from 8 bits, not half floats)
-  pipe.outputNode = taa || urlFlag('noaa') || engine.opts.aa === 'none' ? graded : fxaa(rtt(graded, null, null, { type: THREE.UnsignedByteType, depthBuffer: false }));
+  pipe.outputNode = taa || urlFlag('noaa') || engine.opts.aa === 'none' ? graded : smooth(graded);
+  // TRAA under the screen's own resolution smears: a second chain over the same scene pass, FXAA, for when fewer pixels
+  // are drawn (Engine.chain picks; both are drawn while loading, so neither is built in play)
+  if (taa && !KEYART && !urlFlag('taa')) {
+    const low = engine.soft = new THREE.RenderPipeline(renderer), raw = scenePass.getTextureNode('output');
+    low.outputColorTransform = false;
+    low.outputNode = smooth(grade(raw, raw, false));
+  }
   engine.graded = graded; // (tools/iphone.mjs: the 'no fxaa' A/B)
 
-  // exposure meter: mean log2 luminance of the anti-aliased frame, centre-weighted, read back on the CPU
+  // exposure meter: mean log2 luminance of the drawn scene, centre-weighted, read back on the CPU
   const W = 64, H = 36;
   const rt = new THREE.RenderTarget(W, H, { depthBuffer: false });
   const mat = new THREE.NodeMaterial();
   mat.toneMapped = false;
   mat.fragmentNode = Fn(() => {
+    const seen = scenePass.getTextureNode('output'); // (whichever chain draws)
     let sum = float(0);
     for (const [i, j] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) {
-      sum = sum.add(log2(luminance(aaTex.sample(uv().add(vec2(i / W, j / H))).rgb).max(1 / 65536)));
+      sum = sum.add(log2(luminance(seen.sample(uv().add(vec2(i / W, j / H))).rgb).max(1 / 65536)));
     }
     return vec4(sum.div(4).add(16).div(24).clamp(0, 1), 0, 0, 1);
   })();

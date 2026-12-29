@@ -5,8 +5,8 @@ import * as THREE from 'three/webgpu';
 import { positionWorld, mx_noise_float, vec3, mix, smoothstep } from 'three/tsl';
 import { hash2 } from '../../util.js';
 
+const SEG = 1400, RING = 34;
 export function canopyGeometry(terrain, rIn, rOut = 3300) {
-  const SEG = 1400, RING = 34;
   const pos = [], nor = [], edge = [], idx = [];
   for (let j = 0; j <= RING; j++) {
     // rings bunched near the inner edge where detail shows
@@ -49,9 +49,22 @@ export function buildCanopyBand(g) {
   col = mix(col, dark, smoothstep(-0.1, 0.4, n3).mul(0.6));
   mat.colorNode = col.mul(n2.mul(0.25).add(1));
   mat.name = 'forest-canopy';
-  const mesh = new THREE.Mesh(g, mat);
-  mesh.name = 'forest-canopy';
-  mesh.castShadow = false; mesh.receiveShadow = false;
-  mesh.frustumCulled = false;
-  return mesh;
+  // in sectors over the same vertices, each culled on its own (a view shows about a quarter of the ring)
+  const band = new THREE.Group(), SECT = 10, P = g.attributes.position, all = g.index.array, row = all.length / RING, box = new THREE.Box3(), v = new THREE.Vector3();
+  band.name = 'forest-canopy';
+  for (let s = 0; s < SECT; s++) {
+    const i0 = Math.round(SEG * s / SECT) * 6, i1 = Math.round(SEG * (s + 1) / SECT) * 6, idx = new Uint32Array((i1 - i0) * RING);
+    for (let j = 0; j < RING; j++) idx.set(all.subarray(j * row + i0, j * row + i1), j * (i1 - i0));
+    box.makeEmpty();
+    for (const i of idx) box.expandByPoint(v.fromBufferAttribute(P, i));
+    const part = new THREE.BufferGeometry();
+    for (const [k, a] of Object.entries(g.attributes)) part.setAttribute(k, a);
+    part.setIndex(new THREE.BufferAttribute(idx, 1));
+    part.boundingBox = box.clone(); part.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    const mesh = new THREE.Mesh(part, mat);
+    mesh.name = 'forest-canopy';
+    mesh.castShadow = false; mesh.receiveShadow = false;
+    band.add(mesh);
+  }
+  return band;
 }
