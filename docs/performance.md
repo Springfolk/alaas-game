@@ -54,7 +54,7 @@
 - `src/load/stream.js` empties each three `NodeBuilder` once its state is taken (`?keepbuilders` off).
 
 ## Boot guard and GPU loss (`tier.js`)
-- A load marks `localStorage['alaas-boot5']` until ready or `pagehide` (unmarked while hidden). An unfinished mark under 10 min old, or "failed to start", steps Auto down to mobile + `LITE` / `low` (never to WebGL2).
+- A load marks `localStorage['alaas-boot5']` until ready or `pagehide` (unmarked while hidden). An unfinished mark under 10 min old, or "failed to start", steps Auto down to mobile + `LITE` at once, on a computer one level after two in a row (never to WebGL2).
 - A load that finished at the step-down tries the full tier next: phones at most once a day, desktops at once. A phone that reports no memory (Safari) starts at the step-down. Choosing a quality resets it.
 - A lost GPU device (also Safari's broken one: the first `createCommandEncoder` throw, or 5 thrown frames within 3 s) → `restoreLost`: a reload once the page is visible, same backend, at the player's spot (`resumeSpot`); a phone's steps down unless the page was just hidden; 3 losses in 2 min: WebGL2 for the tab.
 - Play notes the player's spot in `sessionStorage` (`noteLive`); a phone page the browser closed under the player (`killed`) comes back at that spot on the stepped-down tier. F3 shows why the game last restarted (`lastRestart`).
