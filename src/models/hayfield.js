@@ -11,7 +11,7 @@ import { Instances } from '../engine/instances.js';
 import { LeafMaterial } from '../nature/leaflight.js';
 
 export const SCYTHE = { handle: 0.73, blade: 0.75 }; // the handle along +Y from the grip's end; the blade runs on from its top towards +X
-const SWATH = 480, HEAPS = 6;
+const SWATH = 480, HEAPS = 6, MORE = 4; // MORE: stacks the player may raise besides the one at the pole
 const RAKE = 1.62, POLE = [2.9, -1.7]; // the rake's haft; where the stack's pole stands (its middle, from the post)
 
 export default async function build(ctx, placement) {
@@ -82,8 +82,8 @@ export default async function build(ctx, placement) {
   post.position.set(0, g0 + 0.75, 0); post.castShadow = false; object.add(post);
   interactables.push({ target: post, rack: true, entry: 'hay-making', label: { sah: 'хотуур баҕаната', en: 'the scythe post', ru: 'столб для косы' } });
 
-  // ── the rake (кыраабыл): twelve wooden teeth on a bar, a long haft; along +Y from the grip's end, the teeth to +Z ──
-  const rake = new T.Group(); rake.name = 'kyraabyl';
+  // ── the rake (тараах): twelve wooden teeth on a bar, a long haft; along +Y from the grip's end, the teeth to +Z ──
+  const rake = new T.Group(); rake.name = 'taraakh';
   {
     const S = new Bucket(() => -1), W = [0.7, 0.66, 0.6], hw = 0.28;
     const h = logGeo(RAKE, 0.017, 0.015, rng, { seg: 7, step: 0.2, bend: 0.01, wob: 0.03, caps: true });
@@ -97,7 +97,7 @@ export default async function build(ctx, placement) {
     rake.position.copy(foot); rake.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3().crossVectors(up, z), up, z));
   }
   rake.userData.dynamic = true; object.add(rake);
-  interactables.push({ target: rake, rakeTool: true, entry: 'hay-making', label: { sah: 'кыраабыл', en: 'hay rake (kyraabyl)', ru: 'грабли (кыраабыл)' } });
+  interactables.push({ target: rake, rakeTool: true, entry: 'hay-making', label: { sah: 'тараах', en: 'hay rake (taraakh)', ru: 'грабли (тараах)' } });
 
   // ── what is raked: a heap (бугул) many times, the same as an armful, and the stack (кэбиһии) growing round its pole ──
   const loose = (R, H, n, len, tint) => { // (its own meshes: they are shown, moved and scaled in play)
@@ -118,13 +118,22 @@ export default async function build(ctx, placement) {
   }
   const bundle = heap.clone(); object.add(bundle);
   const [sx, sz] = POLE, s0 = ground(sx, sz);
-  const BP = new Bucket(ground);
+  const pole = new T.Group(), BP = new Bucket(ground);
   addLog(BP, [sx, s0 - 0.35, sz], [sx + 0.04, s0 + 2.75, sz - 0.03], 0.05, 0.034, rng, M.wood, M.end, { seg: 7, bend: 0.01 });
   for (const a of [-0.45, 0, 0.45]) addLog(BP, [sx - 0.95, ground(sx - 0.95, sz + a) + 0.05, sz + a], [sx + 0.95, ground(sx + 0.95, sz + a * 1.1) + 0.05, sz + a * 1.1], 0.045, 0.036, rng, M.wood, M.end, { seg: 6 });
-  for (const m of BP.build(object)) m.castShadow = true;
+  for (const m of BP.build(pole)) m.castShadow = true;
+  object.add(pole);
   const stack = loose(1.2, 2.35, 2200, 0.38, [1.08, 1.2, 1.1]); stack.position.set(sx, s0 + 0.04, sz); object.add(stack);
   const stackBox = box(1.3, 2.4, sx, s0 + 1.2, sz);
   interactables.push({ target: stackBox, stackPole: true, entry: 'hay-making', label: { sah: 'кэбиһии', en: 'haystack (kebihii)', ru: 'стог (кэбиһии)' } });
+  // the ones raised elsewhere: the same pole, bed and hay, out of sight until begun (moved by src/interact/work/rake.js)
+  const more = [];
+  for (let i = 0; i < MORE; i++) {
+    const at = new T.Group(), p = pole.clone(), h = stack.clone();
+    p.position.set(-sx, -s0, -sz); h.position.set(0, 0.04, 0); at.add(p, h); at.userData.dynamic = true; at.visible = false; object.add(at);
+    const b = box(1.3, 2.4, 0, -50, 0); more.push({ at, stack: h, box: b });
+    interactables.push({ target: b, stackPole: true, off: true, entry: 'hay-making', label: { sah: 'кэбиһии', en: 'haystack (kebihii)', ru: 'стог (кэбиһии)' } });
+  }
 
   // ── cut grass: a wisp of a score of blades, laid where the scythe went ──
   const wisp = (() => {
@@ -155,6 +164,6 @@ export default async function build(ctx, placement) {
   object.add(swath);
 
   object.userData.mown = [{ x: 0, z: 0, rx: 1.3, rz: 1.3 }, { x: sx, z: sz, rx: 1.6, rz: 1.6 }];
-  object.userData.work = { job: 'hay', object, scythe, post, swath, max: SWATH, rake, rakeLen: RAKE, heaps, boxes, bundle, stack, stackBox };
+  object.userData.work = { job: 'hay', object, scythe, post, swath, max: SWATH, rake, rakeLen: RAKE, heaps, boxes, bundle, stack, stackBox, more };
   return { object, colliders, floors: [], interactables };
 }

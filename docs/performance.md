@@ -6,7 +6,7 @@
 - Light sets (`world.js`): nature `lights([sun])`; every model the homestead set (sun + two local lights from its own fires, `docs/materials.md`).
 - A material that builds vertices in `positionNode` also does `positionPrevious.assign(<built position>)`, else TRAA loses its history and the mesh shimmers.
 - Attributes upload only when marked (`Engine.init`, three r186 internals: recheck on upgrade; `?reupload` = three's own): an attribute rewritten in play is `DynamicDrawUsage` and gets `needsUpdate` after each write.
-- Many of one thing: `Instances` (`src/engine/instances.js`), not three's `InstancedMesh`, which builds its shaders anew for every mesh. World matrices update once a frame (`Engine.render`), not per pass.
+- Many of one thing: `Instances` (`src/engine/instances.js`), not three's `InstancedMesh`, which builds its shaders anew for every mesh. World matrices update once a frame (`worldMatrices`, `src/engine/matrices.js`), not per pass: hidden branches and things that have not moved are skipped, so hide what is not in use (`visible`), and read a hidden thing's place with `getWorldPosition`, not `matrixWorld`.
 - ≤16 sampled textures per shader stage (WebGPU); the ground splat shares maps.
 - Cut-out (`alphaTest`) homestead meshes draw after opaque ones: `world.js` gives them `renderOrder` 1 when unset, so leave it unset.
 - A part that moves or hides after load: `userData.dynamic` (else it is merged; the merge watchdog warns).

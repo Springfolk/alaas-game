@@ -168,7 +168,15 @@ function clearingMask(world) {
     const k = (j * nx + i) * 4;
     return d[k] < 100 && d[k + 1] < 110 && d[k + 2] < 110;
   };
-  return { tex, stone, mow, tall, texel: px, whenLoaded };
+  // is the ground within `r` of (x, z) meadow, cut or not: no path, floor or trodden yard?
+  const open = (x, z, r) => {
+    for (let a = -r; a <= r; a += px) for (let b = -r; b <= r; b += px) {
+      const i = Math.floor((x + a - x0) / px), j = Math.floor((z + b - z0) / px);
+      if (i < 1 || j < 1 || i > nx - 2 || j > nz - 2 || d[(j * nx + i) * 4] > 60) return false;
+    }
+    return true;
+  };
+  return { tex, stone, mow, tall, open, texel: px, whenLoaded };
 }
 
 // Tiling value noise, 4 octaves in RGBA (periods 4, 8, 16, 32 cells over 256 px).

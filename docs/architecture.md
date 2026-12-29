@@ -36,6 +36,6 @@
 - Sun: `setSun` = `moveSun` (cheap, every frame) + clouds + `bakeSky` (sky light on things). `Engine.pass` = how fast the sky's time runs (1 in play).
 - Eye adaptation (`Engine.update`): `closeLook` = full adaptation up to 24×; `adaptFast` (s) = at once; both set by the stage. During `closeLook` inside the balagan its door fill light moves beside the eye (`balagan.js` `update`).
 - Player settings (`save.settings`): `sens`, `invertY`, `fov` (run adds ≤7.5°), `motion` 0–1 (bob, sway, roll, FOV kick; 0 = steady), `smooth` 0–1 (mouse look; touch always 0.3, let go on faster drags).
-- The grass mask is writable in play: `world._field.mask.mow(minX, minZ, maxX, maxZ, inside)`, `mask.tall(x, z)`; blades and ground read it every frame.
+- The grass mask is writable in play: `world._field.mask.mow(minX, minZ, maxX, maxZ, inside)`, `mask.tall(x, z)`; blades and ground read it every frame. Channels: path, cut by the player (stubble, straw ground, no flowers, a sharp edge), grazed or mown, bare soil. `mask.open(x, z, r)`: meadow, cut or not.
 - Grass blades stay ≥ ~1.3–1.6 px wide (`natureWind.px`): far blades widen and thin out; meadow blades are lit two-sided towards the sun; flowers and shore plants transmit backlight (`LeafLighting`).
 - Frame step: dt ≤ 0.25 s; the player steps ≤ 1/30 s (`Game.stepPlayer`), look input once.
