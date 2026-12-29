@@ -19,7 +19,6 @@ export async function hitchTest(game) {
   if (new URLSearchParams(location.search).get('hitchtest') === 'walk') { await walk(); return; }
   if (new URLSearchParams(location.search).get('hitchtest') === 'chip') { await chip(); return; }
   if (new URLSearchParams(location.search).get('hitchtest') === 'probe') { await probe(); return; }
-  if (new URLSearchParams(location.search).get('hitchtest') === 'ahead') { await ahead(); return; }
   if (new URLSearchParams(location.search).get('hitchtest') === 'stand') { await stand(); return; }
   if (new URLSearchParams(location.search).get('hitchtest') === 'layers') { await layers(); return; }
   const own = { shadows: e.lazyShadows, clouds: e.cloudMap?.render };
@@ -195,31 +194,6 @@ export async function hitchTest(game) {
       await wait(T * 1000); tell(way + (way === 'game' ? '' : ` (${Math.round(n)} steps)`), t0, late, lat);
     }
     game.frame = frame; log('done'); awake?.release(); note.textContent = 'Done. Keep this one tab open.';
-  }
-  // ?hitchtest=ahead: a walk by turns with each picture made in its own refresh's callback and in a task right after it
-  // (on screen a refresh later, never late for its slot)
-  async function ahead() {
-    const T = +new URLSearchParams(location.search).get('secs') || 46;
-    e.dynamicResolution = () => {}; e.resScale = 0.85; e.applyResolution(); sixty(); P.place(...ROUTE[0], 0); await wait(6000);
-    const frame = game.frame, ch = new MessageChannel(); let last = 0, w = 0, due = null, way = '', late = [], t0 = 0, js = [];
-    const go = (now) => {
-      const t = performance.now(), dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
-      w += dt; P.pos.x = -21 - 22 * Math.cos(w * 0.11); P.pos.z = -339; P.yaw = P.aimYaw = -Math.PI / 2 + Math.sin(w * 1.1) * 0.7;
-      frame.call(game, now); js.push(performance.now() - t);
-    };
-    ch.port1.onmessage = () => { const n = due; due = null; if (n != null) go(n); };
-    const f = game.frame = (now) => { if (way === 'after') { due = now; ch.port2.postMessage(0); } else go(now); };
-    f.logged = true;
-    let was = 0, on = true; const gaps = (t) => { if (was && t - was >= 28) late.push((t - t0) / 1000); was = t; if (on) requestAnimationFrame(gaps); }; requestAnimationFrame(gaps);
-    let n = 0;
-    for (way of ['within', 'after', 'within', 'after']) {
-      note.textContent = `Part ${++n} of 4: leave the phone alone`; await wait(500); t0 = performance.now(); late = []; js = [];
-      await wait(T * 1000);
-      const by = Array(Math.ceil(T / 2)).fill(0); for (const t of late) by[t / 2 | 0]++;
-      js.sort((a, b) => a - b);
-      log(`ahead ${way} · from ${Math.round(t0 / 1000)} s · late ${late.length} · per 2 s: ${by.join(' ')} · js ${js[js.length >> 1]} / ${js[js.length * 0.9 | 0]} · drawn ${(js.length / T).toFixed(1)}/s`);
-    }
-    on = false; game.frame = frame; log('done'); awake?.release(); note.textContent = 'Done. Keep this one tab open.';
   }
   // ?hitchtest=stand: nothing moves, a minute at full resolution against a minute below it, twice: does the device itself
   // slow down after a while of hard work (its JS time then rises with the late frames)
