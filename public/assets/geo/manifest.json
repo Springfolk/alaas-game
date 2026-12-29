@@ -6,11 +6,11 @@
   "model:balagan": "84725b095186",
   "model:barkwork": "a5a7152087c4",
   "model:bear-signs": "74380b235f1b",
-  "model:chores": "a1fcd07158f6",
+  "model:chores": "f500c1338ff7",
   "model:drywood": "6e889dc7d8d4",
   "model:fishery": "239d980f0236",
   "model:haybase": "532c84728068",
-  "model:hayfield": "a51795caa092",
+  "model:hayfield": "b82dd0f2a16f",
   "model:kuruo": "63452f14f1ed",
   "model:lakeside": "87ebcfc990fd",
   "model:ribbon-larch": "8c7a19270a99",
@@ -18,7 +18,7 @@
   "model:sele": "9f0436bc0e4d",
   "model:serge": "a8803b121c1c",
   "model:snag": "660be8873ce1",
-  "model:urasa": "42c43e8ca384",
+  "model:urasa": "983c857160e4",
   "model:waypost": "f393191a80ae",
   "model:work": "1db9890d7874",
   "model:yardlife": "308075684957"
@@ -108,7 +108,7 @@
   },
   "model:chores#aa615231": {
    "group": "model:chores",
-   "key": "a1fcd07158f6",
+   "key": "f500c1338ff7",
    "file": "chores-aa615231.bin",
    "bytes": 11650,
    "raw": 47444
@@ -136,17 +136,17 @@
   },
   "model:hayfield#2a82c886": {
    "group": "model:hayfield",
-   "key": "a51795caa092",
+   "key": "b82dd0f2a16f",
    "file": "hayfield-2a82c886.bin",
-   "bytes": 159021,
-   "raw": 487264
+   "bytes": 160787,
+   "raw": 491240
   },
   "model:hayfield#77b47caf": {
    "group": "model:hayfield",
-   "key": "a51795caa092",
+   "key": "b82dd0f2a16f",
    "file": "hayfield-77b47caf.bin",
-   "bytes": 158968,
-   "raw": 487276
+   "bytes": 160724,
+   "raw": 491252
   },
   "model:kuruo#eabe85ec": {
    "group": "model:kuruo",
@@ -211,7 +211,7 @@
   },
   "model:urasa#a35d524e": {
    "group": "model:urasa",
-   "key": "42c43e8ca384",
+   "key": "983c857160e4",
    "file": "urasa-a35d524e.bin",
    "bytes": 377654,
    "raw": 1863856

@@ -214,11 +214,11 @@ export function buildFire(rng, { holeY, holeR, coneR }) {
       _u.copy(camUp).multiplyScalar(c).addScaledVector(camRight, -s).multiplyScalar(size / 2);
       const k = i * 12;
       for (let j = 0; j < 4; j++) {
-        const [a, b] = CORNERS[j];
+        const a = CORNERS[j][0], b = CORNERS[j][1];
         sPos[k + j * 3] = q.x + _r.x * a + _u.x * b;
         sPos[k + j * 3 + 1] = q.y + _r.y * a + _u.y * b;
         sPos[k + j * 3 + 2] = q.z + _r.z * a + _u.z * b;
-        sP.set([alpha, q.seed, f, 0], (i * 4 + j) * 4);
+        const o = (i * 4 + j) * 4; sP[o] = alpha; sP[o + 1] = q.seed; sP[o + 2] = f; sP[o + 3] = 0;
       }
     }
     sg.attributes.position.needsUpdate = true;

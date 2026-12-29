@@ -97,7 +97,7 @@ const fingerprint = (page) => page.evaluate(() => {
     return `${n / 3}t ${r(sx / (n || 1))},${r(sy / (n || 1))},${r(sz / (n || 1))} ${at.join(' ')}`;
   };
   const node = (o) => {
-    let s = `${o.type}:${o.name}:${o.visible ? 1 : 0}${o.castShadow ? 'c' : ''}:${o.position.toArray().map(r)}:${o.rotation.toArray().slice(0, 3).map(r)}:${o.scale.toArray().map(r)}`;
+    let s = `${o.type}:${o.name}:${o.visible || o.material?.visible === false ? 1 : 0}${o.castShadow ? 'c' : ''}:${o.position.toArray().map(r)}:${o.rotation.toArray().slice(0, 3).map(r)}:${o.scale.toArray().map(r)}`;
     if (o.material) s += ` [${[o.material].flat().map((m) => m.name || m.type).join()}]`;
     if (o.geometry) s += ' ' + geo(o.geometry);
     const ud = Object.fromEntries(Object.entries(o.userData).filter(([k]) => k !== 'sphere' && k !== 'interactable')); // runtime caches

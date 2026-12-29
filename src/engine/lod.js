@@ -32,6 +32,9 @@ function bakeMat(m, kind) {
   return inheritParams(a, m); // the values its nodes read (src/engine/master.js)
 }
 
+// shown, grown or moved in play (`userData.roams` on it or a parent): in no far picture
+export const roams = (o) => { for (let p = o; p; p = p.parent) if (p.userData.roams) return true; return false; };
+
 // clusters of one model root: connected parts (bounding spheres touching, +0.5 m)
 function clusters(root, inv, skip) {
   const items = [];
@@ -40,7 +43,7 @@ function clusters(root, inv, skip) {
     if (!o.isMesh || skip(o) || !o.geometry?.attributes.position) return;
     const m = o.material;
     if (Array.isArray(m) || m.transparent || m.visible === false || m.colorWrite === false || o.isInstances) return;
-    if (o.userData.bySave) return; // there or not by the save (ribbons to tie): the shipped atlas would match for new players only
+    if (o.userData.bySave || roams(o)) return; // there or not by the save (ribbons to tie): the shipped atlas would match for new players only
     for (let p = o; p && p !== root.parent; p = p.parent) if (!p.visible) return;
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
     sp.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);

@@ -43,6 +43,7 @@ export async function prewarmUI(game) {
     on('#dot', 'do');
     root.style.setProperty('--nm', '.75');
     on('.tc-stick', 'run');
+    for (const d of document.querySelectorAll('.h-make > div')) { on(`.h-make > [data-make="${d.dataset.make}"]`, 'on'); on('.h-make', 'on'); on('.h-make span', 'now'); await Promise.all([...d.querySelectorAll('img')].map((i) => i.decode().catch(() => {}))); await frames(2); } // each job's strip of pictures
     // the inspect stage: its type on the scrim, the strip, a photograph beside the thing, the names on it, the
     // reading sheet, a photograph-led card, the dip of a cut, the enlarged photograph
     on('#dip', 'on');
