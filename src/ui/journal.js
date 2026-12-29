@@ -7,7 +7,7 @@
 import ENTRIES from '../data/entries.json';
 import JOURNAL from '../data/journal.json';
 import { versioned } from '../load/assetv.js';
-import { WORKS } from '../interact/work/list.js';
+import { WORKS, reached } from '../interact/work/list.js';
 import { VIEWS } from './stage.js';
 import { icon, MOUSE } from './icons.js';
 import { mapmark } from './mapmarks.js';
@@ -220,11 +220,14 @@ export class Journal {
     if (at) box.querySelector(`[data-entry="${at}"]`)?.scrollIntoView({ block: 'center' });
   }
   drawWork(box) {
-    const w = this.ui.state.work || {}, seen = this.game?.save.read?.work || [], fresh = this.fresh?.work ? WORKS.filter((j) => j.done(w) && !seen.includes(j.id)).map((j) => j.id) : [];
+    const w = this.ui.state.work || {}, seen = this.game?.save.read?.work || [], fresh = this.fresh?.work ? reached(w).filter((id) => !seen.includes(id)) : [], got = reached(w);
     box.innerHTML = `<div class="jg work">${WORKS.map((job) => {
       const done = job.done(w), name = JOB_PICS[job.id] || job.entry;
-      const got = done ? job.made(w).filter(([, n]) => n > 0).map(([ic, n, unit]) => `<span>${icon(ic)}${n}${unit || ''}</span>`).join('') : '';
-      return `<button class="jt job${done ? '' : ' q'}${fresh.includes(job.id) ? ' new' : ''}" data-job="${job.id}"${fresh.includes(job.id) ? ` data-new="${esc(this.t(T.isNew))}"` : ''}><img${done ? '' : ' class="grey"'} src="${pic(name)}" alt="" loading="lazy" decoding="async"><b>${esc(this.t(job.name))}${got ? `<small>${got}</small>` : ''}</b></button>`;
+      const sum = done ? job.made(w).filter(([, n]) => n > 0).map(([ic, n, unit]) => `<span>${icon(ic)}${n}${unit || ''}</span>`).join('') : '';
+      // the three things it leads to: got in colour, the others grey with how far they are
+      const steps = `<span class="lv">${job.steps.map(([k, n], i) => { const id = job.id + (i ? i + 1 : ''), on = got.includes(id); return `<span class="${on ? 'on' : ''}${fresh.includes(id) ? ' fresh' : ''}"><img${on ? '' : ' class="grey"'} src="${esc(src(`assets/ui/level/${job.id}-${i + 1}.webp`))}" alt="" loading="lazy" decoding="async"><em>${on ? icon('check') : n > 1 ? `${Math.floor(w[k] || 0)}/${n}` : ''}</em></span>`; }).join('')}</span>`;
+      const isNew = [job.id, job.id + 2, job.id + 3].some((id) => fresh.includes(id));
+      return `<button class="jt job${done ? '' : ' q'}${isNew ? ' new' : ''}" data-job="${job.id}"${isNew ? ` data-new="${esc(this.t(T.isNew))}"` : ''}><img${done ? '' : ' class="grey"'} src="${pic(name)}" alt="" loading="lazy" decoding="async"><b>${esc(this.t(job.name))}${sum ? `<small>${sum}</small>` : ''}</b>${steps}</button>`;
     }).join('')}</div>`;
     box.querySelector('.new')?.scrollIntoView({ block: 'center' });
   }

@@ -433,13 +433,17 @@
   .j-list h4::after { content: ''; flex: 1; height: 7px; opacity: .55; background: linear-gradient(135deg, transparent 50%, var(--c-head) 50%) 0 0 / 7px 7px, linear-gradient(225deg, transparent 50%, var(--c-head) 50%) 0 0 / 7px 7px; } /* a row of notches cut in the bark */
   .jgrp { break-inside: avoid; padding-bottom: 20px; }
   .jg { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px 12px; align-items: start; }
-  .jg.work { grid-template-columns: repeat(3, 1fr) 46px repeat(3, 1fr); gap: 22px 18px; } .jg.work .jt:nth-child(6n + 4) { grid-column: 5; } /* the fold between */
+  .jg.work { grid-template-columns: repeat(3, 1fr) 46px repeat(3, 1fr); gap: 12px 18px; } .jg.work .jt:nth-child(6n + 4) { grid-column: 5; } /* the fold between */
   .jt { position: relative; padding: 0; cursor: pointer; border: 0; background: none; color: var(--ink); text-align: center; font: inherit; min-width: 0; }
   .jt img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border: 4px solid #fbf3e0; border-radius: 2px; background: #cda873; box-shadow: 0 0 0 .5px rgba(84,50,22,.6), 0 2px 6px rgba(50,24,4,.42); }
   .jt:nth-child(3n + 1) img { transform: rotate(-1.2deg); } .jt:nth-child(4n + 2) img { transform: rotate(1deg); }
   .jt b { display: block; padding: 6px 2px 0; font: 500 14px/1.2 var(--serif); overflow-wrap: anywhere; }
   .jt b small, .j-name small { display: flex; flex-wrap: wrap; gap: 3px 10px; margin-top: 3px; font: 600 13px/1.3 var(--sans); color: #40681f; }
   .jt b small { justify-content: center; }
+  .jt .lv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; } .jt .lv span { position: relative; } .jt .lv img.lv, .jt .lv img { border-width: 2px; transform: none !important; }
+  .jt .lv img.grey { opacity: .55; } .jt .lv em { position: absolute; right: -3px; bottom: -5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; display: grid; place-items: center; font: 600 11px/1 var(--sans); color: #4a2c10; background: #f3e2bd; box-shadow: 0 1px 3px rgba(50,24,4,.5); }
+  .jt .lv em:empty { display: none; } .jt .lv .on em { color: #fff8e6; background: #40681f; padding: 0; } .jt .lv em .ic { width: 12px; height: 12px; } .jt .lv .fresh img { box-shadow: 0 0 0 2px #e0a52e, 0 2px 6px rgba(50,24,4,.42); }
+  .toast .lv { display: flex; gap: 6px; } .toast .lv i { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--au); } .toast .lv i.on { background: var(--au); }
   .jt b small span, .j-name small span { display: inline-flex; align-items: center; gap: 4px; }
   .jt b small .ic, .j-name small .ic { width: 15px; height: 15px; }
   /* not found yet: its picture without the colours */
