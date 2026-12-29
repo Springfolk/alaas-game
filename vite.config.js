@@ -3,7 +3,7 @@
 // public/assets/geo/ is stale: rerun `npm run bake-geometry`. And `window.__ASSET_V__`: a content hash per asset
 // folder for `?v=` (src/load/assetv.js; index.html's assets/ui URLs get theirs here).
 import { defineConfig } from 'vite';
-import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { geoKeys, staleGroups } from './tools/geo-keys.mjs';
 
@@ -72,8 +72,35 @@ const wholeBase = () => ({
   transformIndexHtml: () => [{ tag: 'script', children: "window.__BASE__=new URL('./',document.baseURI).href", injectTo: 'head-prepend' }],
 });
 
-// ONE_CHUNK: the code in one file (tools/itch.mjs: itch.io takes 1000 files at most)
+// FEW_FILES (tools/itch.mjs: itch.io takes 1000 files and folders at most): the code in one file, and the phones' first-pass
+// textures (`@256.astc`, all wanted at the start) in one, kept in memory for the first half minute
+const PACK = 'assets/tex/first.astc';
+const packFirst = () => {
+  const dir = 'public/assets/tex', files = readdirSync(dir, { recursive: true }).map((f) => f.replaceAll('\\', '/')).filter((f) => f.endsWith('@256.astc')).sort();
+  const parts = files.map((f) => readFileSync(`${dir}/${f}`)), at = {};
+  let n = 0;
+  files.forEach((f, i) => { at[f] = [n, n += parts[i].length]; });
+  const all = Buffer.concat(parts), v = createHash('sha1').update(all).digest('hex').slice(0, 8), call = 'const r = await fetch(url);';
+  return {
+    name: 'pack-first', enforce: 'pre',
+    transform(code, id) {
+      if (!id.endsWith('/src/load/astc.js')) return undefined;
+      if (!code.includes(call)) this.error('pack-first: loadAstc has changed');
+      return `${code.replace(call, 'const r = await packed(url) || await fetch(url);')}
+const AT = ${JSON.stringify(at)};
+let pack = null;
+async function packed(url) {
+  const at = AT[url.match(/assets\\/tex\\/(.+@256\\.astc)/)?.[1]];
+  if (!at) return null;
+  if (!pack) { const p = pack = fetch(globalThis.__BASE__ + '${PACK}?v=${v}').then((r) => { if (!r.ok) throw new Error('first.astc: ' + r.status); return r.arrayBuffer(); }); p.catch(() => { pack = null; }); setTimeout(() => { pack = null; }, 30000); }
+  return new Response((await pack).slice(at[0], at[1]));
+}
+`;
+    },
+    writeBundle(o) { for (const f of files) rmSync(`${o.dir}/assets/tex/${f}`); writeFileSync(`${o.dir}/${PACK}`, all); },
+  };
+};
 export default defineConfig({
-  base: process.env.BASE || '/', plugins: [geoKeysPlugin(), process.env.BASE === './' && wholeBase()],
-  ...(process.env.ONE_CHUNK && { build: { rolldownOptions: { output: { codeSplitting: false } } } }),
+  base: process.env.BASE || '/', plugins: [process.env.FEW_FILES && packFirst(), process.env.BASE === './' && wholeBase(), geoKeysPlugin()],
+  ...(process.env.FEW_FILES && { build: { rolldownOptions: { output: { codeSplitting: false } } } }),
 });
