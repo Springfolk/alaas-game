@@ -58,7 +58,9 @@ Code: input flow in `src/main.js` (`act`, `put`, `run`, `inspect`, `read`, `actO
 - One kite circles low over the nearest hitching post not yet found (`birds.js` `lead`).
 
 ## Hints (`src/interact/hints.js` `next()`, `game.hints`)
-Only for a job under way or a thing carried; never while acting, sitting, mowing or in a framed view. Counted from when the player last got nearer: 14 s → a quiet line of words low in the view (`SAY`, `ui.murmur`; again after 50 s): what there is, never an order; 30 s → the light below, its beats 2.2× rarer than `BEAT`. One rule table, read from the jobs' own state.
+Only for a job under way or a thing carried, and only to a player who has stood still with idle hands for 2.5 s; never while acting, sitting, mowing or in a framed view. Counted from when the player last got nearer: 14 s → a quiet line of words low in the view (`SAY`, `ui.murmur`; again after 50 s): what there is, never an order; 30 s → the light below, its beats 2.2× rarer than `BEAT`. One rule table, read from the jobs' own state.
+
+Jobs whose steps can't be guessed (bark, dry wood, water, the fish trap within 7 m of the weir: `steps()`) show them as a strip of three pictures at the top of the view, the step to do now lit (`game.hints.strip` → `.h-make`, `STEPS` in `src/ui/hud.js`; pictures: `node tools/make-pics.mjs`): after standing 4 s (20 s once the job was done or the strip seen twice, `save.strips`), gone on moving or after 12 s, that step not again for a minute. They have no words.
 
 | In the hands / state | The world's hint |
 |---|---|
@@ -67,7 +69,7 @@ Only for a job under way or a thing carried; never while acting, sitting, mowing
 | billets | the nearer of: the woodpile (resin glints and glares on the billet ends), a hearth (the fire lifts with a knock; its light swells round the hearth, from outside in the smoke over the roof) |
 | nothing, trap set with ≥ 3 fish, ≤ 45 m | the catch splashes in the trap, sun glitter on the water |
 | player and thing in different rooms (uraha, balagan, khoton, ampaar) | the doorway first: daylight in it, its jamb glints (from inside the player's room, from outside the thing's); a hearth from beyond 14 m keeps its smoke glow |
-| bark sheet | from the start: its walls bend up in the hands and spring back flat, every 14 s; three pictures at the top of the view (sheet, fire glowing, vessel: `.h-make`, `node tools/make-pics.mjs`); the nearest hearth as a flame on the small map or at its rim; that hearth's smoke glow, within 7 m firelight on the rim before the player; no words |
+| bark sheet | from the start: its walls bend up in the hands and spring back flat, every 14 s; the nearest hearth as a flame on the small map or at its rim; that hearth's smoke glow, within 7 m firelight on the rim before the player; no words |
 | тордуйа | the nearest full дьэдьэн patch ≤ 80 m: its berries glint and glare, a thrush calls from there |
 | nothing, a knife begun, ≤ 14 m | hot iron: the blank spits an ember and glows; cold: the bellows glint |
 

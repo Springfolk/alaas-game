@@ -16,6 +16,9 @@ const TEX = 1400; // px the whole map is kept at (0.6 m a pixel, 8 MB)
 const KEYS = [['walk', ['KeyW', 'ArrowUp'], ['KeyA', 'ArrowLeft'], ['KeyS', 'ArrowDown'], ['KeyD', 'ArrowRight']], ['run', ['ShiftLeft', 'ShiftRight']], ['jump', ['Space']], ['crouch', ['KeyC', 'ControlLeft']], ['journal', ['KeyJ', 'Tab']], ['hide', ['KeyH']], ['pause', ['KeyP']]];
 const MARGIN = 34; // px of drawn map outside the window
 
+// the jobs told in pictures (src/interact/hints.js `steps`; pictures: tools/make-pics.mjs; `|`: or, instead of the step before it)
+const STEPS = { bark: ['sheet', 'fire', 'vessel'], wood: ['branch', 'fire', '|pile'], pail: ['empty', 'lake', 'home'], trap: ['set', 'wait', 'lift'] };
+
 export class Hud {
   constructor(game) {
     this.game = game; this.touch = !!game.touch;
@@ -24,7 +27,7 @@ export class Hud {
     const row = (id) => `<div class="h-k k-${id}"><span>${control(id).keys.map((k) => `<kbd>${k}</kbd>`).join('')}</span><em></em>${id === 'journal' ? '<b></b>' : ''}</div>`, ids = KEYS.map(([id]) => id), at = ids.indexOf('journal');
     el.innerHTML = `<div class="h-book kb">${row('journal')}</div><div class="h-keys kb"><div class="h-g">${ids.slice(0, at).map(row).join('')}</div><div class="h-g">${ids.slice(at + 1).map(row).join('')}</div></div>
       <div class="h-map"><div class="h-disc"><canvas></canvas><i class="h-route"></i><i class="h-me"></i></div><i class="h-dest"></i><i class="h-fire">${mapmark('flame')}</i><b class="h-n"></b><span class="h-time"><i></i><span></span></span><kbd class="h-m kb">M</kbd></div>
-      <div class="h-make sys">${['sheet', 'fire', 'vessel'].map((k) => `<span class="m-${k}"><img src="${versioned(`${import.meta.env.BASE_URL}assets/ui/make/bark-${k}.webp`)}" alt=""></span>`).join('<i></i>')}</div>`;
+      <div class="h-make sys">${Object.entries(STEPS).map(([id, ks]) => `<div data-make="${id}">${ks.map((k, i) => `${k[0] === '|' ? '<u></u>' : i ? '<i></i>' : ''}<span><img src="${versioned(`${import.meta.env.BASE_URL}assets/ui/make/${id}-${k.replace('|', '')}.webp`)}" alt=""></span>`).join('')}</div>`).join('')}</div>`;
     document.body.append(el);
     const $ = (s) => el.querySelector(s);
     this.news = $('.k-journal b'); this.jk = $('.k-journal'); this.route = $('.h-route');
@@ -84,7 +87,7 @@ export class Hud {
   known() { const g = this.game; return `${g.state.found.size}|${g.interact?.ways?.found.size || 0}`; } // (more is known: drawn again)
 
   // after the load-time paint (src/ui/prewarm.js): nothing shown, the bark job's pictures included, until play asks for it
-  clear() { this.show = this.on = this.mk = false; this.el.classList.remove('on'); this.make.classList.remove('on'); document.documentElement.classList.remove('making'); }
+  clear() { this.show = this.on = false; this.mk = ''; this.el.classList.remove('on'); this.make.classList.remove('on'); document.documentElement.classList.remove('making'); }
 
   update(dt) {
     const g = this.game, on = this.show || (g.ready && !g.title && !g.paused && !g.ui.open && !g.aloft && !g.framed?.on);
@@ -104,12 +107,16 @@ export class Hud {
     if (!this.at || Math.max(Math.abs(p.x - this.at[0]), Math.abs(p.z - this.at[1])) * s > MARGIN * 0.9 || this.known() !== this.marks) this.draw(p.x, p.z);
     const tx = `translate(${((this.at[0] - p.x) * s).toFixed(1)}px,${((this.at[1] - p.z) * s).toFixed(1)}px)`; if (tx !== this.tx) { this.tx = tx; this.cv.style.transform = tx; }
     const yaw = `rotate(${(-g.player.yaw).toFixed(2)}rad)`; if (yaw !== this.yaw) { this.yaw = yaw; this.me.style.transform = yaw; }
-    // the bark sheet in the hands: what becomes of it, as three pictures, and the hearth for it on the map or at its rim
+    // the bark sheet in the hands: the hearth for it on the map or at its rim
     if ((this.fireT = (this.fireT || 0) - dt) <= 0) { this.fireT = 0.3; this.hearth = g.hints?.barkFire() || null; }
     const f0 = this.show ? null : this.hearth; let fx = '';
     if (f0) { const a = (f0.x - p.x) * s, b = (f0.z - p.z) * s, r = Math.hypot(a, b), R = this.D / 2 - 2, f = r > R ? R / r : 1; fx = `translate(${(a * f).toFixed(1)}px,${(b * f).toFixed(1)}px)`; }
     if (fx !== this.fx) { this.fx = fx; this.fire.classList.toggle('on', !!fx); if (fx) this.fire.style.transform = fx; }
-    const mk = !!this.show || (!!f0 && !g.acting); if (mk !== this.mk) { this.mk = mk; this.make.classList.toggle('on', mk); document.documentElement.classList.toggle('making', mk); }
+    const st = this.show ? { id: 'bark', step: 1 } : g.hints?.strip, mk = st ? st.id + st.step : '';
+    if (mk !== this.mk) { // (going, it keeps its pictures while it fades)
+      this.mk = mk; this.make.classList.toggle('on', !!mk); document.documentElement.classList.toggle('making', !!mk);
+      if (mk) for (const d of this.make.children) { d.classList.toggle('on', d.dataset.make === st.id); d.querySelectorAll('span').forEach((e, i) => { const or = STEPS[st.id][i][0] === '|' ? 1 : 0; e.classList.toggle('now', i - or === st.step); e.classList.toggle('then', i - or > st.step); }); }
+    }
     // the place being led to: on the map, or at its rim that way
     const d = g.guide?.target; let dx = '', way = '';
     if (d) { const a = (d.x - p.x) * s, b = (d.z - p.z) * s, r = Math.hypot(a, b), R = this.D / 2 - 1, f = r > R ? R / r : 1; way = `${Math.round(r * f)}|${Math.atan2(b, a).toFixed(3)}`; dx = `translate(${(a * f).toFixed(1)}px,${(b * f).toFixed(1)}px) rotate(45deg)`; }
