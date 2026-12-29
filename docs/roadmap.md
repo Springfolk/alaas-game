@@ -46,7 +46,6 @@ Planned, not built. No people, no hunting, sacred acts explained never played (`
 - ★ Animal sightings logged as journal "seen" entries, found through the finder.
 
 ## Work (`docs/actions.md`)
-- Rake the mown grass into бугул and build a stack (the scythe job stops at the swath).
 - Dry the мунду on a сибиэ (хохту); carry the тымтай home.
 - Milk the mares at the сэлэ (foals tethered) before the kymys is churned.
 - Sew a тууйас or ыаҕас with the awl and horsehair (the тордуйа needs no sewing).

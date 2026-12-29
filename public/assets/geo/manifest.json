@@ -10,7 +10,7 @@
   "model:drywood": "6e889dc7d8d4",
   "model:fishery": "239d980f0236",
   "model:haybase": "0e76b1c507d2",
-  "model:hayfield": "af5dc08ffbd5",
+  "model:hayfield": "2832faed048d",
   "model:kuruo": "63452f14f1ed",
   "model:lakeside": "87ebcfc990fd",
   "model:ribbon-larch": "8c7a19270a99",
@@ -58,12 +58,12 @@
    "raw": 5395468,
    "lazy": true
   },
-  "job:mask#140b2cd3": {
+  "job:mask#5fae949e": {
    "group": "jobs",
    "key": "*",
    "empty": true
   },
-  "job:mask#8c638d6a": {
+  "job:mask#6580e96c": {
    "group": "jobs",
    "key": "*",
    "empty": true
@@ -136,17 +136,17 @@
   },
   "model:hayfield#2a82c886": {
    "group": "model:hayfield",
-   "key": "af5dc08ffbd5",
+   "key": "2832faed048d",
    "file": "hayfield-2a82c886.bin",
-   "bytes": 6198,
-   "raw": 21156
+   "bytes": 159021,
+   "raw": 487264
   },
   "model:hayfield#77b47caf": {
    "group": "model:hayfield",
-   "key": "af5dc08ffbd5",
+   "key": "2832faed048d",
    "file": "hayfield-77b47caf.bin",
-   "bytes": 6255,
-   "raw": 21164
+   "bytes": 158968,
+   "raw": 487276
   },
   "model:kuruo#eabe85ec": {
    "group": "model:kuruo",

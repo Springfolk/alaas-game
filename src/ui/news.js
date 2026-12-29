@@ -1,9 +1,9 @@
 // What the journal holds that has not been looked at yet, for each of its leaves: things found (their ids, in order:
-// one read is no longer new), jobs done, riddles got or solved. The small journal of the play view shows their sum,
+// one read is no longer new), the steps of the jobs reached, riddles got or solved. The small journal of the play view shows their sum,
 // each tab its own (docs/ui.md).
-import { WORKS } from '../interact/work/list.js';
+import { reached } from '../interact/work/list.js';
 
-const done = (g) => WORKS.filter((j) => j.done(g.state.work || {})).map((j) => j.id);
+const done = (g) => reached(g.state.work || {});
 function seen(g) {
   const s = (g.save.read ||= { finds: g.save.seen ?? 0, work: done(g), riddles: { ...g.save.riddles } }); // (a save from before: all but its finds counts as read)
   s.unread ||= [...g.state.found].slice(s.finds);

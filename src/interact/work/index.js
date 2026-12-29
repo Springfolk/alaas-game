@@ -8,6 +8,8 @@ import { Fish } from './fish.js';
 import { Hay } from './hay.js';
 import { Gather } from './gather.js';
 import { Tuos } from './tuos.js';
+import { WORKS, reached } from './list.js';
+import { versioned } from '../../load/assetv.js';
 
 const JOBS = { split: Split, fish: Fish, hay: Hay, gather: Gather, tuos: Tuos }; // by the `job` of a placed model's `userData.work`
 
@@ -35,10 +37,16 @@ export class Work {
   update(dt) { for (const j of this.jobs) j.update(dt); }
 
   count(key, n = 1) {
-    const w = this.game.save.work;
+    const w = this.game.save.work, had = reached(w);
     w[key] = (w[key] || 0) + n;
+    for (const id of reached(w)) if (!had.includes(id) && /\d$/.test(id)) this.step(id);
     this.game.persist();
     return w[key];
+  }
+  // the second or third step of a job: its picture, for a moment, once the hands are done with what they are at
+  step(id) {
+    const job = WORKS.find((j) => j.id === id.slice(0, -1)), ui = this.game.ui, n = +id.slice(-1);
+    setTimeout(() => ui.toast(`<div><b>${ui.t(job.name)}</b><small class="lv">${[1, 2, 3].map((k) => `<i${k <= n ? ' class="on"' : ''}></i>`).join('')}</small></div><img src="${versioned(`${import.meta.env.BASE_URL}assets/ui/level/${job.id}-${n}.webp`)}" alt="">`, 4200, 'found'), 900);
   }
   say(text, small) { this.game.ui.toast(`<b>${this.game.ui.t(text)}</b>${small ? `<small>${this.game.ui.t(small)}</small>` : ''}`, 5200); }
 }

@@ -48,7 +48,7 @@ const WORDS = 14, LIGHT = 30, AGAIN = 50, RARE = 2.2;
 // of pictures (src/ui/hud.js) of a job whose steps can't be guessed: after `PIC` s, `KNOWN` s once the job has been done
 // or its strip seen twice; gone after `SHOWN` s, not again for `REST` s.
 const STAND = 2.5, PIC = 4, KNOWN = 20, SHOWN = 12, REST = 60;
-const DONE = { bark: 'torduya', wood: 'drywood', trap: 'mundu' }; // the count of a job once done (save.work)
+const DONE = { bark: 'torduya', wood: 'drywood', trap: 'mundu', hay: 'hayLaid' }; // the count of a job once done (save.work)
 const L = (sah, en, ru) => ({ sah, en, ru });
 const SAY = {
   trap: L('Туу хамсыыр.', 'Something stirs in the trap.', 'В верше что-то плещется.'),
@@ -217,6 +217,7 @@ export class Hints {
     if (T?.held) return T.made || T.busy ? null : { id: 'bark', step: 1 };
     if (held === h.pail) return h.pail.level < 0.02 ? { id: 'pail', step: 1 } : this.game.player.pos.distanceTo(this.pailHome) > 2.5 ? { id: 'pail', step: 2 } : null;
     if (held?.kind === 'log') return { id: 'wood', step: 1 };
+    for (const j of g.work?.jobs || []) if (j.rake) { const n = j.rake.step(); if (n >= 0) return { id: 'hay', step: n }; }
     if (F && !F.busy && !held && g.player.pos.distanceTo(F.gap) < 7) return { id: 'trap', step: F.state === 'shore' ? 0 : F.n < 3 ? 1 : 2 };
     return null;
   }

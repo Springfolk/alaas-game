@@ -5,7 +5,7 @@
 import * as THREE from 'three/webgpu';
 import {
   Fn, uniform, texture, instanceIndex, hash, vec2, vec3, vec4, float, floor, length, normalize, cross, mix, smoothstep, max,
-  min, clamp, select, positionLocal, positionWorld, cameraPosition, cameraViewMatrix, varyingProperty, attribute, dot, pow,
+  min, abs, clamp, select, positionLocal, positionWorld, cameraPosition, cameraViewMatrix, varyingProperty, attribute, dot, pow,
   sqrt, sin, cos, PI2, positionPrevious,
 } from 'three/tsl';
 import { LAKE } from '../world/terrain.js';
@@ -203,6 +203,7 @@ export function natureWind(world) {
     player: uniform(new THREE.Vector3(0, -999, 0)),
     sunDir: uniform(new THREE.Vector3(0, 1, 0)),
     sunCol: uniform(new THREE.Color(1, 1, 1)),
+    dew: uniform(0),                       // on the grass from the white night until mid-morning
     px: uniform(0.002),                    // metres per screen pixel per metre of distance
   };
   // gust 0..1: broad patches rolling downwind at ~5 m/s; flutter −1..1: small fast ripples
@@ -215,6 +216,7 @@ export function natureWind(world) {
     const s = world.engine.sun;
     w.sunDir.value.copy(s.position).normalize();
     w.sunCol.value.copy(s.color).multiplyScalar(s.intensity);
+    w.dew.value = THREE.MathUtils.smoothstep(world.engine.mist?.value || 0, 0.3, 0.9);
     // follows fov, resize and dynamic resolution, so blades never go thinner than ~1 px
     const r = world.engine.renderer, cam = world.engine.camera;
     const hpx = r.domElement.height || innerHeight;
@@ -329,6 +331,7 @@ function grassMesh(world, F, W, lod) {
   const uOrigin = originUniform();
   const mat = new LeafMaterial({ side: THREE.DoubleSide, roughness: 0.9, metalness: 0 });
   const vN = varyingProperty('vec3', 'gN'), vC = varyingProperty('vec3', 'gC'), vT = varyingProperty('float', 'gT');
+  const vD = lod.near ? varyingProperty('float', 'gD') : null; // the blade's own number: where its dewdrop hangs
   const vF = varyingProperty('float', 'gF'); // 0 near → 1 far: how much a blade is averaged into the sward
   const blade = attribute('blade', 'vec3');
 
@@ -436,6 +439,7 @@ function grassMesh(world, F, W, lod) {
     c = c.mul(W.gust(xz).mul(0.12).add(0.95));   // gusts roll across as soft lighter waves (blades turn their pale sides)
     vC.assign(c);
     vT.assign(t.add(stemF.mul(2)));
+    vD?.assign(rb(61));
     positionPrevious.assign(p);
     return p;
   })();
@@ -447,12 +451,20 @@ function grassMesh(world, F, W, lod) {
   const tip = mix(vec3(1), vec3(1.08, 1.06, 0.86), smoothstep(0.6, 1, tt).mul(float(1).sub(vF)));
   const head = select(isStem, smoothstep(0.68, 0.8, tt), float(0)).mul(mix(0.75, 0.25, vF));
   const headCol = mix(lin(0x8f8460), lin(0x7a6c52), vC.y.mul(9).fract());
-  mat.colorNode = mix(vC.mul(tip), headCol, head).mul(ao);
+  // dew: a cool grey bloom over the sward, and close by a drop on every third blade, lit as the eye moves
+  const sward = mix(vC.mul(tip), headCol, head);
+  mat.colorNode = mix(sward, vec3(0.3, 0.36, 0.35), W.dew.mul(tt.mul(0.16))).mul(ao);
   mat.roughnessNode = mix(0.88, 1, vF);
   // light through the blades when looking towards the sun (soft lobe, strongest in the upper blade)
   const toFrag = normalize(positionWorld.sub(cameraPosition));
   const back = pow(max(dot(toFrag, W.sunDir), 0), 2);
   mat.emissiveNode = vC.mul(W.sunCol).mul(back.mul(0.14).mul(tt.mul(0.7).add(0.3))).mul(vec3(0.95, 1.1, 0.55));
+
+  if (vD) {
+    const lane = vD.mul(3).fract(), drop = float(1).sub(smoothstep(0.012, 0.035, abs(tt.sub(lane.mul(0.6).add(0.35))))).mul(vD.lessThan(1 / 3).toFloat());
+    const lit = pow(sin(dot(toFrag, vec3(41, 67, 53)).add(vD.mul(400))).mul(0.5).add(0.5), 6);
+    mat.emissiveNode = mat.emissiveNode.add(W.sunCol.mul(drop.mul(lit.mul(0.9).add(0.05)).mul(W.dew)).mul(float(1).sub(vF)));
+  }
 
   return chunked(world, W, mat, geo, { S, C, K: lod.K, name: `grass-${lod.name}`, ring: [lod.near ? 0 : rIn, rOut], lite: [lod.liteAt, geo.userData.lite] });
 }

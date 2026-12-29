@@ -60,7 +60,7 @@ Code: input flow in `src/main.js` (`act`, `put`, `run`, `inspect`, `read`, `actO
 ## Hints (`src/interact/hints.js` `next()`, `game.hints`)
 Only for a job under way or a thing carried, and only to a player who has stood still with idle hands for 2.5 s; never while acting, sitting, mowing or in a framed view. Counted from when the player last got nearer: 14 s → a quiet line of words low in the view (`SAY`, `ui.murmur`; again after 50 s): what there is, never an order; 30 s → the light below, its beats 2.2× rarer than `BEAT`. One rule table, read from the jobs' own state.
 
-Jobs whose steps can't be guessed (bark, dry wood, water, the fish trap within 7 m of the weir: `steps()`) show them as a strip of three pictures at the top of the view, the step to do now lit (`game.hints.strip` → `.h-make`, `STEPS` in `src/ui/hud.js`; pictures: `node tools/make-pics.mjs`): after standing 4 s (20 s once the job was done or the strip seen twice, `save.strips`), gone on moving or after 12 s, that step not again for a minute. They have no words.
+Jobs whose steps can't be guessed (bark, dry wood, water, the fish trap within 7 m of the weir, hay once four blows' grass lies near: `steps()`) show them as a strip of three pictures at the top of the view, the step to do now lit (`game.hints.strip` → `.h-make`, `STEPS` in `src/ui/hud.js`; pictures: `node tools/make-pics.mjs`): after standing 4 s (20 s once the job was done or the strip seen twice, `save.strips`), gone on moving or after 12 s, that step not again for a minute. They have no words.
 
 | In the hands / state | The world's hint |
 |---|---|

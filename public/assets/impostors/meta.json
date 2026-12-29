@@ -1,10 +1,10 @@
 {
   "homestead": {
-    "key": "d1626199",
+    "key": "138d564c",
     "width": 2048,
-    "height": 896,
-    "cover": 0.1064,
-    "astc": "d1626199"
+    "height": 1024,
+    "cover": 0.1371,
+    "astc": "138d564c"
   },
   "forest": {
     "key": "68feb567",
