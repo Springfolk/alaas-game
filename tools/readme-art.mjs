@@ -1,7 +1,7 @@
-// Renders the README art from docs/img/icon.svg (tools/make-icon.mjs) and the loading key art (tools/key-art.mjs):
+// Renders the README art from docs/img/icon.svg (tools/make-icon.mjs) and docs/img/promo.webp (tools/key-art.mjs):
 // public/icon.svg (copy), docs/img/icon-256.png, public/apple-touch-icon.png (180, on the dark rim colour), the
 // installed app's icons (public/icon-192.png, icon-512.png, icon-maskable-512.png, desktop/icon.png) and
-// docs/img/banner.webp (1600×500: key art, icon, «Алаас» in the self-hosted Noto Serif).
+// docs/img/banner.webp (1600×500: the promo picture, icon, «Алаас» in the self-hosted Noto Serif).
 // node tools/readme-art.mjs — headless system Chrome (CHROME), `cwebp`; no dev server.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, writeFileSync, statSync, rmSync } from 'node:fs';
@@ -40,7 +40,7 @@ await render(`<!doctype html><body style="margin:0;background:${DARK};display:gr
 // banner at 800×250 CSS px, 2× device pixels
 const banner = `<!doctype html><link rel="stylesheet" href="${url('public/assets/ui/fonts.css')}">
 <style>
-  body { margin: 0; width: 800px; height: 250px; overflow: hidden; position: relative; background: #2b2a22 url(${url('public/assets/ui/keyart-1920.webp')}) 0 -62px / 800px auto no-repeat; }
+  body { margin: 0; width: 800px; height: 250px; overflow: hidden; position: relative; background: #2b2a22 url(${url('docs/img/promo.webp')}) 0 -30px / 800px auto no-repeat; }
   body::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(22,16,10,.78), rgba(22,16,10,.45) 40%, rgba(22,16,10,0) 64%), linear-gradient(180deg, rgba(22,16,10,.35), rgba(22,16,10,0) 45%); }
   img { position: absolute; left: 48px; top: 72px; width: 106px; height: 106px; filter: drop-shadow(0 3px 8px rgba(0,0,0,.45)); }
   h1 { position: absolute; left: 178px; top: 50%; transform: translateY(-54%); margin: 0; font: 600 84px/1 'Noto Serif', serif; color: #f3ead6; text-shadow: 0 2px 10px rgba(0,0,0,.45); }

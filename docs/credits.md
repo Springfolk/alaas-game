@@ -18,7 +18,7 @@
 - Traced cover ornament (`tools/ornament-traces.mjs` → `tuos_sheet/band.webp`, the icon and banner): from Il-Gil's photo of the Suntaar urasa (`urasa-1` below), CC BY-SA 4.0; the traces are CC BY-SA 4.0.
 
 ## Project's own (original, CC BY-SA 4.0)
-- The key art (`public/assets/ui/keyart-*`, also in `public/og.jpg`): a render of the game (`tools/key-art.mjs`).
+- The key art (`public/assets/ui/keyart-*`) and the promo picture (`docs/img/promo.webp`, also in `public/og.jpg`, `docs/img/banner.webp`, `docs/img/itch/`): renders of the game (`tools/key-art.mjs`).
 - The icon (`docs/img/icon.svg`, `icon-256.png`; `public/icon.svg`, `public/apple-touch-icon.png`), the README banner and screenshots in `docs/img/`; `card.webp` shows `serge-1` (Trevbus, CC0) and `serge-2` (Ministry of Culture of the Republic of Tatarstan, CC BY 4.0).
 
 ## Fonts (SIL OFL 1.1)
