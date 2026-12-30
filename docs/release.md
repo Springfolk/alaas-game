@@ -6,7 +6,7 @@
 | [GitHub Pages](https://springfolk.github.io/alaas-game/) | the fallback, and `canary/` | on every push (`.github/workflows/pages.yml`) |
 | [GitHub releases](https://github.com/Springfolk/alaas-game/releases) | desktop installers | `npm run desktop`, by hand |
 
-1. `npm version <v> --no-git-tag-version` on `canary`, then a PR `canary` → `main`.
+1. `npm version <v> --no-git-tag-version` on `canary`, then a PR `canary` → `main`; once merged, `git push origin origin/main:canary` (after a fetch) so that `canary` has the merge commit.
 2. On `main`: `npm run desktop`, then `gh release create v<v> --draft`, upload `desktop/out/Alaas-<v>-*.{dmg,exe,AppImage}`, publish.
 3. On `main`: `npm run itch`.
 

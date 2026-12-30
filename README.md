@@ -16,7 +16,7 @@
 
 <p align="center">
   <a href="https://springfolk.itch.io/alaas"><img src="docs/img/trailer.webp" width="100%" alt="The game in motion: the urasa across the meadow grass, the hearth fire inside, carved чороон cups, the serge and its explainer card, then the lake through the shore grass under the taiga"></a><br>
-  <sub><a href="https://github.com/Springfolk/alaas-game/releases/download/v1.4.0/Alaas-trailer.mp4">Download the trailer with sound</a> (1080p, 53 MB)</sub>
+  <sub><a href="https://www.youtube.com/watch?v=FtKLoZ5gPTI">▶&nbsp; Watch the trailer with sound on YouTube</a></sub>
 </p>
 
 An alaas is a round meadow with a lake, hidden in the taiga. Sakha families have kept horses and cattle in
