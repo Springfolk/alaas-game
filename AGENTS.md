@@ -11,6 +11,7 @@ First-person walk through a traditional Sakha summer homestead (сайылык) 
 - Checks against a dev server (`PORT`): `npm run walkcheck|smooth|hitch|loadprof|loadtrace|bench -- chrome|webkit|phone` (`docs/testing.md`)
 - Icon and README art: `node tools/make-icon.mjs` (→ `docs/img/icon.svg`) → `node tools/readme-art.mjs` (icon PNGs, `public/icon.svg`, `docs/img/banner.webp`; no dev server) · `node tools/og-image.mjs` (link-preview `public/og.jpg`, meta tags in `index.html`; itch.io cover `docs/img/itch/cover.jpg`) · `node tools/logo.mjs` (wide logo with the name, `docs/img/itch/logo.png`)
 - README clips: `node tools/clip.mjs <clip>|all` (served build on `PORT`; frame by frame on a virtual clock → `.cache/clips/<clip>.{mp4,webp,gif}`; shots and clips are tables in the tool; the README's is `trailer` → `docs/img/trailer.webp`; `node tools/clip.mjs readme` retakes the README's six screenshots)
+- The trailer with sound: `node tools/clip.mjs trailer` → `node tools/clip-sound.mjs` → `.cache/clips/trailer-sound.mp4`; attached to the GitHub release as `Alaas-trailer.mp4`, linked from the README
 - The players' guide: edit `docs/guide/<sah|en|ru>.md`, then `npm run guide [-- <lang> …]` → `docs/guide/alaas-guide-<lang>.pdf` (`ffmpeg`; no dev server)
 - Pictures of the jobs' steps: `node tools/make-pics.mjs` (dev server; → `public/assets/ui/make/`) · the riddles' carvings: `tools/blend/keepsakes.py` (`docs/ui.md`)
 - Traced ornament textures (`docs/patterns.md`): `node tools/make-carving.mjs` (chorons, front saddle bow; no dev server)
