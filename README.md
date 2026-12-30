@@ -56,6 +56,8 @@ anything that catches your eye and find out what it is, in Sakha, English or Rus
 
 **On a phone**, your left thumb walks and a drag anywhere else looks around. Buttons for everything else appear when you need them.
 
+**A two-page guide to print or share** (PDF): [Сахалыы](docs/guide/alaas-guide-sah.pdf) · [English](docs/guide/alaas-guide-en.pdf) · [Русский](docs/guide/alaas-guide-ru.pdf)
+
 ## Play offline
 - **Windows, macOS, Linux:** get the app from the [latest release](https://github.com/Springfolk/alaas-game/releases/latest).
   It isn't signed yet, so the first time choose right-click → Open on a Mac, or More info → Run anyway on Windows.
