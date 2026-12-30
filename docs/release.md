@@ -14,6 +14,6 @@
 - `npm run itch` builds with relative paths (itch.io serves the game from a changing folder) into `.cache/itch` and pushes it with [butler](https://itch.io/docs/butler/) to `springfolk/alaas:html5`, the version from `package.json`. `npm run itch -- --dry-run` lists the files, sends nothing.
 - Needs butler on the `PATH`, signed in once: `butler login`.
 - The first push makes a new upload: on the *Edit game* page tick "This file will be played in the browser" for it and remove the old ZIP.
-- itch.io has no API for the page itself: description, pictures, tags and embed options are edited on the site; its pictures: `docs/img/itch/` (`cover.jpg` the cover, `wide.jpg` the wide cover, `logo.png` the logo), the social image `public/og.jpg`.
+- itch.io has no API for the page itself: description, pictures, tags and embed options are edited on the site; its pictures: `docs/img/itch/` (`cover.jpg` the cover, `wide.jpg` the wide cover, `logo.png` the logo), the social image `public/og.jpg`. The trailer's YouTube thumbnail: `docs/img/youtube-thumbnail.jpg` (`wide.jpg` cropped to 16:9).
 - Limits for a browser game: 1000 files, folders counted (`FEW_FILES`: the code in one file, the phones' first textures in another; the tool stops over the limit), 500 MB unpacked, 200 MB a file.
 - Progress on itch.io and on GitHub Pages is separate (`localStorage` is per address).
