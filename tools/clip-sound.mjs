@@ -1,9 +1,11 @@
 // The trailer with sound, from the shots `node tools/clip.mjs trailer` left in .cache/clips/shots and the game's own
 // recordings: gains and the indoor muffling follow src/audio/audio.js. ffmpeg only; nothing is played.
-// node tools/clip-sound.mjs [--sound] → .cache/clips/trailer-sound.mp4 (1080p, 50 fps, AAC); `--sound`: the .wav alone
+// node tools/clip-sound.mjs [--tall] [--sound] → .cache/clips/trailer[-tall]-sound.mp4 (1080p, 50 fps, AAC);
+// `--tall`: from the upright shots (`clip.mjs trailer --tall`); `--sound`: the .wav alone
 import { execFileSync } from 'node:child_process';
 
 const CLIPS = new URL('../.cache/clips/', import.meta.url).pathname, AUDIO = new URL('../public/audio/', import.meta.url).pathname;
+const TALL = process.argv.includes('--tall') ? '-tall' : '';
 const SHOTS = [['meadow3', 3.2], ['hearth', 3.2], ['choron', 3.2], ['readShort', 6.4], ['shore', 4.6]], FADE = 0.6;
 const starts = []; let end = 0;
 for (const [, d] of SHOTS) { starts.push(end ? end - FADE : 0); end = starts.at(-1) + d; }
@@ -58,8 +60,8 @@ ff(...ins, '-filter_complex', g.join(';'), '-map', '[a]', '-c:a', 'pcm_s24le', w
 if (!process.argv.includes('--sound')) {
   let v = '', last = '0:v';
   for (let i = 1; i < SHOTS.length; i++) { v += `[${last}][${i}:v]xfade=transition=fade:duration=${FADE}:offset=${starts[i].toFixed(3)}[x${i}];`; last = `x${i}`; }
-  ff(...SHOTS.flatMap(([s]) => ['-framerate', '50', '-i', `${CLIPS}shots/${s}/f%05d.jpg`]), '-i', wav,
+  ff(...SHOTS.flatMap(([s]) => ['-framerate', '50', '-i', `${CLIPS}shots/${s}${TALL}/f%05d.jpg`]), '-i', wav,
     '-filter_complex', `${v}[${last}]scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p[o]`, '-map', '[o]', '-map', `${SHOTS.length}:a`,
     '-c:v', 'libx264', '-crf', '14', '-preset', 'slow', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
-    '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', `${CLIPS}trailer-sound.mp4`);
+    '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', `${CLIPS}trailer${TALL}-sound.mp4`);
 }

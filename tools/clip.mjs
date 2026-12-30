@@ -3,13 +3,15 @@
 // node tools/clip.mjs <clip>|all|readme [--stills] — needs a served build (PORT; `npx vite preview`), ffmpeg, img2webp,
 // cwebp. `readme`: the README's six screenshots (`STILLS`) into docs/img/.
 // The README shows `trailer` (copy its .webp to docs/img/trailer.webp).
+// `--tall`: upright, 1080×1920, for Shorts and Reels: .cache/clips/<clip>-tall.mp4 alone.
 // Out: .cache/clips/<clip>.mp4 (1080p, 50 fps), .webp (800 px, 25 fps), .gif (480 px, 20 fps); `shots --stills`: the
 // first frame of every shot as a PNG.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, readdirSync } from 'node:fs';
 import { launch, PORT } from './browser.mjs';
 
-const FPS = 50, DT = 1000 / FPS, W = 960, H = 540, DPR = 2, FADE = 0.6;
+const TALL = process.argv.includes('--tall'); // 1080×1920 for Shorts and Reels: a shot's `tall` camera
+const FPS = 50, DT = 1000 / FPS, [W, H] = TALL ? [540, 960] : [960, 540], DPR = 2, FADE = 0.6;
 const OUT = new URL('../.cache/clips/', import.meta.url).pathname;
 const QUERY = 'auto&q=high';
 
@@ -20,11 +22,14 @@ const drift = (p0, t0, p1, t1, fov = 50, fov1 = fov) => (u) => ({
   p: p0.map((v, i) => v + (p1[i] - v) * u), t: t0.map((v, i) => v + (t1[i] - v) * u), fov: fov + (fov1 - fov) * u,
 });
 const read = (dur, look, more) => ({
-  dur, play: true, hud: true, args: [look, more],
+  dur, play: true, hud: !TALL, args: [look, more, TALL ? 0.45 : 0],
   start: (g) => { g.player.place(15.2, -206.6, 1.62); g.input.locked = true; g.player.aimPitch = 0.12; },
-  each: (g, s, n, look, more) => {
+  each: (g, s, n, look, more, turn) => {
     const at = (t) => n === Math.round(t * 50);
-    if (s < 1.3) { g.input.keys.add('KeyW'); g.player.aimYaw = 1.62 + 0.25 * Math.min(1, s / 1.3); } else g.input.keys.clear();
+    if (s < 1.3) g.input.keys.add('KeyW'); else g.input.keys.clear();
+    // (upright: the urasa whole on the way, then the eyes turn to the serge)
+    const k = Math.min(1, Math.max(0, (s - 0.7) / 1.2));
+    if (s < 1.3 || (turn && s < look)) g.player.aimYaw = 1.62 + 0.25 * Math.min(1, s / 1.3) + turn * k * k * (3 - 2 * k);
     if (at(look)) g.inspect(g.focus?.entry === 'serge' ? g.focus : g.world.interactables.find((i) => i.entry === 'serge'));
     if (at(more)) g.inspect(null);
   },
@@ -33,13 +38,13 @@ const read = (dur, look, more) => ({
 const SHOTS = {
   // the homestead from the meadow: grass in the wind, the urasa and its serge
   meadow: { dur: 6, cam: drift([34, 0.7, -196], [4, 3.2, -205], [31, 1.0, -199], [4, 3.2, -205], 42) },
-  meadow3: { dur: 3.2, cam: drift([34, 0.7, -196], [4, 3.2, -205], [32.4, 0.86, -197.6], [4, 3.2, -205], 42) },
+  meadow3: { dur: 3.2, cam: drift([34, 0.7, -196], [4, 3.2, -205], [32.4, 0.86, -197.6], [4, 3.2, -205], 42), tall: drift([28, 0.7, -197.5], [-1, 4.4, -205], [26, 0.9, -198.6], [-1, 4.4, -205], 52) },
   serge: { dur: 3.2, cam: drift([13.2, 1.1, -207.6], [10, 1.9, -205], [12.2, 2.0, -208.4], [10, 2.2, -205], 44) },
-  hearth: { dur: 3.2, cam: drift([0.9, 1.25, -207.3], [-2, 0.75, -205], [1.4, 1.2, -206.2], [-2, 0.8, -205], 58) },
-  choron: { dur: 3.2, cam: drift([2.35, 0.55, -207.0], [1.5, 0.3, -206.4], [2.5, 0.6, -206.1], [1.5, 0.32, -206.4], 40) },
+  hearth: { dur: 3.2, cam: drift([0.9, 1.25, -207.3], [-2, 0.75, -205], [1.4, 1.2, -206.2], [-2, 0.8, -205], 58), tall: drift([0.9, 1.35, -207.3], [-2, 0.95, -205], [1.4, 1.3, -206.2], [-2, 1.0, -205], 74) },
+  choron: { dur: 3.2, cam: drift([2.35, 0.55, -207.0], [1.5, 0.3, -206.4], [2.5, 0.6, -206.1], [1.5, 0.32, -206.4], 40), tall: drift([2.4, 0.62, -207.0], [1.45, 0.36, -206.35], [2.55, 0.66, -206.2], [1.45, 0.38, -206.35], 64) },
   balagan: { dur: 3.2, cam: drift([-20.6, 1.45, -198.2], [-17, 1.0, -201.5], [-19.6, 1.4, -197.9], [-17, 1.05, -201.5], 60) },
   // through the shore grass, over the lake to the far forest and the sky
-  shore: { dur: 4.6, cam: drift([-34, 0.72, -57.6], [-10, 11, 120], [-33.5, 1.55, -55.4], [-10, 9, 120], 56) },
+  shore: { dur: 4.6, cam: drift([-34, 0.72, -57.6], [-10, 11, 120], [-33.5, 1.55, -55.4], [-10, 9, 120], 56), tall: drift([-34, 0.95, -57.6], [-10, 14, 120], [-33.5, 1.6, -55.4], [-10, 12, 120], 68) },
   sergeYard: { dur: 1, cam: drift([18, 1.55, -210], [7.5, 2.7, -204.4], [18, 1.55, -210], [7.5, 2.7, -204.4], 56) },
   hearthWide: { dur: 1, cam: drift([1.9, 1.5, -205.6], [-2, 1.0, -205], [1.9, 1.5, -205.6], [-2, 1.0, -205], 74) },
   // the player's own walk up the track, the body's bob and sway left in
@@ -112,6 +117,7 @@ await page.evaluate(() => {
 });
 const step = async (view) => { await page.clock.runFor(DT); await page.evaluate(([dt, v]) => window.__frame(dt, v), [DT, view]); };
 
+const camOf = (s) => (TALL && s.tall) || s.cam;
 // `only`: just that frame, as a PNG
 async function shoot(id, dir, only) {
   const s = SHOTS[id], frames = only != null ? only + 1 : stills ? 1 : Math.round(s.dur * FPS);
@@ -125,10 +131,10 @@ async function shoot(id, dir, only) {
   const each = s.each?.toString();
   const drive = (n) => (each ? page.evaluate(([fn, t, k, a]) => (0, eval)(`(${fn})`)(window.game, t, k, ...a), [each, n / FPS, n, s.args || []]) : null);
   if (each) await drive(0);
-  for (let n = 0; n < 70; n++) await step(s.cam?.(0)); // the view settles: shadows, eye, anti-aliasing, the near grass
+  for (let n = 0; n < 70; n++) await step(camOf(s)?.(0)); // the view settles: shadows, eye, anti-aliasing, the near grass
   for (let n = 0; n < frames; n++) {
     if (each) await drive(n);
-    await step(s.cam?.(n / Math.max(1, Math.round(s.dur * FPS) - 1)));
+    await step(camOf(s)?.(n / Math.max(1, Math.round(s.dur * FPS) - 1)));
     if (only == null) await page.screenshot({ path: `${dir}/f${String(n).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 97 });
     else if (n === only) await page.screenshot({ path: `${dir}/${id}.png` });
   }
@@ -150,18 +156,19 @@ for (const clip of names) {
   if (!shots) throw new Error(`no clip ${clip}: ${Object.keys(CLIPS).join(', ')}`);
   const parts = [];
   for (const [i, id] of shots.entries()) {
-    const dir = `${OUT}shots/${id}`;
+    const dir = `${OUT}shots/${id}${TALL ? '-tall' : ''}`;
     if (!done.has(id)) { rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true }); done.set(id, await shoot(id, dir)); } // a shot renders once a run
     parts.push({ dir, dur: done.get(id) / FPS });
-    if (stills) ff('-i', `${dir}/f00000.jpg`, '-vf', 'scale=960:-1', `${OUT}${clip}-${i}-${id}.png`);
+    if (stills) ff('-i', `${dir}/f00000.jpg`, '-vf', 'scale=960:-1', `${OUT}${clip}${TALL ? '-tall' : ''}-${i}-${id}.png`);
   }
   if (stills) continue;
   // the shots cross-faded into one master, then the README sizes
   const ins = parts.flatMap((p) => ['-framerate', String(FPS), '-i', `${p.dir}/f%05d.jpg`]);
   let graph = '', last = '0:v', at = 0;
   for (let i = 1; i < parts.length; i++) { at += parts[i - 1].dur - FADE; graph += `[${last}][${i}:v]xfade=transition=fade:duration=${FADE}:offset=${at.toFixed(3)}[x${i}];`; last = `x${i}`; }
-  const mp4 = `${OUT}${clip}.mp4`;
+  const mp4 = `${OUT}${clip}${TALL ? '-tall' : ''}.mp4`;
   ff(...ins, '-filter_complex', `${graph}[${last}]format=yuv420p[o]`, '-map', '[o]', '-c:v', 'libx264', '-crf', '15', '-preset', 'slow', '-movflags', '+faststart', mp4);
+  if (TALL) continue;
   ff('-i', mp4, '-filter_complex', 'fps=20,scale=480:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=160:stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle', `${OUT}${clip}.gif`);
   const tmp = `${OUT}${clip}-webp`;
   rmSync(tmp, { recursive: true, force: true }); mkdirSync(tmp);
