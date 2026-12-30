@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://springfolk.itch.io/alaas"><img src="docs/img/banner.webp" width="100%" alt="Алаас: the alaas lake, its meadow and the summer homestead with the birch-bark urasa, under the taiga"></a>
+  <a href="https://springfolk.itch.io/alaas"><img src="docs/img/banner.webp" width="100%" alt="Алаас: the summer homestead in the morning, the birch-bark urasa and the serge with its ribbons, under the taiga"></a>
 </p>
 
 <p align="center">
