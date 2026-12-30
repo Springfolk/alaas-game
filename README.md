@@ -15,7 +15,8 @@
 </p>
 
 <p align="center">
-  <a href="https://springfolk.itch.io/alaas"><img src="docs/img/trailer.webp" width="100%" alt="The game in motion: the urasa across the meadow grass, the hearth fire inside, carved чороон cups, the serge and its explainer card, then the lake through the shore grass under the taiga"></a>
+  <a href="https://springfolk.itch.io/alaas"><img src="docs/img/trailer.webp" width="100%" alt="The game in motion: the urasa across the meadow grass, the hearth fire inside, carved чороон cups, the serge and its explainer card, then the lake through the shore grass under the taiga"></a><br>
+  <sub><a href="https://github.com/Springfolk/alaas-game/releases/download/v1.4.0/Alaas-trailer.mp4">Download the trailer with sound</a> (1080p, 53 MB)</sub>
 </p>
 
 An alaas is a round meadow with a lake, hidden in the taiga. Sakha families have kept horses and cattle in
@@ -55,6 +56,8 @@ anything that catches your eye and find out what it is, in Sakha, English or Rus
 | <kbd>L</kbd> · <kbd>H</kbd> · <kbd>P</kbd> | language · hide the interface · pause and settings |
 
 **On a phone**, your left thumb walks and a drag anywhere else looks around. Buttons for everything else appear when you need them.
+
+**A two-page guide to print or share** (PDF): [Сахалыы](docs/guide/alaas-guide-sah.pdf) · [English](docs/guide/alaas-guide-en.pdf) · [Русский](docs/guide/alaas-guide-ru.pdf)
 
 ## Play offline
 - **Windows, macOS, Linux:** get the app from the [latest release](https://github.com/Springfolk/alaas-game/releases/latest).
